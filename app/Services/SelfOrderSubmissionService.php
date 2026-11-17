@@ -25,7 +25,7 @@ class SelfOrderSubmissionService
             /*
              * SelfOrder sperren.
              *
-             * Stripe kann denselben Webhook mehrfach schicken.
+             * Webhook, Statusseite und Scheduler können gleichzeitig übermitteln.
              */
             $lockedSelfOrder = SelfOrder::query()
                 ->with('items')
@@ -141,7 +141,7 @@ class SelfOrderSubmissionService
                         $item->note,
 
                     /*
-                     * Diese Position wurde bereits durch Stripe
+                     * Diese Position wurde bereits online
                      * bezahlt.
                      */
                     'paid_at' =>
@@ -173,8 +173,8 @@ class SelfOrderSubmissionService
             /*
              * Jetzt den normalen WolfCash-Zahlungsdatensatz anlegen.
              *
-             * Für den ersten Stripe-SelfOrder-Flow behandeln wir
-             * Stripe-Zahlungen als Kartenzahlung.
+             * Online-Zahlungen der Self-Order (SumUp) behandeln wir
+             * als Kartenzahlung.
              */
             $payment = Payment::create([
                 'order_id' =>
@@ -198,7 +198,7 @@ class SelfOrderSubmissionService
 
             /*
              * Diese Order wurde bereits vor ihrer Übernahme
-             * in WolfCash über Stripe vollständig bezahlt.
+             * in WolfCash online (SumUp) vollständig bezahlt.
              *
              * Sie darf daher niemals als offene Tischrechnung
              * in der Kellner-POS erscheinen.

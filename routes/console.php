@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Schedule;
 
 use App\Models\MobileSessionCode;
 use App\Services\CardPaymentService;
+use App\Services\SelfOrderPaymentService;
 use App\Services\StockService;
 
 Schedule::call(function (): void {
@@ -32,11 +33,14 @@ Schedule::call(fn () => app(StockService::class)->purgeExpired())
     ->withoutOverlapping();
 
 /*
- * Nie abgeschlossene Kartenzahlungen (App beendet, WebView neu
- * geladen, …) bei Stripe stornieren, damit die Reservierung auf
- * der Kundenkarte freigegeben wird.
+ * SumUp-Zahlungen abgleichen, die niemand mehr verfolgt (Kasse
+ * geschlossen, Gast hat die Seite verlassen, Webhook verloren):
+ * abschließen bzw. nach Ablauf abbrechen.
  */
-Schedule::call(fn () => app(CardPaymentService::class)->expireStale())
-    ->name('card-payments:expire-stale')
-    ->everyFiveMinutes()
+Schedule::call(function (): void {
+    app(CardPaymentService::class)->syncPending();
+    app(SelfOrderPaymentService::class)->syncPending();
+})
+    ->name('sumup:sync-pending')
+    ->everyMinute()
     ->withoutOverlapping();

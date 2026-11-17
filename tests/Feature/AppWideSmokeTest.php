@@ -114,7 +114,7 @@ class AppWideSmokeTest extends TestCase
             ['GET', '/production', false],
             ['GET', "/o/plaintoken", false],
             ['GET', "/self-order/{$selfOrder->id}/payment/success", false],
-            ['GET', "/self-order/{$selfOrder->id}/payment/cancel", false],
+            ['GET', '/admin/card-readers', true],
             ['GET', '/dashboard', true],
             ['GET', '/admin', true],
             ['GET', '/admin/devices', true],

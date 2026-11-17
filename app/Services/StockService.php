@@ -29,7 +29,7 @@ class StockService
 
     /**
      * Haltezeit einer an eine Self-Order übergebenen Reservierung,
-     * deckt Self-Order-Frist (15 Min.) plus Stripe-Checkout ab.
+     * deckt Self-Order-Frist (15 Min.) plus SumUp-Zahlungsseite ab.
      */
     public const SELF_ORDER_TTL_MINUTES = 60;
 

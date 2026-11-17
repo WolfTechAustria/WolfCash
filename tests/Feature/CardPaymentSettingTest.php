@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Livewire\Admin\Settings\Index as SettingsIndex;
 use App\Livewire\Pos\Checkout;
+use App\Models\CardPayment;
+use App\Models\CardReader;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -12,10 +14,9 @@ use App\Models\ProductGroup;
 use App\Models\Setting;
 use App\Models\Table;
 use App\Models\User;
-use App\Services\Stripe\TerminalGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-use Tests\Fakes\FakeTerminalGateway;
+use Tests\Fakes\FakeSumUp;
 use Tests\TestCase;
 
 class CardPaymentSettingTest extends TestCase
@@ -43,14 +44,17 @@ class CardPaymentSettingTest extends TestCase
 
     public function test_card_payment_is_enabled_by_default(): void
     {
-        $this->app->instance(TerminalGateway::class, new FakeTerminalGateway());
+        (new FakeSumUp)->install();
+        CardReader::create(['sumup_reader_id' => 'rdr_1', 'name' => 'Bar']);
 
         $this->assertTrue(Setting::cardPaymentEnabled());
 
         Livewire::test(Checkout::class, ['table' => $this->tableWithOpenOrder()])
             ->assertSee('Rest · Karte')
             ->call('startRemainingCardPayment')
-            ->assertDispatched('start-native-card-payment');
+            ->assertHasNoErrors();
+
+        $this->assertSame(CardPayment::STATUS_PENDING, CardPayment::sole()->status);
     }
 
     public function test_disabled_card_payment_hides_buttons_and_blocks_start(): void

@@ -3,6 +3,7 @@
 namespace App\Livewire\SelfOrder;
 
 use App\Models\SelfOrder;
+use App\Services\SelfOrderPaymentService;
 use Livewire\Component;
 
 class PaymentStatus extends Component
@@ -10,14 +11,20 @@ class PaymentStatus extends Component
     public SelfOrder $selfOrder;
 
     public function mount(
-        SelfOrder $selfOrder
+        SelfOrder $selfOrder,
+        SelfOrderPaymentService $paymentService
     ): void {
-        $this->selfOrder = $selfOrder;
+        /*
+         * Rückkehr von der SumUp-Zahlungsseite: Stand sofort bei
+         * SumUp abfragen statt auf den Webhook zu warten.
+         */
+        $this->selfOrder = $paymentService->sync($selfOrder);
     }
 
-    public function refreshStatus(): void
-    {
-        $this->selfOrder->refresh();
+    public function refreshStatus(
+        SelfOrderPaymentService $paymentService
+    ): void {
+        $this->selfOrder = $paymentService->sync($this->selfOrder);
     }
 
     public function render()

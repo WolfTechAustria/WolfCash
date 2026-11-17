@@ -86,9 +86,26 @@
             </div>
             @enderror
 
-            @if($pendingCardPaymentId)
-                <div class="mb-4 rounded-lg border border-accent/60 px-3 py-2 text-sm text-accent">
-                    Kartenzahlung läuft – bitte die Karte an das Gerät halten.
+            @if($pendingCardPayment = $this->pendingCardPayment)
+                {{-- Ergebnis vom SumUp-Terminal abholen, bis die Zahlung abgeschlossen ist --}}
+                <div
+                    wire:poll.2s="pollCardPayment"
+                    class="mb-4 flex items-center justify-between gap-3 rounded-lg border border-accent/60 px-3 py-2.5 text-sm text-accent"
+                >
+                    <div>
+                        <p class="font-semibold">
+                            Kartenzahlung {{ number_format((float) $pendingCardPayment->amount, 2, ',', '.') }} € läuft
+                        </p>
+                        <p class="mt-0.5 text-xs">
+                            Bitte am Terminal „{{ $pendingCardPayment->cardReader?->name ?? 'SumUp' }}“ bezahlen.
+                        </p>
+                    </div>
+                    <button
+                        wire:click="cancelCardPayment"
+                        class="shrink-0 rounded-full border border-occupied/40 px-3 py-1 text-xs font-medium text-occupied transition hover:bg-occupied/10"
+                    >
+                        Abbrechen
+                    </button>
                 </div>
             @endif
 
@@ -320,85 +337,3 @@
     @endif
 
 </div>
-
-@script
-<script>
-    Livewire.on(
-        'start-native-card-payment',
-        (event) => {
-            /*
-             * Ohne WolfCash-App (normaler Browser) gleich wieder
-             * abbrechen, damit die Reservierung storniert wird.
-             */
-            if (!window.ReactNativeWebView) {
-                Livewire.dispatch(
-                    'native-card-payment-result',
-                    {
-                        success: false,
-                        cardPaymentId: event.cardPaymentId,
-                        error: 'Kartenzahlung ist nur in der WolfCash-App möglich.',
-                    }
-                );
-
-                return;
-            }
-
-            window.ReactNativeWebView.postMessage(
-                JSON.stringify({
-                    type: 'PAYMENT_START',
-
-                    payload: {
-                        cardPaymentId: event.cardPaymentId,
-                        clientSecret: event.clientSecret,
-                        amount: Number(event.amount),
-                        currency: event.currency,
-                    },
-                })
-            );
-        }
-    );
-
-
-    /*
-     * Nur einen Listener behalten, auch wenn die Komponente
-     * mehrfach initialisiert wird (wire:navigate).
-     */
-    if (window.wolfcashPaymentResultListener) {
-        window.removeEventListener(
-            'wolfcash-native-message',
-            window.wolfcashPaymentResultListener
-        );
-    }
-
-    window.wolfcashPaymentResultListener = function (event) {
-        const message = event.detail;
-
-        if (
-            message.type !==
-            'PAYMENT_RESULT'
-        ) {
-            return;
-        }
-
-        Livewire.dispatch(
-            'native-card-payment-result',
-            {
-                success:
-                    message.payload.success,
-
-                cardPaymentId:
-                    message.payload.cardPaymentId,
-
-                error:
-                    message.payload.error
-                    ?? null,
-            }
-        );
-    };
-
-    window.addEventListener(
-        'wolfcash-native-message',
-        window.wolfcashPaymentResultListener
-    );
-</script>
-@endscript

@@ -638,24 +638,17 @@ class Index extends Component
             $this->selfOrderId =
                 $selfOrder->id;
 
-            $stripeSession =
+            $checkoutUrl =
                 $paymentService
-                    ->createCheckoutSession(
+                    ->createCheckout(
                         $selfOrder
                     );
-
-
-            if (! $stripeSession->url) {
-                throw new \RuntimeException(
-                    'Stripe hat keine Zahlungs-URL zurückgegeben.'
-                );
-            }
 
             $this->cart = [];
             $this->cartOpen = false;
 
             $this->redirect(
-                $stripeSession->url
+                $checkoutUrl
             );
 
 

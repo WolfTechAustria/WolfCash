@@ -3,7 +3,7 @@
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\DiscoveryController;
 use App\Http\Controllers\Api\MobileSessionController;
-use App\Http\Controllers\Api\StripeTerminalController;
+use App\Http\Controllers\Api\SumUpWebhookController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -17,6 +17,22 @@ Route::post(
     '/discovery/identify',
     [DiscoveryController::class, 'identify']
 )->middleware('throttle:30,1');
+
+
+/*
+|--------------------------------------------------------------------------
+| SumUp Webhook
+|--------------------------------------------------------------------------
+|
+| Ergebnisse von Terminal- und Online-Zahlungen. Nur ein Anstoß, der
+| Stand wird immer bei SumUp selbst abgefragt.
+|
+*/
+
+Route::post(
+    '/sumup/webhook',
+    SumUpWebhookController::class
+)->middleware('throttle:120,1')->name('sumup.webhook');
 
 
 /*
@@ -53,21 +69,4 @@ Route::middleware('device.auth')
             '/mobile/session',
             [MobileSessionController::class, 'store']
         );
-
-        Route::post(
-            '/stripe/terminal/connection-token',
-            [
-                StripeTerminalController::class,
-                'connectionToken',
-            ]
-        );
-
-        Route::get(
-            '/stripe/terminal/config',
-            [
-                StripeTerminalController::class,
-                'config',
-            ]
-        );
-
     });

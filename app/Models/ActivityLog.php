@@ -22,6 +22,8 @@ class ActivityLog extends Model
 
     public const PAYMENT_CREATED = 'payment.created';
 
+    public const CARD_PAYMENT_REFUNDED = 'card_payment.refunded';
+
     public const DAILY_CLOSING_CREATED = 'daily_closing.created';
 
     public const DEVICE_APPROVED = 'device.approved';
@@ -29,6 +31,10 @@ class ActivityLog extends Model
     public const DEVICE_BLOCKED = 'device.blocked';
 
     public const DEVICE_RENAMED = 'device.renamed';
+
+    public const CARD_READER_PAIRED = 'card_reader.paired';
+
+    public const CARD_READER_REMOVED = 'card_reader.removed';
 
     public const PRODUCT_CREATED = 'product.created';
 
@@ -63,10 +69,13 @@ class ActivityLog extends Model
             self::ORDER_BOOKED => 'Bonierung',
             self::ITEM_CANCELLED => 'Storno',
             self::PAYMENT_CREATED => 'Zahlung',
+            self::CARD_PAYMENT_REFUNDED => 'Kartenzahlung erstattet',
             self::DAILY_CLOSING_CREATED => 'Tagesabschluss',
             self::DEVICE_APPROVED => 'Gerät freigegeben',
             self::DEVICE_BLOCKED => 'Gerät gesperrt',
             self::DEVICE_RENAMED => 'Gerät umbenannt',
+            self::CARD_READER_PAIRED => 'Kartenterminal gekoppelt',
+            self::CARD_READER_REMOVED => 'Kartenterminal entfernt',
             self::PRODUCT_CREATED => 'Produkt angelegt',
             self::PRODUCT_UPDATED => 'Produkt geändert',
             self::PRODUCT_DELETED => 'Produkt gelöscht',

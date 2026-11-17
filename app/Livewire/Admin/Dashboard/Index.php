@@ -213,13 +213,14 @@ class Index extends Component
             'devices_pending' => Device::query()->where('status', DeviceStatus::Pending)->count(),
 
             /*
-             * Bei Stripe abgebucht, aber nicht verbucht: muss manuell
-             * geklärt werden (verbuchen oder bei Stripe erstatten).
+             * Bei SumUp abgebucht, aber weder verbucht noch erstattet:
+             * muss manuell geklärt werden (z. B. im SumUp-Dashboard
+             * erstatten).
              */
             'card_payments_attention' => CardPayment::query()
                 ->where('status', CardPayment::STATUS_REQUIRES_ATTENTION)
                 ->orderBy('created_at')
-                ->get(['id', 'order_id', 'amount', 'stripe_payment_intent_id', 'created_at']),
+                ->get(['id', 'order_id', 'amount', 'sumup_transaction_id', 'failure_message', 'created_at']),
             'print_jobs_waiting' => PrintJob::query()
                 ->whereIn('status', [PrintJob::STATUS_PENDING, PrintJob::STATUS_PRINTING])
                 ->count(),

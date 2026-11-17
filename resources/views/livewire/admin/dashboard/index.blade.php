@@ -282,9 +282,10 @@
                         <p class="mt-1 text-xs text-dim">
                             Bestellung #{{ $cardPayment->order_id }},
                             {{ $cardPayment->created_at->format('d.m. H:i') }}:
-                            bei Stripe abgebucht, aber nicht verbucht.
-                            Im Stripe-Dashboard prüfen
-                            (<span class="font-mono">{{ $cardPayment->stripe_payment_intent_id }}</span>).
+                            bei SumUp abgebucht, aber nicht verbucht
+                            ({{ $cardPayment->failure_message }}).
+                            Im SumUp-Dashboard prüfen
+                            (<span class="font-mono">{{ $cardPayment->sumup_transaction_id ?? '–' }}</span>).
                         </p>
                     </div>
                 @endforeach

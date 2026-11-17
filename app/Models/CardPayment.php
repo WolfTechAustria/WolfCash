@@ -12,17 +12,31 @@ class CardPayment extends Model
     public const MODE_REMAINING = 'remaining';
 
     /*
-     * Gestartet, Karte noch nicht abgebucht.
+     * Kartenzahlung am SumUp-Solo-Terminal (Cloud API).
+     */
+    public const CHANNEL_READER = 'reader';
+
+    /*
+     * Am Terminal gestartet, Ergebnis steht noch aus.
      */
     public const STATUS_PENDING = 'pending';
 
     public const STATUS_COMPLETED = 'completed';
 
+    /*
+     * Abgebrochen oder abgelehnt, es wurde nichts abgebucht.
+     */
     public const STATUS_CANCELED = 'canceled';
 
     /*
-     * Bei Stripe abgebucht, aber nicht verbucht – muss manuell
-     * geprüft werden (siehe Log).
+     * Abgebucht, konnte aber nicht verbucht werden und wurde daher
+     * automatisch erstattet.
+     */
+    public const STATUS_REFUNDED = 'refunded';
+
+    /*
+     * Bei SumUp abgebucht, aber weder verbucht noch erstattet –
+     * muss manuell geklärt werden (siehe Dashboard).
      */
     public const STATUS_REQUIRES_ATTENTION = 'requires_attention';
 
@@ -33,8 +47,13 @@ class CardPayment extends Model
         'invoice_recipient',
         'amount',
         'currency',
+        'channel',
+        'card_reader_id',
+        'foreign_transaction_id',
+        'sumup_checkout_id',
+        'sumup_client_transaction_id',
+        'sumup_transaction_id',
         'status',
-        'stripe_payment_intent_id',
         'payment_id',
         'device_id',
         'user_id',
@@ -70,5 +89,10 @@ class CardPayment extends Model
     public function payment(): BelongsTo
     {
         return $this->belongsTo(Payment::class);
+    }
+
+    public function cardReader(): BelongsTo
+    {
+        return $this->belongsTo(CardReader::class);
     }
 }

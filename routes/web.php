@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Livewire\Admin\Dashboard\Index as DashboardIndex;
 use App\Livewire\Admin\Devices\Index as DevicesIndex;
+use App\Livewire\Admin\CardReaders\Index as CardReadersIndex;
 use App\Livewire\Pos\Index as PosIndex;
 use App\Livewire\Pos\StationaryIndex;
 use App\Livewire\Admin\Tables\Index as TablesIndex;
@@ -27,9 +28,7 @@ use App\Livewire\Admin\Users\Index as UsersIndex;
 use App\Livewire\Admin\ActivityLog\Index as ActivityLogIndex;
 use App\Http\Controllers\MobileWebSessionController;
 use App\Livewire\SelfOrder\Index as SelfOrderIndex;
-use App\Http\Controllers\SelfOrderPaymentController;
 use Illuminate\Http\Request;
-use App\Http\Controllers\StripeWebhookController;
 use App\Livewire\SelfOrder\PaymentStatus;
 use App\Http\Controllers\SelfOrderContinueController;
 use App\Http\Controllers\Admin\TableQrController;
@@ -47,15 +46,12 @@ Route::get('/o/{token}',SelfOrderIndex::class)->name('self-order.index');
 
 Route::get('/self-order/{selfOrder}/payment/success',PaymentStatus::class)->name('self-order.payment.success');
 
-Route::get('/self-order/{selfOrder}/payment/cancel',[SelfOrderPaymentController::class,'cancel',])->name('self-order.payment.cancel');
-
 Route::get('/self-order/continue',SelfOrderContinueController::class)->name('self-order.continue');
 
 Route::get('/self-order/resume/{tableSession}',\App\Livewire\SelfOrder\Index::class)
     ->middleware('signed')
     ->name('self-order.resume');
 
-Route::post('/stripe/webhook',[StripeWebhookController::class, 'handle'])->name('stripe.webhook');
 
 
 /*
@@ -147,6 +143,10 @@ Route::middleware('auth')->group(function () {
             // Device Management (Livewire)
             Route::get('/devices', DevicesIndex::class)
                 ->name('admin.devices');
+
+            // SumUp-Kartenterminals
+            Route::get('/card-readers', CardReadersIndex::class)
+                ->name('admin.card-readers');
 
             //Tables Management
             Route::get('/tables', TablesIndex::class)

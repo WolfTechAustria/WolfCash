@@ -510,9 +510,9 @@ class Checkout extends Component
     }
 
     /**
-     * Legt die Kartenzahlung samt Stripe-Reservierung an und übergibt
-     * sie an die App. Betrag und Positionen stehen damit serverseitig
-     * fest; die App liest nur noch die Karte ein.
+     * Legt die Kartenzahlung an und schickt den Betrag an das
+     * SumUp-Terminal. Betrag und Positionen stehen damit serverseitig
+     * fest; das Ergebnis holt pollCardPayment() ab.
      *
      * @param  array<int|string, int>  $selection
      */
@@ -525,7 +525,7 @@ class Checkout extends Component
         $this->resetErrorBag('payment');
 
         try {
-            $started = $cardPaymentService->start(
+            $cardPayment = $cardPaymentService->start(
                 $this->order,
                 $mode,
                 $selection,
@@ -538,77 +538,76 @@ class Checkout extends Component
             return;
         }
 
-        $cardPayment = $started['card_payment'];
-
         $this->pendingCardPaymentId = $cardPayment->id;
+    }
 
-        $this->dispatch(
-            'start-native-card-payment',
-            cardPaymentId: $cardPayment->id,
-            clientSecret: $started['client_secret'],
-            amount: (float) $cardPayment->amount,
-            currency: $cardPayment->currency,
-        );
+    public function getPendingCardPaymentProperty(): ?CardPayment
+    {
+        if (! $this->pendingCardPaymentId || ! $this->order) {
+            return null;
+        }
+
+        return CardPayment::query()
+            ->with('cardReader')
+            ->where('order_id', $this->order->id)
+            ->find($this->pendingCardPaymentId);
     }
 
     /**
-     * Ergebnis aus der App. Bei Erfolg wird die Zahlung erst nach
-     * Prüfung bei Stripe verbucht und abgebucht; bei Abbruch oder
-     * Fehler wird die Reservierung storniert und es kann z. B. bar
-     * kassiert werden.
+     * Wird während einer Kartenzahlung regelmäßig aufgerufen. Bei
+     * Erfolg ist die Zahlung verbucht; bei Abbruch, Ablehnung oder
+     * Erstattung bleiben die Positionen offen (z. B. für Bar).
      */
-    #[On('native-card-payment-result')]
-    public function handleNativeCardPaymentResult(
-        CardPaymentService $cardPaymentService,
-        bool $success,
-        int $cardPaymentId,
-        ?string $error = null,
+    public function pollCardPayment(
+        CardPaymentService $cardPaymentService
     ): void {
-        $this->pendingCardPaymentId = null;
-
-        if (! $this->order) {
-            return;
-        }
-
-        $cardPayment = CardPayment::query()
-            ->where('order_id', $this->order->id)
-            ->find($cardPaymentId);
+        $cardPayment = $this->pendingCardPayment;
 
         if (! $cardPayment) {
-            $this->addError(
-                'payment',
-                'Die Kartenzahlung gehört zu einer anderen Bestellung.'
-            );
+            $this->pendingCardPaymentId = null;
 
             return;
         }
 
-        if (! $success) {
-            $cardPaymentService->abort(
-                $cardPayment,
-                $error ?? 'In der App abgebrochen.'
-            );
+        $cardPayment = $cardPaymentService->sync($cardPayment);
 
-            $this->addError(
+        if ($cardPayment->isPending()) {
+            return;
+        }
+
+        $this->pendingCardPaymentId = null;
+
+        match ($cardPayment->status) {
+            CardPayment::STATUS_COMPLETED => $this->afterPayment($cardPayment->payment),
+
+            CardPayment::STATUS_REFUNDED => $this->addError(
                 'payment',
-                ($error ?? 'Kartenzahlung fehlgeschlagen.')
+                $cardPayment->failure_message
+            ),
+
+            CardPayment::STATUS_REQUIRES_ATTENTION => $this->addError(
+                'payment',
+                'Die Kartenzahlung wurde abgebucht, konnte aber nicht verbucht werden. Bitte Admin informieren (Übersicht im Admin).'
+            ),
+
+            default => $this->addError(
+                'payment',
+                ($cardPayment->failure_message ?? 'Kartenzahlung abgebrochen.')
                 .' Es wurde nichts abgebucht.'
-            );
+            ),
+        };
 
-            return;
-        }
-
-        try {
-            $payment = $cardPaymentService->complete($cardPayment);
-        } catch (CardPaymentException $exception) {
-            $this->addError('payment', $exception->getMessage());
-
+        if ($cardPayment->status !== CardPayment::STATUS_COMPLETED) {
             $this->loadOrder();
-
-            return;
         }
+    }
 
-        $this->afterPayment($payment);
+    public function cancelCardPayment(
+        CardPaymentService $cardPaymentService
+    ): void {
+        if ($cardPayment = $this->pendingCardPayment) {
+            $cardPaymentService->cancel($cardPayment);
+        }
     }
 
     public function backToPos()

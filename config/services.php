@@ -35,12 +35,28 @@ return [
         ],
     ],
 
-    'stripe' => [
-        'secret' => env('STRIPE_SECRET_KEY'),
-        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    /*
+     * SumUp: Kartenzahlung am Solo-Terminal (Cloud API) und
+     * Online-Zahlung der Self-Order (Hosted Checkout).
+     */
+    'sumup' => [
+        'base_url' => env('SUMUP_BASE_URL', 'https://api.sumup.com'),
 
-        // Stripe Terminal Location für Tap to Pay (tml_…)
-        'terminal_location_id' => env('STRIPE_TERMINAL_LOCATION_ID'),
+        // Secret API Key (sup_sk_…), SumUp Dashboard > Entwickler
+        'api_key' => env('SUMUP_API_KEY'),
+
+        // Händlercode, z. B. MC12AB34
+        'merchant_code' => env('SUMUP_MERCHANT_CODE'),
+
+        // Affiliate Key der App, von der Cloud API verlangt
+        'affiliate_app_id' => env('SUMUP_AFFILIATE_APP_ID'),
+        'affiliate_key' => env('SUMUP_AFFILIATE_KEY'),
+
+        /*
+         * Öffentliche HTTPS-Adresse für Webhooks (SumUp verlangt
+         * HTTPS). Fällt auf die Self-Order-Basis-URL zurück.
+         */
+        'webhook_base_url' => env('SUMUP_WEBHOOK_BASE_URL', env('SELF_ORDER_BASE_URL', env('APP_URL'))),
     ],
 
 ];

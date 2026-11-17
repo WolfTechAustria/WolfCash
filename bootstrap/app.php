@@ -29,12 +29,6 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\AllowLocalNetworkHttp::class,
         ]);
 
-        $middleware->validateCsrfTokens(
-            except: [
-                'stripe/webhook',
-            ]
-        );
-
         /*
          * Wird direkt per JavaScript (document.cookie) gesetzt und
          * gelesen, u. a. für die Day/Night-Umschaltung der Kellner-UI.
