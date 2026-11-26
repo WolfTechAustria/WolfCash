@@ -9,10 +9,12 @@ use App\Models\Device;
 use App\Services\ActivityLogger;
 use App\Services\SumUp\SumUpClient;
 use App\Services\SumUp\SumUpException;
+use App\Services\SumUp\SumUpOAuth;
 use Livewire\Component;
 
 /**
- * SumUp-Solo-Terminals koppeln und Kassengeräten zuordnen.
+ * SumUp-Solo-Terminals koppeln und Kassengeräten zuordnen; SumUp-Konto
+ * für Tap to Pay verbinden.
  */
 class Index extends Component
 {
@@ -141,10 +143,34 @@ class Index extends Component
         unset($this->statuses[$readerId]);
     }
 
-    public function render(SumUpClient $sumUp)
+    /**
+     * Trennt das per OAuth verbundene SumUp-Konto: Geräte bekommen
+     * danach keine Tap-to-Pay-Tokens mehr.
+     */
+    public function disconnectSumUp(SumUpOAuth $oauth, ActivityLogger $activityLogger): void
+    {
+        $connection = $oauth->connection();
+
+        if (! $connection) {
+            return;
+        }
+
+        $oauth->disconnect();
+
+        $activityLogger->log(
+            ActivityLog::SUMUP_DISCONNECTED,
+            "SumUp-Konto {$connection->merchant_code} für Tap to Pay getrennt",
+        );
+    }
+
+    public function render(SumUpClient $sumUp, SumUpOAuth $oauth)
     {
         return view('livewire.admin.card-readers.index', [
             'configured' => $sumUp->isConfigured(),
+            'oauthConfigured' => $oauth->isConfigured(),
+            'affiliateConfigured' => filled(config('services.sumup.affiliate_key')),
+            'connection' => $oauth->connection(),
+            'redirectUri' => $oauth->redirectUri(),
             'readers' => CardReader::query()->with('device')->orderBy('name')->get(),
             'devices' => Device::query()
                 ->where('status', DeviceStatus::Approved)

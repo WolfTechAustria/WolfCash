@@ -859,8 +859,20 @@
     window.addEventListener(
         'wolfcash-native-message',
         function (event) {
-            const message =
-                JSON.parse(event.detail);
+            // Die App schickt ein Objekt, ältere Versionen ggf. einen String.
+            let message = event.detail;
+
+            if (typeof message === 'string') {
+                try {
+                    message = JSON.parse(message);
+                } catch {
+                    return;
+                }
+            }
+
+            if (! message || typeof message !== 'object') {
+                return;
+            }
 
             console.log(
                 'Native Antwort:',

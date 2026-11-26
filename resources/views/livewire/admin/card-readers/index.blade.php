@@ -59,6 +59,72 @@
         </form>
     </section>
 
+    {{-- Tap to Pay --}}
+    <section class="mb-6 rounded-2xl border border-line bg-surface p-5">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+                <h2 class="font-display text-lg font-semibold">Tap to Pay am Handy</h2>
+                <p class="mt-1 text-sm text-dim">
+                    Karten direkt mit dem Gerät annehmen (Android 11+, NFC, WolfCash-App).
+                    Dafür wird das SumUp-Konto einmal verbunden; die Geräte bekommen nur
+                    kurzlebige Zugriffe.
+                </p>
+            </div>
+
+            @if($connection)
+                <button
+                    wire:click="disconnectSumUp"
+                    wire:confirm="SumUp-Konto trennen? Tap to Pay ist danach auf allen Geräten nicht mehr möglich."
+                    class="shrink-0 rounded-full border border-occupied/40 px-3 py-1 text-xs font-medium text-occupied transition hover:bg-occupied/10"
+                >
+                    Trennen
+                </button>
+            @elseif($oauthConfigured)
+                <a
+                    href="{{ route('admin.sumup.connect') }}"
+                    class="shrink-0 rounded-xl bg-accent px-4 py-2 text-center text-sm font-semibold text-accent-ink transition active:scale-[0.98]"
+                >
+                    Mit SumUp verbinden
+                </a>
+            @endif
+        </div>
+
+        @if(session('success'))
+            <div class="mt-3 rounded-lg border border-free/40 bg-free-soft px-3 py-2 text-sm text-free">{{ session('success') }}</div>
+        @endif
+
+        @if(session('error'))
+            <div class="mt-3 rounded-lg bg-occupied-soft px-3 py-2 text-sm text-occupied">{{ session('error') }}</div>
+        @endif
+
+        <div class="mt-3 text-sm">
+            @if($connection)
+                <p>
+                    <span class="rounded-full bg-free/15 px-2.5 py-0.5 text-xs font-medium text-free">Verbunden</span>
+                    <span class="ml-2 font-mono text-xs">{{ $connection->merchant_code }}</span>
+                    <span class="ml-2 text-xs text-dim">seit {{ $connection->created_at->format('d.m.Y H:i') }}</span>
+                </p>
+            @elseif(! $oauthConfigured)
+                <p class="text-dim">
+                    Nicht eingerichtet: In der <span class="font-mono">.env</span> fehlen
+                    <span class="font-mono">SUMUP_OAUTH_CLIENT_ID</span> und
+                    <span class="font-mono">SUMUP_OAUTH_CLIENT_SECRET</span>.
+                    Redirect-URL der OAuth-App bei SumUp:
+                    <span class="break-all font-mono text-xs">{{ $redirectUri }}</span>
+                </p>
+            @else
+                <p class="text-dim">Noch nicht verbunden.</p>
+            @endif
+
+            @unless($affiliateConfigured)
+                <p class="mt-2 text-occupied">
+                    <span class="font-mono">SUMUP_AFFILIATE_KEY</span> fehlt (Affiliate Key für die App-ID
+                    <span class="font-mono">at.wolftech.wolfcash</span>).
+                </p>
+            @endunless
+        </div>
+    </section>
+
     @error('remove')
         <div class="mb-4 rounded-lg bg-occupied-soft px-3 py-2 text-sm text-occupied">{{ $message }}</div>
     @enderror

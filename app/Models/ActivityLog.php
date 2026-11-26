@@ -36,6 +36,10 @@ class ActivityLog extends Model
 
     public const CARD_READER_REMOVED = 'card_reader.removed';
 
+    public const SUMUP_CONNECTED = 'sumup.connected';
+
+    public const SUMUP_DISCONNECTED = 'sumup.disconnected';
+
     public const PRODUCT_CREATED = 'product.created';
 
     public const PRODUCT_UPDATED = 'product.updated';
@@ -76,6 +80,8 @@ class ActivityLog extends Model
             self::DEVICE_RENAMED => 'Gerät umbenannt',
             self::CARD_READER_PAIRED => 'Kartenterminal gekoppelt',
             self::CARD_READER_REMOVED => 'Kartenterminal entfernt',
+            self::SUMUP_CONNECTED => 'SumUp verbunden',
+            self::SUMUP_DISCONNECTED => 'SumUp getrennt',
             self::PRODUCT_CREATED => 'Produkt angelegt',
             self::PRODUCT_UPDATED => 'Produkt geändert',
             self::PRODUCT_DELETED => 'Produkt gelöscht',

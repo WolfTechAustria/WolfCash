@@ -32,6 +32,7 @@ use Illuminate\Http\Request;
 use App\Livewire\SelfOrder\PaymentStatus;
 use App\Http\Controllers\SelfOrderContinueController;
 use App\Http\Controllers\Admin\TableQrController;
+use App\Http\Controllers\Admin\SumUpOAuthController;
 
 
 /*
@@ -47,6 +48,11 @@ Route::get('/o/{token}',SelfOrderIndex::class)->name('self-order.index');
 Route::get('/self-order/{selfOrder}/payment/success',PaymentStatus::class)->name('self-order.payment.success');
 
 Route::get('/self-order/continue',SelfOrderContinueController::class)->name('self-order.continue');
+
+// Rücksprung von der SumUp-Anmeldung (Tap to Pay), abgesichert über den state
+Route::get('/sumup/oauth/callback', [SumUpOAuthController::class, 'callback'])
+    ->middleware('throttle:20,1')
+    ->name('sumup.oauth.callback');
 
 Route::get('/self-order/resume/{tableSession}',\App\Livewire\SelfOrder\Index::class)
     ->middleware('signed')
@@ -147,6 +153,9 @@ Route::middleware('auth')->group(function () {
             // SumUp-Kartenterminals
             Route::get('/card-readers', CardReadersIndex::class)
                 ->name('admin.card-readers');
+
+            Route::get('/sumup/connect', [SumUpOAuthController::class, 'redirect'])
+                ->name('admin.sumup.connect');
 
             //Tables Management
             Route::get('/tables', TablesIndex::class)

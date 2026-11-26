@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\DiscoveryController;
 use App\Http\Controllers\Api\MobileSessionController;
 use App\Http\Controllers\Api\SumUpWebhookController;
+use App\Http\Controllers\Api\TapToPayController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -69,4 +70,10 @@ Route::middleware('device.auth')
             '/mobile/session',
             [MobileSessionController::class, 'store']
         );
+
+        // Kurzlebiges SumUp-Token für das Tap-to-Pay-SDK der App
+        Route::post(
+            '/sumup/tap-to-pay/credentials',
+            [TapToPayController::class, 'credentials']
+        )->middleware('throttle:30,1');
     });

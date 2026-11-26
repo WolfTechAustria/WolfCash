@@ -97,7 +97,11 @@
                             Kartenzahlung {{ number_format((float) $pendingCardPayment->amount, 2, ',', '.') }} € läuft
                         </p>
                         <p class="mt-0.5 text-xs">
-                            Bitte am Terminal „{{ $pendingCardPayment->cardReader?->name ?? 'SumUp' }}“ bezahlen.
+                            @if($pendingCardPayment->isTapToPay())
+                                Tap to Pay: Karte oder Handy des Gastes an dieses Gerät halten.
+                            @else
+                                Bitte am Terminal „{{ $pendingCardPayment->cardReader?->name ?? 'SumUp' }}“ bezahlen.
+                            @endif
                         </p>
                     </div>
                     <button
@@ -279,7 +283,13 @@
             </details>
 
             {{-- Zahlungs-Aktionen --}}
-            @php($cardPaymentEnabled = $this->cardPaymentEnabled)
+            @php
+                $cardPaymentEnabled = $this->cardPaymentEnabled;
+                $tapToPay = $cardPaymentEnabled && $tapToPayAvailable;
+                // Terminal-Knöpfe auch ohne Terminal zeigen, solange es keine
+                // Alternative gibt: der Hinweis erklärt dann, was fehlt.
+                $reader = $cardPaymentEnabled && ($this->cardReaderAvailable || ! $tapToPay);
+            @endphp
 
             <div class="grid grid-cols-2 gap-2.5">
                 <button
@@ -288,12 +298,20 @@
                 >
                     Auswahl · Bar
                 </button>
-                @if($cardPaymentEnabled)
+                @if($reader)
                     <button
                         wire:click="startSelectedCardPayment"
                         class="rounded-xl bg-accent py-3 text-sm font-semibold text-accent-ink transition active:scale-[0.98]"
                     >
                         Auswahl · Karte
+                    </button>
+                @endif
+                @if($tapToPay)
+                    <button
+                        wire:click="startSelectedCardPayment('tap_to_pay')"
+                        class="rounded-xl bg-accent py-3 text-sm font-semibold text-accent-ink transition active:scale-[0.98]"
+                    >
+                        Auswahl · Tap to Pay
                     </button>
                 @endif
                 <button
@@ -302,12 +320,20 @@
                 >
                     Rest · Bar
                 </button>
-                @if($cardPaymentEnabled)
+                @if($reader)
                     <button
                         wire:click="startRemainingCardPayment"
                         class="rounded-xl border border-line py-3 text-sm font-medium text-fg transition active:scale-[0.98]"
                     >
                         Rest · Karte
+                    </button>
+                @endif
+                @if($tapToPay)
+                    <button
+                        wire:click="startRemainingCardPayment('tap_to_pay')"
+                        class="rounded-xl border border-line py-3 text-sm font-medium text-fg transition active:scale-[0.98]"
+                    >
+                        Rest · Tap to Pay
                     </button>
                 @endif
 
@@ -337,3 +363,61 @@
     @endif
 
 </div>
+
+@script
+<script>
+    /*
+     * Bridge zur WolfCash-App (nur in der App-WebView vorhanden):
+     * TAP_TO_PAY_STATUS_REQUEST → TAP_TO_PAY_STATUS { available }
+     * TAP_TO_PAY_START          → TAP_TO_PAY_RESULT { requestId, outcome, message?, transactionCode? }
+     */
+    const bridge = window.ReactNativeWebView;
+
+    if (bridge) {
+        const send = (message) => bridge.postMessage(JSON.stringify(message));
+
+        const onNativeMessage = (event) => {
+            let message = event.detail;
+
+            if (typeof message === 'string') {
+                try {
+                    message = JSON.parse(message);
+                } catch {
+                    return;
+                }
+            }
+
+            if (! message || typeof message !== 'object') {
+                return;
+            }
+
+            if (message.type === 'TAP_TO_PAY_STATUS') {
+                $wire.nativeTapToPayStatus(message.available === true);
+            }
+
+            if (message.type === 'TAP_TO_PAY_RESULT') {
+                $wire.tapToPayFinished(
+                    Number(message.requestId),
+                    String(message.outcome ?? 'unknown'),
+                    message.message ? String(message.message) : null,
+                    message.transactionCode ? String(message.transactionCode) : null,
+                );
+            }
+        };
+
+        // Nach Seitenwechseln nur einen Listener behalten.
+        if (window.__wolfcashCheckoutBridge) {
+            window.removeEventListener('wolfcash-native-message', window.__wolfcashCheckoutBridge);
+        }
+
+        window.__wolfcashCheckoutBridge = onNativeMessage;
+        window.addEventListener('wolfcash-native-message', onNativeMessage);
+
+        $wire.on('tap-to-pay-start', ({ payment }) => {
+            send({ type: 'TAP_TO_PAY_START', ...payment });
+        });
+
+        send({ type: 'TAP_TO_PAY_STATUS_REQUEST' });
+    }
+</script>
+@endscript

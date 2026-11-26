@@ -8,16 +8,20 @@ use App\Http\Middleware\EnsureFloorDevice;
 use App\Models\ActivityLog;
 use App\Models\CardPayment;
 use App\Models\CardReader;
+use App\Models\Device;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\SumUp\SumUpClient;
+use App\Services\SumUp\SumUpOAuth;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Kartenzahlung am SumUp-Solo-Terminal (Cloud API):
+ * Kartenzahlung über SumUp, am Solo-Terminal (Cloud API) oder per
+ * Tap to Pay am Gerät selbst (SDK in der App, siehe startTapToPay):
  *
  * 1. start(): Betrag und Positionen werden serverseitig festgehalten
  *    und der Betrag an das Terminal geschickt.
@@ -42,6 +46,7 @@ class CardPaymentService
         private readonly SumUpClient $sumUp,
         private readonly PaymentService $paymentService,
         private readonly ActivityLogger $activityLogger,
+        private readonly SumUpOAuth $oauth,
     ) {}
 
     /**
@@ -66,27 +71,17 @@ class CardPaymentService
             );
         }
 
-        $this->abortOpenFor(
+        $cardPayment = $this->createPending(
             $order,
-            'Durch eine neue Kartenzahlung ersetzt.'
+            $mode,
+            $selection,
+            $amount,
+            $invoiceRecipient,
+            $currency,
+            CardPayment::CHANNEL_READER,
+            $reader,
+            $device,
         );
-
-        $cardPayment = CardPayment::create([
-            'order_id' => $order->id,
-            'mode' => $mode,
-            'selection' => $mode === CardPayment::MODE_SELECTED
-                ? $selection
-                : null,
-            'invoice_recipient' => $invoiceRecipient,
-            'amount' => round($amount, 2),
-            'currency' => $currency,
-            'channel' => CardPayment::CHANNEL_READER,
-            'card_reader_id' => $reader->id,
-            'foreign_transaction_id' => (string) Str::uuid(),
-            'status' => CardPayment::STATUS_PENDING,
-            'device_id' => $device?->id,
-            'user_id' => auth()->id(),
-        ]);
 
         try {
             $checkout = $this->sumUp->createReaderCheckout(
@@ -121,6 +116,84 @@ class CardPaymentService
         ]);
 
         return $cardPayment;
+    }
+
+    /**
+     * Tap to Pay: legt die Kartenzahlung an; die App liest danach mit
+     * dem SumUp-SDK die Karte ein und übergibt dabei unsere
+     * foreign_transaction_id, über die der Server die Transaktion bei
+     * SumUp nachschlägt. Der Rest läuft wie beim Terminal über sync().
+     *
+     * @param  array<int|string, int>  $selection  nur bei MODE_SELECTED
+     * @param  array{name: ?string, address: ?string, vat_id: ?string}|null  $invoiceRecipient
+     */
+    public function startTapToPay(
+        Order $order,
+        string $mode,
+        array $selection,
+        float $amount,
+        ?array $invoiceRecipient = null,
+        string $currency = 'EUR',
+    ): CardPayment {
+        if (! $this->sumUp->isConfigured() || ! $this->oauth->isConnected()) {
+            throw new CardPaymentException(
+                'Tap to Pay ist am Server nicht eingerichtet (Admin → Kartenterminals). Bitte bar kassieren.'
+            );
+        }
+
+        return $this->createPending(
+            $order,
+            $mode,
+            $selection,
+            $amount,
+            $invoiceRecipient,
+            $currency,
+            CardPayment::CHANNEL_TAP_TO_PAY,
+            null,
+            EnsureFloorDevice::resolveDevice(request()),
+        );
+    }
+
+    /**
+     * Ergebnis, das die App nach dem SDK-Ablauf meldet. Nur ein
+     * Anstoß: ob bezahlt wurde, entscheidet der Abgleich bei SumUp.
+     * Meldet die App Abbruch/Fehler und hat SumUp nichts abgebucht,
+     * wird die Zahlung sofort beendet (Positionen bleiben offen).
+     */
+    public function reportTapToPayResult(
+        CardPayment $cardPayment,
+        string $outcome,
+        ?string $message = null,
+        ?string $transactionCode = null,
+    ): CardPayment {
+        if (! $cardPayment->isTapToPay()) {
+            return $cardPayment;
+        }
+
+        $transactionCode = trim((string) $transactionCode);
+
+        if ($transactionCode !== '' && ! $cardPayment->sumup_transaction_code) {
+            $cardPayment->update([
+                'sumup_transaction_code' => mb_substr($transactionCode, 0, 64),
+            ]);
+        }
+
+        $cardPayment = $this->sync($cardPayment);
+
+        if ($cardPayment->isPending() && in_array($outcome, ['failed', 'canceled'], true)) {
+            $message = trim((string) $message);
+
+            $this->markCanceled(
+                $cardPayment,
+                $message !== ''
+                    ? 'Tap to Pay: '.$message
+                    : ($outcome === 'canceled'
+                        ? 'Zahlung am Handy abgebrochen.'
+                        : 'Zahlung am Handy fehlgeschlagen.')
+            );
+        }
+
+        return $cardPayment->refresh();
     }
 
     /**
@@ -159,9 +232,22 @@ class CardPaymentService
         }
 
         if (in_array($status, ['FAILED', 'CANCELLED'], true)) {
-            $this->markCanceled($cardPayment, 'Zahlung am Terminal abgelehnt oder abgebrochen.');
+            $this->markCanceled(
+                $cardPayment,
+                $cardPayment->isTapToPay()
+                    ? 'Zahlung am Handy abgelehnt oder abgebrochen.'
+                    : 'Zahlung am Terminal abgelehnt oder abgebrochen.'
+            );
 
             return $cardPayment->refresh();
+        }
+
+        /*
+         * Tap to Pay: Abbruch meldet die App (reportTapToPayResult),
+         * sonst endet die Zahlung über den Ablauf in syncPending().
+         */
+        if ($cardPayment->isTapToPay()) {
+            return $cardPayment;
         }
 
         /*
@@ -189,7 +275,24 @@ class CardPaymentService
      */
     public function cancel(CardPayment $cardPayment): void
     {
-        if (! $cardPayment->isPending() || ! $cardPayment->cardReader) {
+        if (! $cardPayment->isPending()) {
+            return;
+        }
+
+        /*
+         * Tap to Pay lässt sich vom Server nicht abbrechen; die Kasse
+         * ist ohnehin erst wieder bedienbar, wenn das SDK geschlossen
+         * ist. Wurde doch noch bezahlt, erstattet der Abgleich.
+         */
+        if ($cardPayment->isTapToPay()) {
+            if ($this->sync($cardPayment)->isPending()) {
+                $this->markCanceled($cardPayment, 'An der Kasse abgebrochen.');
+            }
+
+            return;
+        }
+
+        if (! $cardPayment->cardReader) {
             return;
         }
 
@@ -239,9 +342,23 @@ class CardPaymentService
                 && $cardPayment->created_at->lt(now()->subMinutes(self::EXPIRES_AFTER_MINUTES))
             ) {
                 $this->cancel($cardPayment);
-                $this->markCanceled($cardPayment, 'Zeitüberschreitung am Terminal.');
+                $this->markCanceled($cardPayment, 'Zeitüberschreitung bei der Kartenzahlung.');
             }
         }
+
+        /*
+         * Kurz zuvor abgebrochene Zahlungen nochmals prüfen: wurde die
+         * Karte genau beim Abbrechen doch belastet, wird erstattet.
+         */
+        CardPayment::query()
+            ->where('status', CardPayment::STATUS_CANCELED)
+            ->whereNull('sumup_transaction_id')
+            ->where('created_at', '>=', now()->subMinutes(self::EXPIRES_AFTER_MINUTES + 5))
+            ->where(fn ($query) => $query
+                ->where('channel', CardPayment::CHANNEL_TAP_TO_PAY)
+                ->orWhereNotNull('sumup_client_transaction_id'))
+            ->get()
+            ->each(fn (CardPayment $cardPayment) => $this->sync($cardPayment));
 
         return $pending->count();
     }
@@ -414,11 +531,68 @@ class CardPaymentService
      */
     private function findTransaction(CardPayment $cardPayment): ?array
     {
+        if ($cardPayment->isTapToPay()) {
+            return $this->findTapToPayTransaction($cardPayment);
+        }
+
         $query = $cardPayment->sumup_client_transaction_id
             ? ['client_transaction_id' => $cardPayment->sumup_client_transaction_id]
             : ['foreign_transaction_id' => $cardPayment->foreign_transaction_id];
 
         return $this->sumUp->findTransaction($query);
+    }
+
+    /**
+     * Primär über unsere foreign_transaction_id. Nur falls SumUp sie
+     * (noch) nicht kennt, über den von der App gemeldeten Code – dann
+     * muss die Transaktion nachweislich zu dieser Zahlung passen, damit
+     * ein Gerät keine fremde Transaktion unterschieben kann.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function findTapToPayTransaction(CardPayment $cardPayment): ?array
+    {
+        $transaction = $this->sumUp->findTransaction([
+            'foreign_transaction_id' => $cardPayment->foreign_transaction_id,
+        ]);
+
+        if ($transaction !== null || ! $cardPayment->sumup_transaction_code) {
+            return $transaction;
+        }
+
+        $transaction = $this->sumUp->findTransaction([
+            'transaction_code' => $cardPayment->sumup_transaction_code,
+        ]);
+
+        if ($transaction === null) {
+            return null;
+        }
+
+        $foreignId = (string) ($transaction['foreign_transaction_id'] ?? '');
+
+        $timestamp = isset($transaction['timestamp'])
+            ? rescue(fn () => Carbon::parse($transaction['timestamp']), null, false)
+            : null;
+
+        $usedElsewhere = CardPayment::query()
+            ->where('sumup_transaction_id', (string) ($transaction['id'] ?? ''))
+            ->whereKeyNot($cardPayment->id)
+            ->exists();
+
+        if (
+            ($foreignId !== '' && $foreignId !== $cardPayment->foreign_transaction_id)
+            || ($timestamp !== null && $timestamp->lt($cardPayment->created_at->copy()->subMinutes(2)))
+            || $usedElsewhere
+        ) {
+            Log::warning('Gemeldeter Tap-to-Pay-Code gehört nicht zu dieser Kartenzahlung.', [
+                'card_payment_id' => $cardPayment->id,
+                'transaction_code' => $cardPayment->sumup_transaction_code,
+            ]);
+
+            return null;
+        }
+
+        return $transaction;
     }
 
     /**
@@ -449,6 +623,44 @@ class CardPaymentService
     {
         return (int) round((float) ($transaction['amount'] ?? 0) * 100) === $cardPayment->amountInCents()
             && strtoupper((string) ($transaction['currency'] ?? '')) === strtoupper($cardPayment->currency);
+    }
+
+    /**
+     * @param  array<int|string, int>  $selection
+     * @param  array{name: ?string, address: ?string, vat_id: ?string}|null  $invoiceRecipient
+     */
+    private function createPending(
+        Order $order,
+        string $mode,
+        array $selection,
+        float $amount,
+        ?array $invoiceRecipient,
+        string $currency,
+        string $channel,
+        ?CardReader $reader,
+        ?Device $device,
+    ): CardPayment {
+        $this->abortOpenFor(
+            $order,
+            'Durch eine neue Kartenzahlung ersetzt.'
+        );
+
+        return CardPayment::create([
+            'order_id' => $order->id,
+            'mode' => $mode,
+            'selection' => $mode === CardPayment::MODE_SELECTED
+                ? $selection
+                : null,
+            'invoice_recipient' => $invoiceRecipient,
+            'amount' => round($amount, 2),
+            'currency' => $currency,
+            'channel' => $channel,
+            'card_reader_id' => $reader?->id,
+            'foreign_transaction_id' => (string) Str::uuid(),
+            'status' => CardPayment::STATUS_PENDING,
+            'device_id' => $device?->id,
+            'user_id' => auth()->id(),
+        ]);
     }
 
     private function book(CardPayment $cardPayment): Payment

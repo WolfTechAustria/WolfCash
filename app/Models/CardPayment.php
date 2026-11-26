@@ -17,6 +17,11 @@ class CardPayment extends Model
     public const CHANNEL_READER = 'reader';
 
     /*
+     * Tap to Pay am Handy/Tablet (SumUp-SDK in der App).
+     */
+    public const CHANNEL_TAP_TO_PAY = 'tap_to_pay';
+
+    /*
      * Am Terminal gestartet, Ergebnis steht noch aus.
      */
     public const STATUS_PENDING = 'pending';
@@ -53,6 +58,7 @@ class CardPayment extends Model
         'sumup_checkout_id',
         'sumup_client_transaction_id',
         'sumup_transaction_id',
+        'sumup_transaction_code',
         'status',
         'payment_id',
         'device_id',
@@ -79,6 +85,11 @@ class CardPayment extends Model
     public function isPending(): bool
     {
         return $this->status === self::STATUS_PENDING;
+    }
+
+    public function isTapToPay(): bool
+    {
+        return $this->channel === self::CHANNEL_TAP_TO_PAY;
     }
 
     public function order(): BelongsTo

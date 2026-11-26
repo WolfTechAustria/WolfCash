@@ -3,7 +3,9 @@
 namespace App\Livewire\Pos;
 
 use App\Exceptions\CardPaymentException;
+use App\Http\Middleware\EnsureFloorDevice;
 use App\Models\CardPayment;
+use App\Models\CardReader;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Setting;
@@ -13,7 +15,6 @@ use App\Services\PaymentReceiptService;
 use App\Services\PaymentService;
 use Illuminate\Support\Collection;
 use Livewire\Component;
-use Livewire\Attributes\On;
 use Throwable;
 
 class Checkout extends Component
@@ -38,6 +39,12 @@ class Checkout extends Component
      * die Karte einliest.
      */
     public ?int $pendingCardPaymentId = null;
+
+    /*
+     * Von der App gemeldet: SumUp Tap to Pay ist auf diesem Gerät
+     * einsatzbereit.
+     */
+    public bool $tapToPayAvailable = false;
 
     public string $invoiceRecipientName = '';
 
@@ -446,8 +453,29 @@ class Checkout extends Component
         return false;
     }
 
+    /**
+     * Am Terminal zahlen geht nur, wenn dem Gerät eines zugeordnet ist
+     * (bzw. genau eines existiert).
+     */
+    public function getCardReaderAvailableProperty(): bool
+    {
+        return CardReader::forDevice(
+            EnsureFloorDevice::resolveDevice(request())
+        ) !== null;
+    }
+
+    /**
+     * Meldet die App (SumUp-SDK bereit). Steuert nur die Anzeige;
+     * ob gezahlt wurde, prüft der Server immer selbst bei SumUp.
+     */
+    public function nativeTapToPayStatus(bool $available): void
+    {
+        $this->tapToPayAvailable = $available;
+    }
+
     public function startSelectedCardPayment(
-        CardPaymentService $cardPaymentService
+        CardPaymentService $cardPaymentService,
+        string $channel = CardPayment::CHANNEL_READER,
     ): void {
         if (! $this->order || ! $this->ensureCardPaymentEnabled()) {
             return;
@@ -477,6 +505,7 @@ class Checkout extends Component
 
         $this->startCardPayment(
             $cardPaymentService,
+            $channel,
             CardPayment::MODE_SELECTED,
             $this->selectedForPayment,
             $amount
@@ -484,7 +513,8 @@ class Checkout extends Component
     }
 
     public function startRemainingCardPayment(
-        CardPaymentService $cardPaymentService
+        CardPaymentService $cardPaymentService,
+        string $channel = CardPayment::CHANNEL_READER,
     ): void {
         if (! $this->order || ! $this->ensureCardPaymentEnabled()) {
             return;
@@ -503,6 +533,7 @@ class Checkout extends Component
 
         $this->startCardPayment(
             $cardPaymentService,
+            $channel,
             CardPayment::MODE_REMAINING,
             [],
             $amount
@@ -510,28 +541,40 @@ class Checkout extends Component
     }
 
     /**
-     * Legt die Kartenzahlung an und schickt den Betrag an das
-     * SumUp-Terminal. Betrag und Positionen stehen damit serverseitig
-     * fest; das Ergebnis holt pollCardPayment() ab.
+     * Legt die Kartenzahlung an. Betrag und Positionen stehen damit
+     * serverseitig fest. Terminal: der Betrag geht an das Solo.
+     * Tap to Pay: die App startet das SumUp-SDK (Event an die WebView).
+     * Das Ergebnis holt pollCardPayment() ab.
      *
      * @param  array<int|string, int>  $selection
      */
     private function startCardPayment(
         CardPaymentService $cardPaymentService,
+        string $channel,
         string $mode,
         array $selection,
         float $amount
     ): void {
         $this->resetErrorBag('payment');
 
+        $tapToPay = $channel === CardPayment::CHANNEL_TAP_TO_PAY;
+
         try {
-            $cardPayment = $cardPaymentService->start(
-                $this->order,
-                $mode,
-                $selection,
-                $amount,
-                $this->invoiceRecipientPayload()
-            );
+            $cardPayment = $tapToPay
+                ? $cardPaymentService->startTapToPay(
+                    $this->order,
+                    $mode,
+                    $selection,
+                    $amount,
+                    $this->invoiceRecipientPayload()
+                )
+                : $cardPaymentService->start(
+                    $this->order,
+                    $mode,
+                    $selection,
+                    $amount,
+                    $this->invoiceRecipientPayload()
+                );
         } catch (CardPaymentException $exception) {
             $this->addError('payment', $exception->getMessage());
 
@@ -539,6 +582,48 @@ class Checkout extends Component
         }
 
         $this->pendingCardPaymentId = $cardPayment->id;
+
+        if ($tapToPay) {
+            $this->dispatch(
+                'tap-to-pay-start',
+                payment: [
+                    'requestId' => (string) $cardPayment->id,
+                    'amountCents' => $cardPayment->amountInCents(),
+                    'currency' => $cardPayment->currency,
+                    'foreignTransactionId' => $cardPayment->foreign_transaction_id,
+                ],
+            );
+        }
+    }
+
+    /**
+     * Die App meldet das Ende des Tap-to-Pay-Ablaufs.
+     */
+    public function tapToPayFinished(
+        int $cardPaymentId,
+        string $outcome,
+        ?string $message,
+        ?string $transactionCode,
+        CardPaymentService $cardPaymentService
+    ): void {
+        $cardPayment = $this->pendingCardPayment;
+
+        if (! $cardPayment || $cardPayment->id !== $cardPaymentId) {
+            return;
+        }
+
+        if (! in_array($outcome, ['success', 'failed', 'canceled', 'unknown'], true)) {
+            $outcome = 'unknown';
+        }
+
+        $cardPaymentService->reportTapToPayResult(
+            $cardPayment,
+            $outcome,
+            $message !== null ? mb_substr($message, 0, 150) : null,
+            $transactionCode
+        );
+
+        $this->pollCardPayment($cardPaymentService);
     }
 
     public function getPendingCardPaymentProperty(): ?CardPayment

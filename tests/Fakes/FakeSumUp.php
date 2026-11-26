@@ -39,6 +39,18 @@ class FakeSumUp
 
     public bool $failRefund = false;
 
+    /** @var list<array<string, string>> */
+    public array $transactionQueries = [];
+
+    /** @var list<array<string, mixed>> */
+    public array $tokenRequests = [];
+
+    public int $issuedTokens = 0;
+
+    public bool $failTokenRefresh = false;
+
+    public string $oauthMerchantCode = 'MTEST';
+
     public function install(): self
     {
         config([
@@ -48,6 +60,10 @@ class FakeSumUp
             'services.sumup.affiliate_app_id' => 'at.wolftech.wolfcash',
             'services.sumup.affiliate_key' => 'aff_test',
             'services.sumup.webhook_base_url' => 'https://kassa.example.com',
+            'services.sumup.oauth_client_id' => 'cc_test',
+            'services.sumup.oauth_client_secret' => 'cs_test',
+            'services.sumup.oauth_scopes' => 'payments transactions.history user.profile_readonly',
+            'services.sumup.oauth_redirect_uri' => null,
         ]);
 
         Http::fake(fn (Request $request) => $this->handle($request));
@@ -85,6 +101,30 @@ class FakeSumUp
             'currency' => $this->readerCheckouts[$clientTransactionId]['currency'],
             'status' => 'FAILED',
             'client_transaction_id' => $clientTransactionId,
+        ];
+    }
+
+    /**
+     * Gast zahlt per Tap to Pay am Gerät (SDK in der App).
+     *
+     * @param  string|null  $foreignTransactionId  null = SumUp übernimmt unsere ID nicht
+     */
+    public function payWithTapToPay(
+        ?string $foreignTransactionId,
+        int $amountCents,
+        string $transactionCode = 'TTPCODE',
+        string $status = 'SUCCESSFUL',
+    ): void {
+        $id = 'tx_ttp_'.(count($this->transactions) + 1);
+
+        $this->transactions[$id] = [
+            'id' => $id,
+            'transaction_code' => $transactionCode,
+            'amount' => $amountCents / 100,
+            'currency' => 'EUR',
+            'status' => $status,
+            'timestamp' => now()->toIso8601String(),
+            'foreign_transaction_id' => $foreignTransactionId,
         ];
     }
 
@@ -183,7 +223,17 @@ class FakeSumUp
         if ($method === 'GET' && $path === '/v2.1/merchants/MTEST/transactions') {
             parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
 
-            $transaction = $this->transactions[$query['client_transaction_id'] ?? ''] ?? null;
+            $this->transactionQueries[] = $query;
+
+            $transaction = collect($this->transactions)->first(function (array $transaction) use ($query): bool {
+                foreach ($query as $field => $value) {
+                    if (($transaction[$field] ?? null) !== $value) {
+                        return false;
+                    }
+                }
+
+                return $query !== [];
+            });
 
             return $transaction
                 ? Http::response($transaction)
@@ -199,6 +249,29 @@ class FakeSumUp
             $this->refunded[] = $m[1];
 
             return Http::response(null, 204);
+        }
+
+        // OAuth (Tap to Pay)
+        if ($method === 'POST' && $path === '/token') {
+            $this->tokenRequests[] = $request->data();
+
+            if ($this->failTokenRefresh && $request['grant_type'] === 'refresh_token') {
+                return Http::response(['error' => 'invalid_grant'], 400);
+            }
+
+            $this->issuedTokens++;
+
+            return Http::response([
+                'access_token' => 'at_'.$this->issuedTokens,
+                'token_type' => 'Bearer',
+                'expires_in' => 3599,
+                'refresh_token' => 'rt_'.$this->issuedTokens,
+                'scope' => 'payments transactions.history user.profile_readonly',
+            ]);
+        }
+
+        if ($method === 'GET' && $path === '/v0.1/me') {
+            return Http::response(['merchant_profile' => ['merchant_code' => $this->oauthMerchantCode]]);
         }
 
         // Online-Checkout (Self-Order)
