@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Devices;
 
+use App\Livewire\Concerns\AdminOnly;
 use App\Enums\DeviceStatus;
 use App\Models\ActivityLog;
 use App\Models\Device;
@@ -11,6 +12,8 @@ use Livewire\Component;
 
 class Index extends Component
 {
+    use AdminOnly;
+
     public ?int $editingId = null;
 
     public string $name = '';

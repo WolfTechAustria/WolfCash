@@ -2,11 +2,14 @@
 
 namespace App\Livewire\Admin\ProductionStations;
 
+use App\Livewire\Concerns\AdminOnly;
 use App\Models\ProductionStation;
 use Livewire\Component;
 
 class Index extends Component
 {
+    use AdminOnly;
+
     public string $name = '';
     public ?int $editingId = null;
     protected function rules(): array

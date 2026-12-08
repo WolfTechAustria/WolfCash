@@ -34,8 +34,8 @@ class SumUpOAuth
 
     public function isConfigured(): bool
     {
-        return filled(config('services.sumup.oauth_client_id'))
-            && filled(config('services.sumup.oauth_client_secret'));
+        return filled(app(SumUpSettings::class)->get('oauth_client_id'))
+            && filled(app(SumUpSettings::class)->get('oauth_client_secret'));
     }
 
     public function connection(): ?SumUpConnection
@@ -72,7 +72,7 @@ class SumUpOAuth
 
         return $this->baseUrl().'/authorize?'.http_build_query([
             'response_type' => 'code',
-            'client_id' => config('services.sumup.oauth_client_id'),
+            'client_id' => app(SumUpSettings::class)->get('oauth_client_id'),
             'redirect_uri' => $this->redirectUri(),
             'scope' => config('services.sumup.oauth_scopes'),
             'state' => $state,
@@ -97,7 +97,7 @@ class SumUpOAuth
         ]);
 
         $merchantCode = $this->merchantCodeFor($tokens['access_token']);
-        $expected = (string) config('services.sumup.merchant_code');
+        $expected = (string) app(SumUpSettings::class)->get('merchant_code');
 
         /*
          * Tap-to-Pay-Zahlungen prüft der Server mit dem API-Key bei
@@ -221,8 +221,8 @@ class SumUpOAuth
             ->acceptJson()
             ->timeout(self::TIMEOUT_SECONDS)
             ->post($this->baseUrl().'/token', $params + [
-                'client_id' => config('services.sumup.oauth_client_id'),
-                'client_secret' => config('services.sumup.oauth_client_secret'),
+                'client_id' => app(SumUpSettings::class)->get('oauth_client_id'),
+                'client_secret' => app(SumUpSettings::class)->get('oauth_client_secret'),
             ]));
 
         $tokens = $response->json() ?? [];

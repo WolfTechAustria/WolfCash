@@ -51,6 +51,9 @@ class FakeSumUp
 
     public string $oauthMerchantCode = 'MTEST';
 
+    /** @var array<string, string> gültige API-Keys => Händlercode */
+    public array $apiKeyMerchants = ['sup_sk_test' => 'MTEST', 'sup_sk_other' => 'MOTHER'];
+
     public function install(): self
     {
         config([
@@ -271,7 +274,16 @@ class FakeSumUp
         }
 
         if ($method === 'GET' && $path === '/v0.1/me') {
-            return Http::response(['merchant_profile' => ['merchant_code' => $this->oauthMerchantCode]]);
+            $token = (string) str($request->header('Authorization')[0] ?? '')->after('Bearer ');
+
+            // OAuth-Token der verbundenen App, sonst ein API-Key
+            $merchantCode = str_starts_with($token, 'at_')
+                ? $this->oauthMerchantCode
+                : ($this->apiKeyMerchants[$token] ?? null);
+
+            return $merchantCode
+                ? Http::response(['merchant_profile' => ['merchant_code' => $merchantCode]])
+                : Http::response(['message' => 'Unauthorized'], 401);
         }
 
         // Online-Checkout (Self-Order)

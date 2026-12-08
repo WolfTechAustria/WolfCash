@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\ActivityLog;
 
+use App\Livewire\Concerns\AdminOnly;
 use App\Models\ActivityLog;
 use App\Models\Device;
 use App\Models\User;
@@ -12,6 +13,8 @@ use Livewire\WithPagination;
 
 class Index extends Component
 {
+    use AdminOnly;
+
     use WithPagination;
 
     #[Url]

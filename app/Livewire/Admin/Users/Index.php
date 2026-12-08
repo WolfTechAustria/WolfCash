@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Users;
 
+use App\Livewire\Concerns\AdminOnly;
 use App\Models\ActivityLog;
 use App\Models\User;
 use App\Services\ActivityLogger;
@@ -11,11 +12,13 @@ use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
 
 /**
- * Verwaltung der Admin-Benutzer. Jeder Benutzer hat vollen Zugriff
- * auf den Admin-Bereich, es gibt (noch) keine Rollen.
+ * Verwaltung der Benutzer und ihrer Rollen (Admin / Mitarbeiter).
+ * Es bleibt immer mindestens ein Admin.
  */
 class Index extends Component
 {
+    use AdminOnly;
+
     public ?int $editingId = null;
 
     public bool $showForm = false;
@@ -23,6 +26,8 @@ class Index extends Component
     public string $name = '';
 
     public string $email = '';
+
+    public string $role = User::ROLE_STAFF;
 
     public string $password = '';
 
@@ -32,6 +37,7 @@ class Index extends Component
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'role' => ['required', Rule::in(array_keys(User::roleLabels()))],
             'email' => [
                 'required',
                 'string',
@@ -74,6 +80,7 @@ class Index extends Component
         $this->editingId = $user->id;
         $this->name = $user->name;
         $this->email = $user->email;
+        $this->role = $user->role;
         $this->showForm = true;
     }
 
@@ -92,6 +99,7 @@ class Index extends Component
         $data = [
             'name' => $this->name,
             'email' => $this->email,
+            'role' => $this->role,
         ];
 
         if ($this->password !== '') {
@@ -100,11 +108,37 @@ class Index extends Component
 
         if ($this->editingId) {
             $user = User::findOrFail($this->editingId);
-            $before = $user->only(['name', 'email']);
+            $before = $user->only(['name', 'email', 'role']);
 
-            $user->update($data);
+            $demoted = $user->isAdmin() && $this->role !== User::ROLE_ADMIN;
 
-            $changed = array_keys(array_diff_assoc($user->only(['name', 'email']), $before));
+            if ($demoted && $user->id === auth()->id()) {
+                $this->addError('role', 'Du kannst dir die Admin-Rolle nicht selbst entziehen.');
+
+                return;
+            }
+
+            $saved = DB::transaction(function () use ($user, $data, $demoted): bool {
+                /*
+                 * Unter Sperre zählen, damit nicht zwei gleichzeitige
+                 * Änderungen gemeinsam den letzten Admin entfernen.
+                 */
+                if ($demoted && $this->otherAdminCount($user->id) === 0) {
+                    return false;
+                }
+
+                $user->update($data);
+
+                return true;
+            });
+
+            if (! $saved) {
+                $this->addError('role', 'Es muss mindestens ein Admin bleiben.');
+
+                return;
+            }
+
+            $changed = array_keys(array_diff_assoc($user->only(['name', 'email', 'role']), $before));
 
             if ($this->password !== '') {
                 $changed[] = 'password';
@@ -151,11 +185,16 @@ class Index extends Component
              * Unter Sperre zählen, damit zwei gleichzeitige Löschungen
              * nicht gemeinsam den letzten Benutzer entfernen.
              */
-            $users = User::query()->lockForUpdate()->get(['id', 'name', 'email']);
+            $users = User::query()->lockForUpdate()->get(['id', 'name', 'email', 'role']);
 
             $user = $users->firstWhere('id', $id);
 
             if (! $user || $users->count() <= 1) {
+                return null;
+            }
+
+            // Der letzte Admin bleibt.
+            if ($user->isAdmin() && $users->filter->isAdmin()->count() <= 1) {
                 return null;
             }
 
@@ -171,7 +210,7 @@ class Index extends Component
         });
 
         if (! $deleted) {
-            $this->addError('delete', 'Der letzte Benutzer kann nicht gelöscht werden.');
+            $this->addError('delete', 'Der letzte Benutzer bzw. der letzte Admin kann nicht gelöscht werden.');
 
             return;
         }
@@ -189,6 +228,16 @@ class Index extends Component
         session()->flash('userSaved', 'Benutzer '.$deleted->name.' wurde gelöscht.');
     }
 
+    private function otherAdminCount(int $exceptUserId): int
+    {
+        return User::query()
+            ->where('role', User::ROLE_ADMIN)
+            ->whereKeyNot($exceptUserId)
+            ->lockForUpdate()
+            ->get(['id'])
+            ->count();
+    }
+
     private function resetForm(): void
     {
         $this->reset([
@@ -196,6 +245,7 @@ class Index extends Component
             'showForm',
             'name',
             'email',
+            'role',
             'password',
             'password_confirmation',
         ]);

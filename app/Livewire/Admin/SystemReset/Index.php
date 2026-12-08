@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\SystemReset;
 
+use App\Livewire\Concerns\AdminOnly;
 use App\Models\ActivityLog;
 use App\Services\ActivityLogger;
 use App\Services\SystemResetService;
@@ -12,6 +13,8 @@ use Throwable;
 
 class Index extends Component
 {
+    use AdminOnly;
+
     private const CONFIRMATION_PHRASE = 'LÖSCHEN';
 
     public bool $resetSales = false;

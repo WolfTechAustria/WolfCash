@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Settings;
 
+use App\Livewire\Concerns\AdminOnly;
 use App\Enums\PrintTextSize;
 use App\Models\ActivityLog;
 use App\Models\Printer;
@@ -14,6 +15,8 @@ use Livewire\Component;
 
 class Index extends Component
 {
+    use AdminOnly;
+
 
     public bool $selfOrderingEnabled = false;
     public bool $automaticReceiptPrintingEnabled = true;

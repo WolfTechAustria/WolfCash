@@ -2,11 +2,14 @@
 
 namespace App\Livewire\Admin\ProductGroups;
 
+use App\Livewire\Concerns\AdminOnly;
 use Livewire\Component;
 use App\Models\ProductGroup;
 
 class Index extends Component
 {
+    use AdminOnly;
+
     public string $name = '';
     public ?int $editingId = null;
 

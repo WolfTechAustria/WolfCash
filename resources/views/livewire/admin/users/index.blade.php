@@ -6,7 +6,8 @@
                 Benutzer
             </h1>
             <p class="mt-1 text-sm text-dim">
-                Zugänge zum Admin-Bereich. Jeder Benutzer hat vollen Zugriff.
+                <strong>Admins</strong> haben vollen Zugriff. <strong>Mitarbeiter</strong> sehen nur den Betrieb:
+                Kasse, Bestellungen, Stornos, Tagesübersicht/-abschlüsse, Verkaufsstatistik und Druckjobs.
             </p>
         </div>
 
@@ -68,6 +69,22 @@
                         class="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm focus:border-accent focus:outline-none"
                     >
                     @error('email')
+                        <p class="mt-1 text-xs text-occupied">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div class="sm:col-span-2">
+                    <label for="userRole" class="mb-1.5 block text-sm font-medium">Rolle</label>
+                    <select
+                        id="userRole"
+                        wire:model="role"
+                        class="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm focus:border-accent focus:outline-none sm:w-auto"
+                    >
+                        @foreach(\App\Models\User::roleLabels() as $value => $label)
+                            <option value="{{ $value }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    @error('role')
                         <p class="mt-1 text-xs text-occupied">{{ $message }}</p>
                     @enderror
                 </div>
@@ -136,6 +153,7 @@
             <tr>
                 <th class="px-4 py-3 text-left font-medium">Name</th>
                 <th class="px-4 py-3 text-left font-medium">E-Mail</th>
+                <th class="px-4 py-3 text-left font-medium">Rolle</th>
                 <th class="px-4 py-3 text-left font-medium">Angelegt</th>
                 <th class="px-4 py-3 text-right font-medium">Aktion</th>
             </tr>
@@ -158,6 +176,13 @@
                         @endif
                     </td>
                     <td class="px-4 py-3 text-dim">{{ $user->email }}</td>
+                    <td class="px-4 py-3">
+                        <span @class([
+                            'rounded-full px-2.5 py-0.5 text-xs font-medium',
+                            'bg-accent/15 text-accent' => $user->isAdmin(),
+                            'bg-surface-2 text-dim' => ! $user->isAdmin(),
+                        ])>{{ $user->roleLabel() }}</span>
+                    </td>
                     <td class="px-4 py-3 tabular-nums text-dim">{{ $user->created_at?->format('d.m.Y') }}</td>
                     <td class="px-4 py-3 text-right">
                         <div class="flex justify-end gap-2">

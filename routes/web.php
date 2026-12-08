@@ -136,113 +136,117 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/dashboard', DashboardIndex::class)->name('dashboard');
 
-    /*
-    |--------------------------------------------------------------------------
-    | Admin Bereich
-    |--------------------------------------------------------------------------
-    */
-
     Route::prefix('admin')->group(function () {
 
+        /*
+        |--------------------------------------------------------------------------
+        | Betrieb (Admins und Mitarbeiter)
+        |--------------------------------------------------------------------------
+        */
+
         Route::get('/', DashboardIndex::class)->name('admin.dashboard');
+
+        // Bestellübersicht
+        Route::get('/orders', OrdersIndex::class)
+            ->name('admin.orders');
+
+        Route::get('/orders/{order}', OrderShow::class)
+            ->name('admin.orders.show');
+
+        // Stornierungen
+        Route::get('/cancellations', CancellationsIndex::class)
+            ->name('admin.cancellations');
+
+        // Tagesabrechnung
+        Route::get('/daily-summary', DailySummaryIndex::class)
+            ->name('admin.daily-summary');
+
+        Route::get(
+            '/daily-closings',
+            DailyClosingsIndex::class
+        )->name('admin.daily-closings');
+
+        Route::get(
+            '/daily-closings/{dailyClosing}',
+            DailyClosingShow::class
+        )->name('admin.daily-closings.show');
+
+        // Verkaufsstatistik
+        Route::get(
+            '/product-reports',
+            ProductReportsIndex::class
+        )->name('admin.product-reports');
+
+        // Druckjobs
+        Route::get('/print-jobs', PrintJobsIndex::class)
+            ->name('admin.print-jobs');
+
+        /*
+        |--------------------------------------------------------------------------
+        | Konfiguration (nur Admins)
+        |--------------------------------------------------------------------------
+        */
+
+        Route::middleware('admin')->group(function () {
 
             // Device Management (Livewire)
             Route::get('/devices', DevicesIndex::class)
                 ->name('admin.devices');
 
-            // SumUp-Kartenterminals
+            // SumUp-Kartenterminals, Zugangsdaten, Tap to Pay
             Route::get('/card-readers', CardReadersIndex::class)
                 ->name('admin.card-readers');
 
             Route::get('/sumup/connect', [SumUpOAuthController::class, 'redirect'])
                 ->name('admin.sumup.connect');
 
-            //Tables Management
+            // Tables Management
             Route::get('/tables', TablesIndex::class)
                 ->name('admin.tables');
 
-            //Product Management
+            // Product Management
             Route::get('/products', ProductsIndex::class)
                 ->name('admin.products');
 
-            //Produktgruppen und Kategorien
-            Route::get('/product-groups',ProductGroupsIndex::class)
+            // Produktgruppen und Kategorien
+            Route::get('/product-groups', ProductGroupsIndex::class)
                 ->name('admin.product-groups');
             Route::get('/product-categories', ProductCategoriesIndex::class)
                 ->name('admin.product-categories');
 
-
-            //Bestellübersicht
-            Route::get('/orders', OrdersIndex::class)
-                ->name('admin.orders');
-
-            Route::get('/orders/{order}', OrderShow::class)
-                ->name('admin.orders.show');
-
-            //Stornierungen
-            Route::get('/cancellations', CancellationsIndex::class)
-                ->name('admin.cancellations');
-
-
-            //Tagesabrechnung
-            Route::get('/daily-summary', DailySummaryIndex::class)
-                ->name('admin.daily-summary');
-
-            Route::get(
-                '/daily-closings',
-                DailyClosingsIndex::class
-            )->name('admin.daily-closings');
-
-            Route::get(
-                '/daily-closings/{dailyClosing}',
-                DailyClosingShow::class
-            )->name('admin.daily-closings.show');
-
-            //Verkaufsstatistik
-            Route::get(
-                '/product-reports',
-                ProductReportsIndex::class
-            )->name('admin.product-reports');
-
-
-            //Druckermanagement
+            // Druckermanagement
             Route::get('/printers', PrintersIndex::class)
                 ->name('admin.printers');
 
-            //Arbeitsplätze
+            // Arbeitsplätze
             Route::get('/production-stations', ProductionStationsIndex::class)
                 ->name('admin.production-stations');
 
-            //Druckjobs
-            Route::get('/print-jobs', PrintJobsIndex::class)
-                ->name('admin.print-jobs');
-
-            //Einstellungen
-            Route::get('/settings',SettingsIndex::class)
+            // Einstellungen
+            Route::get('/settings', SettingsIndex::class)
                 ->name('admin.settings');
 
-            //Benutzerverwaltung
+            // Benutzerverwaltung
             Route::get('/users', UsersIndex::class)
                 ->name('admin.users');
 
-            //Protokoll (Audit-Log)
+            // Protokoll (Audit-Log)
             Route::get('/activity-log', ActivityLogIndex::class)
                 ->name('admin.activity-log');
 
-            //Datenbereinigung / System zurücksetzen
+            // Datenbereinigung / System zurücksetzen
             Route::get('/system-reset', SystemResetIndex::class)
                 ->name('admin.system-reset');
 
-
-            //PDF QR Code ansicht
-            Route::get('/tables/{table}/qr/pdf', [TableQrController::class, 'pdf',])
+            // PDF QR Code ansicht
+            Route::get('/tables/{table}/qr/pdf', [TableQrController::class, 'pdf'])
                 ->name('admin.tables.qr.pdf');
 
-            Route::get('/tables/{table}/qr/png',[ TableQrController::class,'png',])
+            Route::get('/tables/{table}/qr/png', [TableQrController::class, 'png'])
                 ->name('admin.tables.qr.png');
 
-            Route::get('/tables/qr/pdf', [TableQrController::class, 'pdfAll',])
+            Route::get('/tables/qr/pdf', [TableQrController::class, 'pdfAll'])
                 ->name('admin.tables.qr.pdf-all');
-
+        });
     });
 });

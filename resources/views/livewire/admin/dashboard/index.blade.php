@@ -99,7 +99,7 @@
             <p class="mt-1 text-sm text-dim">{{ $kpis['orders_open'] }} offene {{ $kpis['orders_open'] === 1 ? 'Bestellung' : 'Bestellungen' }}</p>
         </a>
 
-        <a href="{{ route('admin.tables') }}" class="rounded-2xl border border-line bg-surface p-5 transition hover:border-accent">
+        <a href="{{ auth()->user()?->isAdmin() ? route('admin.tables') : '#' }}" class="rounded-2xl border border-line bg-surface p-5 transition hover:border-accent">
             <p class="text-xs font-semibold uppercase tracking-wide text-dim">Tische belegt</p>
             <p class="mt-2 font-display text-3xl font-semibold tabular-nums">
                 {{ $kpis['tables_occupied'] }}<span class="text-lg text-dim"> / {{ $kpis['tables_total'] }}</span>
@@ -255,7 +255,7 @@
             <h2 class="mb-4 font-display text-lg font-semibold">Betrieb</h2>
 
             <dl class="divide-y divide-line text-sm">
-                <a href="{{ route('admin.devices') }}" class="flex items-center justify-between py-2.5 first:pt-0 hover:text-accent">
+                <a href="{{ auth()->user()?->isAdmin() ? route('admin.devices') : '#' }}" class="flex items-center justify-between py-2.5 first:pt-0 hover:text-accent">
                     <dt class="text-dim">Geräte online</dt>
                     <dd class="tabular-nums font-medium">
                         {{ $operations['devices_online'] }} / {{ $operations['devices_approved'] }}
@@ -263,7 +263,7 @@
                 </a>
 
                 @if($operations['devices_pending'] > 0)
-                    <a href="{{ route('admin.devices') }}" class="flex items-center justify-between py-2.5 hover:text-accent">
+                    <a href="{{ auth()->user()?->isAdmin() ? route('admin.devices') : '#' }}" class="flex items-center justify-between py-2.5 hover:text-accent">
                         <dt class="text-dim">Warten auf Freigabe</dt>
                         <dd class="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">
                             {{ $operations['devices_pending'] }} {{ $operations['devices_pending'] === 1 ? 'Gerät' : 'Geräte' }}

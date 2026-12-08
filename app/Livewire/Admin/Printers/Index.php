@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Printers;
 
+use App\Livewire\Concerns\AdminOnly;
 use App\Jobs\DiscoverPrintersJob;
 use App\Models\Printer;
 use App\Models\PrinterDiscoveryScan;
@@ -13,6 +14,8 @@ use Throwable;
 
 class Index extends Component
 {
+    use AdminOnly;
+
     public string $name = '';
 
     public string $ip_address = '';

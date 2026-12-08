@@ -27,10 +27,10 @@
         [
             'items' => [
                 ['route' => 'admin.dashboard', 'label' => 'Übersicht', 'icon' => 'home'],
-                ['route' => 'admin.tables', 'label' => 'Tische', 'icon' => 'building-storefront'],
-                ['route' => 'admin.products', 'label' => 'Produkte', 'icon' => 'shopping-bag'],
-                ['route' => 'admin.product-groups', 'label' => 'Produktgruppen', 'icon' => 'queue-list'],
-                ['route' => 'admin.product-categories', 'label' => 'Kategorien', 'icon' => 'list-bullet'],
+                ['route' => 'admin.tables', 'label' => 'Tische', 'icon' => 'building-storefront', 'admin' => true],
+                ['route' => 'admin.products', 'label' => 'Produkte', 'icon' => 'shopping-bag', 'admin' => true],
+                ['route' => 'admin.product-groups', 'label' => 'Produktgruppen', 'icon' => 'queue-list', 'admin' => true],
+                ['route' => 'admin.product-categories', 'label' => 'Kategorien', 'icon' => 'list-bullet', 'admin' => true],
             ],
         ],
         [
@@ -46,22 +46,41 @@
         [
             'title' => 'Technik',
             'items' => [
-                ['route' => 'admin.printers', 'label' => 'Drucker', 'icon' => 'printer'],
-                ['route' => 'admin.production-stations', 'label' => 'Arbeitsplätze', 'icon' => 'building-office'],
+                ['route' => 'admin.printers', 'label' => 'Drucker', 'icon' => 'printer', 'admin' => true],
+                ['route' => 'admin.production-stations', 'label' => 'Arbeitsplätze', 'icon' => 'building-office', 'admin' => true],
                 ['route' => 'admin.print-jobs', 'label' => 'Druckjobs', 'icon' => 'inbox-stack'],
-                ['route' => 'admin.devices', 'label' => 'Geräte', 'icon' => 'device-tablet'],
-                ['route' => 'admin.card-readers', 'label' => 'Kartenterminals', 'icon' => 'credit-card'],
-                ['route' => 'admin.users', 'label' => 'Benutzer', 'icon' => 'users'],
-                ['route' => 'admin.activity-log', 'label' => 'Protokoll', 'icon' => 'document-text'],
+                ['route' => 'admin.devices', 'label' => 'Geräte', 'icon' => 'device-tablet', 'admin' => true],
+                ['route' => 'admin.card-readers', 'label' => 'Kartenterminals', 'icon' => 'credit-card', 'admin' => true],
+                ['route' => 'admin.users', 'label' => 'Benutzer', 'icon' => 'users', 'admin' => true],
+                ['route' => 'admin.activity-log', 'label' => 'Protokoll', 'icon' => 'document-text', 'admin' => true],
             ],
         ],
         [
             'title' => 'Gefahrenzone',
             'items' => [
-                ['route' => 'admin.system-reset', 'label' => 'System zurücksetzen', 'icon' => 'exclamation-triangle', 'danger' => true],
+                ['route' => 'admin.system-reset', 'label' => 'System zurücksetzen', 'icon' => 'exclamation-triangle', 'danger' => true, 'admin' => true],
             ],
         ],
     ];
+
+    /*
+     * Mitarbeiter sehen nur die Betriebsseiten ('admin' => true ist
+     * Konfiguration). Leere Gruppen entfallen.
+     */
+    $isAdmin = auth()->user()?->isAdmin() ?? false;
+
+    $navGroups = collect($navGroups)
+        ->map(function (array $group) use ($isAdmin) {
+            $group['items'] = array_values(array_filter(
+                $group['items'],
+                fn (array $link) => $isAdmin || ! ($link['admin'] ?? false)
+            ));
+
+            return $group;
+        })
+        ->filter(fn (array $group) => $group['items'] !== [])
+        ->values()
+        ->all();
 @endphp
 
 @if($isFloor)
@@ -222,10 +241,12 @@
                     </button>
 
                     <flux:menu>
-                        <flux:menu.item href="{{ route('admin.settings') }}" icon="cog-6-tooth">
-                            Allgemeine Einstellungen
-                        </flux:menu.item>
-                        <flux:menu.separator />
+                        @if($isAdmin)
+                            <flux:menu.item href="{{ route('admin.settings') }}" icon="cog-6-tooth">
+                                Allgemeine Einstellungen
+                            </flux:menu.item>
+                            <flux:menu.separator />
+                        @endif
                         <flux:menu.item href="{{ route('pos.index') }}" icon="shopping-cart">
                             Kasse öffnen
                         </flux:menu.item>

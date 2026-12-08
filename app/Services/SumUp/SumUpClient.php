@@ -17,13 +17,13 @@ class SumUpClient
 
     public function isConfigured(): bool
     {
-        return filled(config('services.sumup.api_key'))
-            && filled(config('services.sumup.merchant_code'));
+        return filled(app(SumUpSettings::class)->get('api_key'))
+            && filled(app(SumUpSettings::class)->get('merchant_code'));
     }
 
     public function merchantCode(): string
     {
-        return (string) config('services.sumup.merchant_code');
+        return (string) app(SumUpSettings::class)->get('merchant_code');
     }
 
     /*
@@ -80,8 +80,8 @@ class SumUpClient
             ],
             'description' => $description,
             'affiliate' => [
-                'app_id' => (string) config('services.sumup.affiliate_app_id'),
-                'key' => (string) config('services.sumup.affiliate_key'),
+                'app_id' => (string) app(SumUpSettings::class)->get('affiliate_app_id'),
+                'key' => (string) app(SumUpSettings::class)->get('affiliate_key'),
                 'foreign_transaction_id' => $foreignTransactionId,
             ],
         ];
@@ -207,6 +207,39 @@ class SumUpClient
         return $this->send('get', '/v0.1/checkouts/'.$checkoutId);
     }
 
+    /**
+     * Prüft vor dem Speichern, ob der API-Key gültig ist und zu diesem
+     * Händlercode gehört.
+     */
+    public function verifyCredentials(string $apiKey, string $merchantCode): void
+    {
+        try {
+            $response = Http::baseUrl(rtrim((string) config('services.sumup.base_url'), '/'))
+                ->withToken($apiKey)
+                ->acceptJson()
+                ->timeout(self::TIMEOUT_SECONDS)
+                ->get('/v0.1/me');
+        } catch (ConnectionException $exception) {
+            throw new SumUpException('SumUp ist nicht erreichbar.', previous: $exception);
+        }
+
+        if (in_array($response->status(), [401, 403], true)) {
+            throw new SumUpException('SumUp lehnt den API-Key ab.', $response->status());
+        }
+
+        if ($response->failed()) {
+            throw new SumUpException('SumUp-Fehler '.$response->status().' bei der Prüfung.', $response->status());
+        }
+
+        $actual = (string) $response->json('merchant_profile.merchant_code');
+
+        if (strcasecmp($actual, $merchantCode) !== 0) {
+            throw new SumUpException(
+                "Der API-Key gehört zum Händlercode {$actual}, nicht zu {$merchantCode}."
+            );
+        }
+    }
+
     /*
     |--------------------------------------------------------------------------
     | Intern
@@ -249,7 +282,7 @@ class SumUpClient
     private function request(): PendingRequest
     {
         return Http::baseUrl(rtrim((string) config('services.sumup.base_url'), '/'))
-            ->withToken((string) config('services.sumup.api_key'))
+            ->withToken((string) app(SumUpSettings::class)->get('api_key'))
             ->acceptJson()
             ->asJson()
             ->timeout(self::TIMEOUT_SECONDS);

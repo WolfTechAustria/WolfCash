@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'device.approved' => \App\Http\Middleware\EnsureDeviceIsApproved::class,
             'device.auth' => AuthenticateDevice::class,
             'device.floor' => \App\Http\Middleware\EnsureFloorDevice::class,
+            'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
         ]);
         $middleware->trustProxies(at: '*');
 

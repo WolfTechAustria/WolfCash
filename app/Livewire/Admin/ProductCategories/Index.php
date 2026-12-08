@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\ProductCategories;
 
+use App\Livewire\Concerns\AdminOnly;
 use App\Models\ProductCategory;
 use App\Models\ProductGroup;
 use Livewire\Component;
@@ -10,6 +11,8 @@ use App\Models\ProductionStation;
 
 class Index extends Component
 {
+    use AdminOnly;
+
     public string $name = '';
 
     public ?int $product_group_id = null;

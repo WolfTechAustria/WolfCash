@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Services\SumUp\SumUpException;
 use App\Services\SumUp\SumUpOAuth;
+use App\Services\SumUp\SumUpSettings;
 use Illuminate\Http\JsonResponse;
 use Throwable;
 
@@ -24,7 +25,7 @@ class TapToPayController extends Controller
             return $this->unavailable('Kartenzahlung ist deaktiviert.');
         }
 
-        $affiliateKey = (string) config('services.sumup.affiliate_key');
+        $affiliateKey = (string) app(SumUpSettings::class)->get('affiliate_key');
 
         if ($affiliateKey === '' || ! $oauth->isConfigured() || ! $oauth->isConnected()) {
             return $this->unavailable('Tap to Pay ist am Server nicht eingerichtet.');

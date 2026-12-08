@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Tables;
 
+use App\Livewire\Concerns\AdminOnly;
 use Livewire\Component;
 use App\Models\Printer;
 use App\Models\Setting;
@@ -10,6 +11,8 @@ use App\Services\TableOrderSessionService;
 
 class Index extends Component
 {
+    use AdminOnly;
+
     public string $number = '';
     public string $name = '';
     public bool $isStationary = false;

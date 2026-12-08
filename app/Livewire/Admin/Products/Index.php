@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Products;
 
+use App\Livewire\Concerns\AdminOnly;
 use Livewire\Component;
 use App\Models\ActivityLog;
 use App\Models\Product;
@@ -10,6 +11,8 @@ use App\Services\ActivityLogger;
 
 class Index extends Component
 {
+    use AdminOnly;
+
     public string $name = '';
 
     public ?int $product_category_id = null;
