@@ -46,6 +46,34 @@ class TableOrderSessionService
 
 
     /**
+     * Erzeugt für alle Tische mit aktivierter Selbstbestellung, die
+     * noch keinen gültigen QR-Code haben, einen. Bestehende Codes
+     * bleiben unverändert (bereits gedruckte Aufsteller gelten weiter).
+     *
+     * @return int Anzahl neu erzeugter QR-Codes
+     */
+    public function ensureForSelfOrderTables(): int
+    {
+        $created = 0;
+
+        Table::query()
+            ->where('self_order_enabled', true)
+            ->whereDoesntHave(
+                'tableOrderSessions',
+                fn ($query) => $query
+                    ->where('active', true)
+                    ->whereNotNull('token')
+            )
+            ->orderBy('id')
+            ->each(function (Table $table) use (&$created): void {
+                $this->regenerate($table);
+                $created++;
+            });
+
+        return $created;
+    }
+
+    /**
      * Alten QR ungültig machen und neuen erzeugen.
      */
     public function regenerate(

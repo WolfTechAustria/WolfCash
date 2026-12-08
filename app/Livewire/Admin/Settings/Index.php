@@ -10,6 +10,7 @@ use App\Models\Setting;
 use App\Printing\PrintLine;
 use App\Printing\RenderedPrint;
 use App\Services\ActivityLogger;
+use App\Services\TableOrderSessionService;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 
@@ -217,9 +218,22 @@ class Index extends Component
             );
         }
 
+        /*
+         * Mit aktivierter Selbstbestellung braucht jeder Tisch einen
+         * QR-Code: fehlende werden erzeugt, bestehende bleiben gültig.
+         */
+        $createdQrCodes = $this->selfOrderingEnabled
+            ? app(TableOrderSessionService::class)->ensureForSelfOrderTables()
+            : 0;
+
         session()->flash(
             'settingsSaved',
             'Die Einstellungen wurden gespeichert.'
+            .match (true) {
+                $createdQrCodes === 1 => ' Für 1 Tisch wurde ein QR-Code erzeugt.',
+                $createdQrCodes > 1 => " Für {$createdQrCodes} Tische wurden QR-Codes erzeugt.",
+                default => '',
+            }
         );
     }
 

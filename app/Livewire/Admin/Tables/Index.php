@@ -111,6 +111,19 @@ class Index extends Component
             'self_order_enabled' =>
                 ! $table->self_order_enabled,
         ]);
+
+        $this->ensureQrCodes();
+    }
+
+    /*
+     * Ist die Selbstbestellung aktiv, bekommt jeder Tisch mit
+     * Selbstbestellung sofort einen QR-Code.
+     */
+    private function ensureQrCodes(): void
+    {
+        if (Setting::selfOrderingEnabled()) {
+            app(TableOrderSessionService::class)->ensureForSelfOrderTables();
+        }
     }
 
     public function toggleStationary(
@@ -149,6 +162,8 @@ class Index extends Component
             'self_order_enabled' => true,
             'is_stationary' => $this->isStationary,
         ]);
+
+        $this->ensureQrCodes();
 
         $this->reset([
             'number',
