@@ -1,9 +1,12 @@
+@php
+    $lightTheme = request()->cookie('wolfcash_theme', 'dark') === 'light';
+@endphp
 <!doctype html>
-<html lang="de" class="{{ request()->cookie('wolfcash_theme', 'dark') === 'light' ? '' : 'dark' }}">
+<html lang="de" class="{{ $lightTheme ? '' : 'dark' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#17140f">
+    <meta name="theme-color" content="{{ $lightTheme ? '#faf7f0' : '#17140f' }}">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     @include('partials.upgrade-insecure-requests')
@@ -94,14 +97,7 @@
         </a>
 
         <div class="flex items-center gap-2">
-            <button
-                type="button"
-                id="theme-toggle"
-                aria-label="Tag/Nacht-Ansicht umschalten"
-                class="flex h-8 w-8 items-center justify-center rounded-full border border-line text-dim transition hover:border-accent hover:text-accent"
-            >
-                <span id="theme-toggle-icon">🌙</span>
-            </button>
+            <x-theme-toggle />
 
             <a
                 href="{{ route('dashboard') }}"
@@ -111,33 +107,6 @@
             </a>
         </div>
     </header>
-
-    <script>
-        (function () {
-            const button = document.getElementById('theme-toggle');
-            const icon = document.getElementById('theme-toggle-icon');
-
-            function isDark() {
-                return document.documentElement.classList.contains('dark');
-            }
-
-            function syncIcon() {
-                icon.textContent = isDark() ? '🌙' : '☀️';
-            }
-
-            syncIcon();
-
-            button.addEventListener('click', function () {
-                document.documentElement.classList.toggle('dark');
-
-                const theme = isDark() ? 'dark' : 'light';
-
-                document.cookie = 'wolfcash_theme=' + theme + '; max-age=' + (60 * 60 * 24 * 365) + '; path=/';
-
-                syncIcon();
-            });
-        })();
-    </script>
 
     <main>
         {{ $slot }}
@@ -155,11 +124,15 @@
                 WolfCash
             </a>
 
-            <button @click="sidebarOpen = true" class="rounded-lg p-2 text-dim hover:text-fg" aria-label="Menü öffnen">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-            </button>
+            <div class="flex items-center gap-1">
+                <x-theme-toggle />
+
+                <button @click="sidebarOpen = true" class="rounded-lg p-2 text-dim hover:text-fg" aria-label="Menü öffnen">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+            </div>
         </div>
 
         {{-- Mobiler Hintergrund --}}
@@ -229,8 +202,9 @@
                 @endforeach
             </nav>
 
-            {{-- Fuß: Einstellungen unten links --}}
-            <div class="shrink-0 border-t border-line/70 p-3">
+            {{-- Fuß: Tag/Nacht und Einstellungen unten links --}}
+            <div class="shrink-0 space-y-1 border-t border-line/70 p-3">
+                <x-theme-toggle variant="menu" />
                 <flux:dropdown position="top" align="start" class="w-full">
                     <button
                         type="button"
@@ -266,6 +240,52 @@
 
 @livewireScripts
 @fluxScripts
+
+{{-- Tag/Nacht-Umschaltung für alle [data-theme-toggle] (siehe x-theme-toggle) --}}
+<script>
+    (function () {
+        // Nur einmal registrieren – ein doppelter Klick-Handler würde
+        // zweimal umschalten und damit gar nichts ändern.
+        if (window.wolfcashThemeToggle) {
+            return;
+        }
+        window.wolfcashThemeToggle = true;
+
+        const root = document.documentElement;
+        const themeColor = document.querySelector('meta[name="theme-color"]');
+
+        const isDark = () => root.classList.contains('dark');
+
+        function sync() {
+            const dark = isDark();
+
+            document.querySelectorAll('[data-theme-toggle-icon]').forEach((el) => {
+                el.textContent = dark ? '🌙' : '☀️';
+            });
+            document.querySelectorAll('[data-theme-toggle-label]').forEach((el) => {
+                el.textContent = dark ? 'Nachtansicht' : 'Tagansicht';
+            });
+            document.querySelectorAll('[data-theme-toggle]').forEach((el) => {
+                el.setAttribute('aria-pressed', dark ? 'false' : 'true');
+                el.title = dark ? 'Zur Tagansicht wechseln' : 'Zur Nachtansicht wechseln';
+            });
+            themeColor?.setAttribute('content', dark ? '#17140f' : '#faf7f0');
+        }
+
+        document.addEventListener('click', (event) => {
+            if (! event.target.closest('[data-theme-toggle]')) {
+                return;
+            }
+
+            root.classList.toggle('dark');
+            document.cookie = 'wolfcash_theme=' + (isDark() ? 'dark' : 'light')
+                + '; max-age=' + (60 * 60 * 24 * 365) + '; path=/; SameSite=Lax';
+            sync();
+        });
+
+        sync();
+    })();
+</script>
 
 {{--
     Geräteprüfung der Kassenoberflächen läuft serverseitig
