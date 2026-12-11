@@ -4,13 +4,19 @@
     $state = $status['state'];
     $result = $status['result'];
     $short = fn (?array $commit) => $commit ? substr($commit['sha'], 0, 7) : '–';
-    $commitDate = function (?array $commit) {
-        if (! $commit || ! $commit['date']) {
+
+    // Installierte Version: Release-Nummer; ein Zwischenstand danach
+    // (Entwicklungsserver auf einem Branch) bekommt "+N Änderungen".
+    $installed = $status['current_version'] ?? $short($status['current']);
+    $ahead = $status['current_version'] ? $status['current_ahead'] : 0;
+
+    $formatDate = function (?string $date) {
+        if (! $date) {
             return null;
         }
 
         try {
-            return \Illuminate\Support\Carbon::parse($commit['date'])
+            return \Illuminate\Support\Carbon::parse($date)
                 ->timezone(config('app.timezone'))
                 ->format('d.m.Y H:i');
         } catch (\Throwable) {
@@ -60,9 +66,9 @@
                     @elseif($state === UpdateManager::STATE_INSTALLING)
                         <span class="text-accent">Update wird installiert … Die Kasse ist dabei kurz nicht erreichbar.</span>
                     @elseif($result === UpdateManager::RESULT_UPDATE_AVAILABLE)
-                        <span class="text-accent">Neue Version verfügbar</span>
+                        <span class="text-accent">Neue Version verfügbar: {{ $status['latest_version'] }}</span>
                     @elseif($result === UpdateManager::RESULT_INSTALLED)
-                        <span class="text-free">Update installiert</span>
+                        <span class="text-free">{{ $installed }} installiert</span>
                     @elseif($result === UpdateManager::RESULT_UP_TO_DATE)
                         <span class="text-free">WolfCash ist aktuell</span>
                     @elseif($result === UpdateManager::RESULT_FAILED)
@@ -92,12 +98,12 @@
                     <button
                         type="button"
                         wire:click="installNow"
-                        wire:confirm="Update jetzt installieren? Die Kasse ist dabei ein bis zwei Minuten nicht erreichbar."
+                        wire:confirm="{{ $status['latest_version'] }} jetzt installieren? Die Kasse ist dabei ein bis zwei Minuten nicht erreichbar."
                         wire:loading.attr="disabled"
                         @disabled(! $available || $busy)
                         class="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-strong disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                        Update installieren
+                        {{ $status['latest_version'] }} installieren
                     </button>
                 @endif
             </div>
@@ -106,22 +112,27 @@
         <dl class="mt-5 grid gap-3 text-sm sm:grid-cols-2">
             <div class="rounded-xl bg-surface-2 p-3">
                 <dt class="text-xs text-dim">Installierte Version</dt>
-                <dd class="mt-1 font-mono">
-                    {{ $short($status['current']) }}
-                    @if($status['branch'])
-                        <span class="text-dim">({{ $status['branch'] }})</span>
-                    @endif
-                </dd>
-                @if($commitDate($status['current']))
-                    <dd class="text-xs text-dim">vom {{ $commitDate($status['current']) }}</dd>
+                <dd class="mt-1 text-base font-semibold">{{ $installed }}</dd>
+                @if($ahead > 0 || $status['branch'])
+                    <dd class="text-xs text-dim">
+                        @if($ahead > 0)
+                            + {{ $ahead }} {{ $ahead === 1 ? 'Änderung' : 'Änderungen' }} danach
+                        @endif
+                        @if($status['branch'])
+                            (Branch {{ $status['branch'] }})
+                        @endif
+                    </dd>
+                @endif
+                @if($formatDate($status['current']['date'] ?? null))
+                    <dd class="text-xs text-dim">Stand {{ $formatDate($status['current']['date'] ?? null) }}</dd>
                 @endif
             </div>
 
             <div class="rounded-xl bg-surface-2 p-3">
                 <dt class="text-xs text-dim">Neueste Version</dt>
-                <dd class="mt-1 font-mono">{{ $short($status['remote']) }}</dd>
-                @if($commitDate($status['remote']))
-                    <dd class="text-xs text-dim">vom {{ $commitDate($status['remote']) }}</dd>
+                <dd class="mt-1 text-base font-semibold">{{ $status['latest_version'] ?? '–' }}</dd>
+                @if($formatDate($status['remote']['date'] ?? null))
+                    <dd class="text-xs text-dim">vom {{ $formatDate($status['remote']['date'] ?? null) }}</dd>
                 @endif
             </div>
 
@@ -136,18 +147,39 @@
             </div>
         </dl>
 
-        @if($result === UpdateManager::RESULT_UPDATE_AVAILABLE && $status['pending_commits'] !== [])
+        @if($result === UpdateManager::RESULT_UPDATE_AVAILABLE && $status['versions'] !== [])
             <div class="mt-5">
-                <h3 class="text-sm font-semibold">Änderungen ({{ count($status['pending_commits']) }})</h3>
+                <h3 class="text-sm font-semibold">
+                    {{ count($status['versions']) === 1 ? 'Neue Version' : count($status['versions']).' neue Versionen' }}
+                </h3>
                 <ul class="mt-2 divide-y divide-line rounded-xl border border-line text-sm">
-                    @foreach($status['pending_commits'] as $commit)
-                        <li class="flex gap-3 px-3 py-2">
-                            <span class="font-mono text-xs text-dim">{{ substr($commit['sha'], 0, 7) }}</span>
-                            <span>{{ $commit['subject'] }}</span>
+                    @foreach(array_reverse($status['versions']) as $release)
+                        <li class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-3 py-2">
+                            <span class="font-semibold">{{ $release['version'] }}</span>
+                            @if($formatDate($release['date']))
+                                <span class="text-xs text-dim">{{ $formatDate($release['date']) }}</span>
+                            @endif
+                            @if($release['subject'])
+                                <span class="basis-full text-dim">{{ $release['subject'] }}</span>
+                            @endif
                         </li>
                     @endforeach
                 </ul>
             </div>
+
+            @if($status['pending_commits'] !== [])
+                <details class="mt-3 text-sm">
+                    <summary class="cursor-pointer text-dim">Einzelne Änderungen ({{ count($status['pending_commits']) }})</summary>
+                    <ul class="mt-2 divide-y divide-line rounded-xl border border-line">
+                        @foreach($status['pending_commits'] as $commit)
+                            <li class="flex gap-3 px-3 py-2">
+                                <span class="font-mono text-xs text-dim">{{ substr($commit['sha'], 0, 7) }}</span>
+                                <span>{{ $commit['subject'] }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </details>
+            @endif
         @endif
     </section>
 
