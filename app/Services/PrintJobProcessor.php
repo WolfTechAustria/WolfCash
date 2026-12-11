@@ -17,10 +17,28 @@ class PrintJobProcessor
     ) {
     }
 
-    public function process(PrintJob $job): void
+    /*
+     * Gilt ein Auftrag mit Status "printing" als liegen geblieben (Prozess
+     * abgestürzt, Server neu gestartet). Ein echter Druck dauert Sekunden.
+     */
+    public const STALE_PRINTING_MINUTES = 5;
+
+    /**
+     * Druckt den Auftrag, sofern dieser Aufruf ihn für sich reservieren
+     * kann.
+     *
+     * Druck-Worker (Queue) und print:process können denselben Auftrag
+     * gleichzeitig sehen. Damit er nur einmal gedruckt wird, setzt die
+     * Reservierung den Status in einem einzigen bedingten UPDATE auf
+     * "printing" – nur einer der beiden bekommt dabei eine Zeile.
+     *
+     * @return bool false, wenn ein anderer Prozess den Auftrag bereits
+     *              druckt oder gedruckt hat (nichts getan)
+     */
+    public function process(PrintJob $job): bool
     {
         if ($job->status === PrintJob::STATUS_PRINTED) {
-            return;
+            return false;
         }
 
         if (! $job->printer_id) {
@@ -29,7 +47,7 @@ class PrintJobProcessor
                 'Dem Druckauftrag ist kein Drucker zugewiesen.'
             );
 
-            return;
+            return true;
         }
 
         $job->loadMissing([
@@ -45,7 +63,7 @@ class PrintJobProcessor
                 "Der zugewiesene Drucker #{$job->printer_id} wurde nicht gefunden."
             );
 
-            return;
+            return true;
         }
 
         if (! $job->order) {
@@ -54,13 +72,12 @@ class PrintJobProcessor
                 'Die zum Druckauftrag gehörende Bestellung wurde nicht gefunden.'
             );
 
-            return;
+            return true;
         }
 
-        $job->update([
-            'status' => PrintJob::STATUS_PRINTING,
-            'error_message' => null,
-        ]);
+        if (! $this->claim($job)) {
+            return false;
+        }
 
         try {
             /*
@@ -97,6 +114,8 @@ class PrintJobProcessor
                     'document_count' => count($documents),
                 ]
             );
+
+            return true;
         } catch (Throwable $exception) {
             $this->markAsFailed(
                 $job,
@@ -122,6 +141,40 @@ class PrintJobProcessor
                 previous: $exception
             );
         }
+    }
+
+    /*
+     * Offen (pending), fehlgeschlagen (Queue-Wiederholung, "Erneut
+     * drucken") oder liegen gebliebenes "printing" darf übernommen werden.
+     */
+    private function claim(PrintJob $job): bool
+    {
+        $now = now();
+
+        $claimed = PrintJob::query()
+            ->whereKey($job->getKey())
+            ->where(fn ($query) => $query
+                ->whereIn('status', [PrintJob::STATUS_PENDING, PrintJob::STATUS_FAILED])
+                ->orWhere(fn ($query) => $query
+                    ->where('status', PrintJob::STATUS_PRINTING)
+                    ->where('updated_at', '<', $now->copy()->subMinutes(self::STALE_PRINTING_MINUTES))))
+            ->update([
+                'status' => PrintJob::STATUS_PRINTING,
+                'error_message' => null,
+                'updated_at' => $now,
+            ]);
+
+        if ($claimed === 0) {
+            return false;
+        }
+
+        $job->forceFill([
+            'status' => PrintJob::STATUS_PRINTING,
+            'error_message' => null,
+            'updated_at' => $now,
+        ])->syncOriginal();
+
+        return true;
     }
 
     private function markAsFailed(

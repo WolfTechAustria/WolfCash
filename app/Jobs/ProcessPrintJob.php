@@ -68,7 +68,18 @@ class ProcessPrintJob implements ShouldQueue
             return;
         }
 
-        $processor->process($printJob);
+        if (! $processor->process($printJob)) {
+            /*
+             * Ein anderer Prozess (print:process) druckt den Auftrag
+             * gerade. Später nachsehen: gedruckt → fertig, fehlgeschlagen
+             * → dann übernimmt dieser Job die Wiederholung.
+             */
+            if ($printJob->refresh()->status !== PrintJob::STATUS_PRINTED) {
+                $this->release(15);
+            }
+
+            return;
+        }
 
         $printJob->refresh();
 

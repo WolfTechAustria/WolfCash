@@ -20,8 +20,13 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
+/*
+ * Auffangnetz: druckt Aufträge, die länger als 2 Minuten offen hängen
+ * (Druck-Worker gestoppt o. Ä.). Den Normalfall erledigt die Queue.
+ */
 Schedule::command('print:process')
-    ->everyFiveSeconds();
+    ->everyThirtySeconds()
+    ->withoutOverlapping();
 
 /*
  * Verfallene Warenkorb-Reservierungen freigeben
