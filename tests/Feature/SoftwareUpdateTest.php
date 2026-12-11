@@ -147,24 +147,58 @@ class SoftwareUpdateTest extends TestCase
         $this->writeStatus([
             'state' => 'idle',
             'result' => 'update_available',
-            'branch' => 'main',
+            'branch' => null,
+            'current_version' => 'v2.0.0',
+            'current_ahead' => 0,
+            'latest_version' => 'v2.1.0',
+            'versions' => [
+                ['version' => 'v2.0.1', 'date' => now()->subDay()->toIso8601String(), 'subject' => 'Druckfehler behoben'],
+                ['version' => 'v2.1.0', 'date' => now()->toIso8601String(), 'subject' => 'Tischplan schneller laden'],
+                ['version' => 'nicht-gültig', 'subject' => 'wird verworfen'],
+            ],
             'current' => ['sha' => 'aaaaaaa1111', 'date' => now()->subDay()->toIso8601String(), 'subject' => 'Alt'],
             'remote' => ['sha' => 'bbbbbbb2222', 'date' => now()->toIso8601String(), 'subject' => 'Neu'],
             'pending_commits' => [
-                ['sha' => 'bbbbbbb2222', 'date' => now()->toIso8601String(), 'subject' => 'Tischplan schneller laden'],
+                ['sha' => 'bbbbbbb2222', 'date' => now()->toIso8601String(), 'subject' => 'Add table plan cache'],
             ],
             'checked_at' => now()->toIso8601String(),
             'updated_at' => now()->toIso8601String(),
         ]);
 
+        $this->assertSame(['v2.0.1', 'v2.1.0'], array_column(app(UpdateManager::class)->status()['versions'], 'version'));
+
         Livewire::test(UpdatesPage::class)
-            ->assertSee('Neue Version verfügbar')
-            ->assertSee('Tischplan schneller laden')
-            ->assertSee('bbbbbbb')
+            ->assertSee('Neue Version verfügbar: v2.1.0')
+            ->assertSee('2 neue Versionen')
+            ->assertSeeInOrder(['v2.1.0', 'Tischplan schneller laden', 'v2.0.1', 'Druckfehler behoben'])
+            ->assertSee('Add table plan cache')
+            ->assertSee('v2.1.0 installieren')
+            ->assertDontSee('wird verworfen')
             ->call('installNow')
             ->assertHasNoErrors();
 
         $this->assertSame(UpdateManager::ACTION_INSTALL, $this->requestFile()['action']);
+    }
+
+    public function test_development_server_shows_changes_after_release(): void
+    {
+        $this->actingAs($this->admin());
+        $this->writeStatus([
+            'state' => 'idle',
+            'result' => 'up_to_date',
+            'branch' => 'main',
+            'current_version' => 'v2.0.0',
+            'current_ahead' => 3,
+            'latest_version' => 'v2.0.0',
+            'current' => ['sha' => 'ccccccc3333', 'date' => now()->toIso8601String(), 'subject' => 'Neu'],
+            'updated_at' => now()->toIso8601String(),
+        ]);
+
+        Livewire::test(UpdatesPage::class)
+            ->assertSee('WolfCash ist aktuell')
+            ->assertSee('+ 3 Änderungen danach')
+            ->assertSee('Branch main')
+            ->assertDontSeeHtml('wire:click="installNow"');
     }
 
     public function test_second_request_is_refused_while_busy(): void

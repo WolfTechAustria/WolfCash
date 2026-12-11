@@ -56,6 +56,10 @@ class UpdateManager
      *     state: string,
      *     result: ?string,
      *     branch: ?string,
+     *     current_version: ?string,
+     *     current_ahead: int,
+     *     latest_version: ?string,
+     *     versions: list<array{version: string, date: ?string, subject: ?string}>,
      *     current: ?array{sha: string, date: ?string, subject: ?string},
      *     remote: ?array{sha: string, date: ?string, subject: ?string},
      *     pending_commits: list<array{sha: string, date: ?string, subject: ?string}>,
@@ -87,6 +91,10 @@ class UpdateManager
             'state' => $state,
             'result' => $raw['result'] ?? null,
             'branch' => $raw['branch'] ?? null,
+            'current_version' => $this->version($raw['current_version'] ?? null),
+            'current_ahead' => max(0, (int) ($raw['current_ahead'] ?? 0)),
+            'latest_version' => $this->version($raw['latest_version'] ?? null),
+            'versions' => $this->versions($raw['versions'] ?? null),
             'current' => $this->commit($raw['current'] ?? null),
             'remote' => $this->commit($raw['remote'] ?? null),
             'pending_commits' => array_values(array_filter(array_map(
@@ -226,6 +234,37 @@ class UpdateManager
             'date' => isset($commit['date']) ? (string) $commit['date'] : null,
             'subject' => isset($commit['subject']) ? (string) $commit['subject'] : null,
         ];
+    }
+
+    private function version(mixed $value): ?string
+    {
+        return is_string($value) && preg_match('/^v\d+\.\d+\.\d+$/', $value) ? $value : null;
+    }
+
+    /**
+     * Neuere Versionen als die installierte, aufsteigend.
+     *
+     * @return list<array{version: string, date: ?string, subject: ?string}>
+     */
+    private function versions(mixed $value): array
+    {
+        $result = [];
+
+        foreach (is_array($value) ? $value : [] as $entry) {
+            $version = is_array($entry) ? $this->version($entry['version'] ?? null) : null;
+
+            if ($version === null) {
+                continue;
+            }
+
+            $result[] = [
+                'version' => $version,
+                'date' => isset($entry['date']) ? (string) $entry['date'] : null,
+                'subject' => isset($entry['subject']) && $entry['subject'] !== '' ? (string) $entry['subject'] : null,
+            ];
+        }
+
+        return $result;
     }
 
     private function date(mixed $value): ?Carbon

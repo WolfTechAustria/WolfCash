@@ -15,6 +15,8 @@
 #    neue Version bereitliegt, und installiert sie, wenn das im Admin unter
 #    "Updates" eingeschaltet ist. Über dieselbe Seite lässt sich jederzeit
 #    prüfen und installieren (wolfcash-update.path nimmt die Anforderung an).
+#    Eine Version ist ein Git-Tag vX.Y.Z (angelegt mit deploy/release.sh);
+#    Zwischenstände auf main werden nie automatisch installiert.
 #
 #  Gedacht für einen frischen Server. Auf einem bereits eingerichteten
 #  Server überschreibt es u. a. die nginx-Site und die systemd-Dienste –
@@ -177,11 +179,14 @@ if [[ "$WC_STORE_TOKEN" == "1" ]]; then
     ok "GitHub-Token in /etc/wolfcash/update.env (nur root)"
 fi
 
-# --- wolfcash-deploy: Code aktualisieren und neu bauen -----------------------
+# --- wolfcash-deploy: Version installieren und neu bauen ---------------------
 cat >/usr/local/bin/wolfcash-deploy <<'EOF'
 #!/usr/bin/env bash
-# Aktualisiert WolfCash: git pull, Composer, Build, Migrationen, Dienste neu laden.
-#   sudo wolfcash-deploy [branch]
+# Installiert eine WolfCash-Version: Code holen, Composer, Build, Migrationen,
+# Dienste neu laden.
+#   sudo wolfcash-deploy            neueste Release (höchster Tag vX.Y.Z)
+#   sudo wolfcash-deploy v2.0.1     bestimmte Version
+#   sudo wolfcash-deploy main       Stand eines Branches (Test-/Entwicklungsserver)
 # Privates Repo: Token in /etc/wolfcash/update.env oder GITHUB_TOKEN=... setzen.
 set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo "Bitte als root ausführen." >&2; exit 1; }
@@ -191,7 +196,7 @@ if [[ -z "${GITHUB_TOKEN:-}" && -r /etc/wolfcash/update.env ]]; then
     # shellcheck disable=SC1091
     . /etc/wolfcash/update.env
 fi
-BRANCH="${1:-$BRANCH}"
+TARGET="${1:-latest}"
 GIT_USER="${GIT_USER:-$DEPLOY_USER}"
 
 auth=()
@@ -203,12 +208,25 @@ g() { sudo -u "$GIT_USER" -H git -c safe.directory="$APP_DIR" -C "$APP_DIR" "${a
 
 cd "$APP_DIR"
 chown -R "$DEPLOY_USER":www-data "$APP_DIR"
+
+# Erst holen, dann Wartungsmodus: scheitert GitHub, bleibt die Kasse oben.
+g fetch --prune --prune-tags --tags origin
+if [[ "$TARGET" == "latest" ]]; then
+    TARGET="$(g tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
+    [[ -n "$TARGET" ]] || { echo "Keine Release-Version (Tag vX.Y.Z) gefunden." >&2; exit 1; }
+fi
+
 as_deploy php artisan down --retry=15 || true
 trap 'as_deploy php artisan up >/dev/null 2>&1 || true' EXIT
 
-g fetch --prune origin
-g checkout "$BRANCH"
-g pull --ff-only origin "$BRANCH"
+if g rev-parse -q --verify "refs/tags/${TARGET}^{commit}" >/dev/null; then
+    echo "Installiere Version ${TARGET} …"
+    g checkout -q --detach "refs/tags/${TARGET}"
+else
+    echo "Installiere Branch ${TARGET} …"
+    g checkout -q "$TARGET"
+    g pull -q --ff-only origin "$TARGET"
+fi
 # Läuft git als root, gehören neue Dateien root – zurück an deploy.
 chown -R "$DEPLOY_USER":www-data "$APP_DIR"
 as_deploy composer install --no-dev --optimize-autoloader --no-interaction --no-progress
@@ -225,7 +243,7 @@ for s in $SERVICES; do
         systemctl restart "$s"
     fi
 done
-echo "Deploy fertig: $(g rev-parse --short HEAD)"
+echo "Deploy fertig: $(g describe --tags --always)"
 EOF
 chmod 755 /usr/local/bin/wolfcash-deploy
 ok "/usr/local/bin/wolfcash-deploy"
@@ -238,26 +256,35 @@ cat >/usr/local/lib/wolfcash/write-status.php <<'EOF'
 $file = getenv('S_FILE');
 $old = is_file($file) ? (json_decode((string) file_get_contents($file), true) ?: []) : [];
 
-$commit = function (string $line): ?array {
-    $line = trim($line);
-    if ($line === '') {
-        return null;
-    }
-    $parts = array_pad(explode("\x1f", $line, 3), 3, null);
-
-    return ['sha' => $parts[0], 'date' => $parts[1], 'subject' => $parts[2]];
-};
-
 $env = fn (string $key): string => (string) getenv($key);
+
+// Zeilen "a<US>b<US>c" → Liste assoziativer Arrays
+$rows = function (string $text, array $keys): array {
+    $result = [];
+    foreach (explode("\n", $text) as $line) {
+        if (trim($line) === '') {
+            continue;
+        }
+        $result[] = array_combine($keys, array_pad(explode("\x1f", trim($line), count($keys)), count($keys), null));
+    }
+
+    return $result;
+};
+$commit = fn (string $line): ?array => $rows($line, ['sha', 'date', 'subject'])[0] ?? null;
+
 $now = date('c');
 
 $status = [
     'state' => $env('S_STATE') ?: 'idle',
     'result' => $env('S_RESULT') !== '' ? $env('S_RESULT') : ($old['result'] ?? null),
     'branch' => $env('S_BRANCH') ?: null,
+    'current_version' => $env('S_CURRENT_VERSION') ?: null,
+    'current_ahead' => (int) $env('S_CURRENT_AHEAD'),
+    'latest_version' => $env('S_LATEST_VERSION') ?: null,
+    'versions' => $rows($env('S_VERSIONS'), ['version', 'date', 'subject']),
     'current' => $commit($env('S_CURRENT')),
     'remote' => $commit($env('S_REMOTE')),
-    'pending_commits' => array_values(array_filter(array_map($commit, explode("\n", $env('S_PENDING'))))),
+    'pending_commits' => $rows($env('S_PENDING'), ['sha', 'date', 'subject']),
     'checked_at' => $env('S_CHECKED') === '1' ? $now : ($old['checked_at'] ?? null),
     'installed_at' => $env('S_INSTALLED') === '1' ? $now : ($old['installed_at'] ?? null),
     'updated_at' => $now,
@@ -273,9 +300,10 @@ chmod 644 /usr/local/lib/wolfcash/write-status.php
 # --- wolfcash-update: prüfen / installieren ----------------------------------
 cat >/usr/local/bin/wolfcash-update <<'EOF'
 #!/usr/bin/env bash
-# WolfCash-Updates prüfen und installieren.
-#   wolfcash-update check     – auf GitHub nach einer neuen Version suchen
-#   wolfcash-update install   – prüfen und, falls neuer, installieren
+# WolfCash-Updates prüfen und installieren. Eine Version ist ein Git-Tag
+# vX.Y.Z; Zwischenstände auf main werden nie automatisch installiert.
+#   wolfcash-update check     – auf GitHub nach einer neueren Version suchen
+#   wolfcash-update install   – prüfen und die neueste Version installieren
 #   wolfcash-update auto      – nächtlicher Lauf (Timer), richtet sich nach
 #                               den Einstellungen im Admin unter "Updates"
 #   wolfcash-update request   – Anforderung aus der Admin-Oberfläche abarbeiten
@@ -308,56 +336,99 @@ fi
 GIT_USER="${GIT_USER:-$DEPLOY_USER}"
 g() { sudo -u "$GIT_USER" -H git -c safe.directory="$APP_DIR" -C "$APP_DIR" "${auth[@]}" "$@"; }
 
-BRANCH="$(g rev-parse --abbrev-ref HEAD 2>/dev/null || echo "$BRANCH")"
-
 log() { echo "[$(date '+%F %T')] $*" | tee -a "$LOG"; }
+
+# --- Versionen ---------------------------------------------------------------
+# Alle Release-Tags vX.Y.Z, aufsteigend (Vorabversionen wie -rc1 zählen nicht).
+release_tags() { g tag -l 'v*' 2>/dev/null | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V || true; }
+latest_release() { release_tags | tail -n 1; }
+# Nächstgelegene Version am installierten Stand (auch wenn ein Branch darüber liegt).
+installed_release() {
+    local tag
+    for tag in $(g tag -l 'v*' --merged HEAD --sort=-v:refname 2>/dev/null); do
+        if [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "$tag"; return; fi
+    done
+}
+# Versionen, die neuer sind als die installierte, aufsteigend.
+newer_releases() {
+    local current tag
+    current="$(installed_release)"
+    while read -r tag; do
+        [[ -n "$tag" ]] || continue
+        if [[ -z "$current" ]] \
+            || { [[ "$tag" != "$current" ]] && [[ "$(printf '%s\n%s\n' "$current" "$tag" | sort -V | tail -n 1)" == "$tag" ]]; }; then
+            echo "$tag"
+        fi
+    done < <(release_tags)
+}
 
 # status STATE RESULT MESSAGE [checked=0|1] [installed=0|1]
 status() {
-    local fmt='%H%x1f%cI%x1f%s'
+    local fmt='%H%x1f%cI%x1f%s' current latest ahead=0 branch versions="" pending="" remote="" tag
+    current="$(installed_release)"
+    latest="$(latest_release)"
+    branch="$(g rev-parse --abbrev-ref HEAD 2>/dev/null)"
+    [[ "$branch" == "HEAD" ]] && branch=""
+    if [[ -n "$current" ]]; then
+        ahead="$(g rev-list --count "refs/tags/${current}..HEAD" 2>/dev/null || echo 0)"
+    fi
+    while read -r tag; do
+        [[ -n "$tag" ]] || continue
+        versions+="$(g for-each-ref "refs/tags/${tag}" --format='%(refname:short)%1f%(creatordate:iso-strict)%1f%(contents:subject)')"$'\n'
+    done < <(newer_releases)
+    if [[ -n "$latest" ]]; then
+        remote="$(g log -1 --format="$fmt" "refs/tags/${latest}" 2>/dev/null)"
+        pending="$(g log -50 --no-merges --format="$fmt" "HEAD..refs/tags/${latest}" 2>/dev/null)"
+    fi
     S_FILE="$STATUS" S_STATE="$1" S_RESULT="$2" S_MESSAGE="$3" \
-    S_CHECKED="${4:-0}" S_INSTALLED="${5:-0}" S_BRANCH="$BRANCH" \
+    S_CHECKED="${4:-0}" S_INSTALLED="${5:-0}" S_BRANCH="$branch" \
+    S_CURRENT_VERSION="$current" S_CURRENT_AHEAD="$ahead" S_LATEST_VERSION="$latest" \
+    S_VERSIONS="$versions" \
     S_CURRENT="$(g log -1 --format="$fmt" HEAD 2>/dev/null)" \
-    S_REMOTE="$(g log -1 --format="$fmt" "origin/$BRANCH" 2>/dev/null)" \
-    S_PENDING="$(g log -50 --format="$fmt" "HEAD..origin/$BRANCH" 2>/dev/null)" \
+    S_REMOTE="$remote" S_PENDING="$pending" \
         php /usr/local/lib/wolfcash/write-status.php
     chown "$DEPLOY_USER":www-data "$STATUS" 2>/dev/null
     chmod 664 "$STATUS" 2>/dev/null
 }
 
-behind() { g rev-list --count "HEAD..origin/$BRANCH" 2>/dev/null || echo 0; }
-
 do_check() {
-    log "Suche nach Updates (Branch $BRANCH) …"
+    log "Suche nach neuen Versionen …"
     status checking "" ""
-    if ! g fetch --prune origin "$BRANCH" >>"$LOG" 2>&1; then
+    if ! g fetch --prune --prune-tags --tags origin >>"$LOG" 2>&1; then
         log "GitHub nicht erreichbar oder Zugriff verweigert."
         status idle failed "GitHub nicht erreichbar oder Zugriff verweigert (Token/Deploy-Key prüfen)." 1
         return 1
     fi
     # fetch als root legt neue Objekte als root an – zurück an deploy.
     [[ "$GIT_USER" == "$DEPLOY_USER" ]] || chown -R "$DEPLOY_USER":www-data "$APP_DIR/.git"
-    local count; count=$(behind)
-    if [[ "$count" -gt 0 ]]; then
-        log "$count neue Änderung(en) verfügbar."
+
+    local current latest
+    current="$(installed_release)"
+    latest="$(latest_release)"
+    if [[ -z "$latest" ]]; then
+        log "Noch keine Version veröffentlicht."
+        status idle up_to_date "" 1
+    elif [[ -n "$(newer_releases)" ]]; then
+        log "Neue Version verfügbar: ${current:-keine} → ${latest}"
         status idle update_available "" 1
     else
-        log "WolfCash ist aktuell."
+        log "WolfCash ist aktuell (${current})."
         status idle up_to_date "" 1
     fi
 }
 
 do_install() {
     do_check || return 1
-    [[ "$(behind)" -gt 0 ]] || return 0
-    log "Installiere Update …"
+    [[ -n "$(newer_releases)" ]] || return 0
+    local latest; latest="$(latest_release)"
+    log "Installiere ${latest} …"
     status installing "" ""
-    if /usr/local/bin/wolfcash-deploy "$BRANCH" >>"$LOG" 2>&1; then
-        log "Update installiert."
+    if /usr/local/bin/wolfcash-deploy "$latest" >>"$LOG" 2>&1; then
+        log "${latest} installiert."
         status idle installed "" 1 1
     else
         log "Installation fehlgeschlagen."
-        status idle failed "Installation fehlgeschlagen – Details im Protokoll." 1
+        status idle failed "Installation von ${latest} fehlgeschlagen – Details im Protokoll." 1
         return 1
     fi
 }
@@ -517,6 +588,8 @@ if [[ "$MODE" == "updates" ]]; then
 
     root_git() { git -c safe.directory="$APP_DIR" -C "$APP_DIR" "$@"; }
     WC_BRANCH="$(root_git rev-parse --abbrev-ref HEAD)"
+    # Auf einer installierten Release steht HEAD auf keinem Branch.
+    [[ "$WC_BRANCH" == "HEAD" ]] && WC_BRANCH="main"
     REMOTE_URL="$(root_git remote get-url origin)"
     info "Branch $WC_BRANCH, Repository ${REMOTE_URL/\/\/*@/\/\/***@}"
 
@@ -696,6 +769,7 @@ ask WC_PUBLIC_SCHEME "Öffentliches Schema (https hinter Proxy/Let's Encrypt, so
 step "GitHub"
 ask WC_REPO       "Repository (HTTPS-URL)"                       "https://github.com/WolfTechAustria/WolfCash.git"
 ask WC_BRANCH     "Branch"                                       "main"
+ask WC_VERSION    "Version (neueste, vX.Y.Z oder branch für Testserver)" "neueste"
 info "Für ein privates Repository wird ein GitHub-Token (Fine-grained, nur 'Contents: Read')"
 info "benötigt. Er landet nie im Repository und nicht in der .env."
 if [[ -z "${WC_GITHUB_TOKEN+x}" && "${WC_NONINTERACTIVE:-0}" != "1" ]]; then
@@ -744,6 +818,7 @@ cat <<EOF
   URL:             $APP_URL
   Zeitzone:        $WC_TIMEZONE
   Repository:      $WC_REPO ($WC_BRANCH)
+  Version:         $WC_VERSION
   Verzeichnis:     $APP_DIR (Besitzer: $DEPLOY_USER)
   Datenbank:       $WC_DB_NAME / $WC_DB_USER
   FRP-Tunnel:      $([[ $WC_FRP == 1 ]] && { [[ $WC_FRP_KEEP_CONFIG == 1 ]] && echo "ja (vorhandene Konfiguration)" || echo "ja (${WC_FRP_SERVER}:${WC_FRP_PORT}, Proxy ${WC_FRP_PROXY_NAME})"; } || echo nein)
@@ -901,13 +976,29 @@ else
     install -d -o "$DEPLOY_USER" -g www-data "$APP_DIR"
     as_deploy git "${git_auth[@]}" clone --branch "$WC_BRANCH" "$WC_REPO" "$APP_DIR"
 fi
+# Version: Releases sind Tags vX.Y.Z. "branch" bleibt auf dem Branch-Stand
+# (nur für Test-/Entwicklungsserver).
+as_deploy git -C "$APP_DIR" "${git_auth[@]}" fetch -q --tags origin
+case "$WC_VERSION" in
+    branch) WC_RELEASE="" ;;
+    neueste|latest|"")
+        WC_RELEASE="$(as_deploy git -C "$APP_DIR" tag -l 'v*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
+        [[ -n "$WC_RELEASE" ]] || warn "Noch keine Release-Version (Tag vX.Y.Z) – installiere den Stand von $WC_BRANCH."
+        ;;
+    *) WC_RELEASE="$WC_VERSION" ;;
+esac
+if [[ -n "$WC_RELEASE" ]]; then
+    as_deploy git -C "$APP_DIR" rev-parse -q --verify "refs/tags/${WC_RELEASE}^{commit}" >/dev/null \
+        || die "Version $WC_RELEASE gibt es auf GitHub nicht."
+    as_deploy git -C "$APP_DIR" checkout -q --detach "refs/tags/${WC_RELEASE}"
+fi
 unset basic git_auth
 # Monorepo? Laravel-App liegt dann im Unterordner kassensystem/
 if [[ ! -f "$APP_DIR/artisan" && -f "$APP_DIR/kassensystem/artisan" ]]; then
     die "Die Laravel-App liegt in $APP_DIR/kassensystem. Bitte WC_APP_DIR anpassen oder das Repository-Layout prüfen."
 fi
 [[ -f "$APP_DIR/artisan" ]] || die "In $APP_DIR wurde keine Laravel-App (artisan) gefunden."
-ok "Code in $APP_DIR ($(as_deploy git -C "$APP_DIR" rev-parse --short HEAD))"
+ok "Code in $APP_DIR ($(as_deploy git -C "$APP_DIR" describe --tags --always))"
 
 step ".env"
 FIRST_INSTALL=0
