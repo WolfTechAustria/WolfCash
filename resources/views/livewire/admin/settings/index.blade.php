@@ -230,11 +230,8 @@
                             class="peer sr-only"
                         >
 
-                        <span class="h-7 w-12 rounded-full bg-surface transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40">
-
-                    <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
-
-                </span>
+                        <span class="h-7 w-12 rounded-full bg-line transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40"></span>
+                        <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
 
                     </label>
 
@@ -274,11 +271,8 @@
                             class="peer sr-only"
                         >
 
-                        <span class="h-7 w-12 rounded-full bg-surface transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40">
-
-                    <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
-
-                </span>
+                        <span class="h-7 w-12 rounded-full bg-line transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40"></span>
+                        <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
 
                     </label>
 
@@ -435,11 +429,8 @@
                         class="peer sr-only"
                     >
 
-                    <span class="h-7 w-12 rounded-full bg-surface transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40">
-
-                        <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
-
-                    </span>
+                    <span class="h-7 w-12 rounded-full bg-line transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40"></span>
+                    <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
 
                 </label>
 
@@ -479,11 +470,8 @@
                         class="peer sr-only"
                     >
 
-                    <span class="h-7 w-12 rounded-full bg-surface transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40">
-
-                        <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
-
-                    </span>
+                    <span class="h-7 w-12 rounded-full bg-line transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40"></span>
+                    <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
 
                 </label>
 
@@ -550,20 +538,8 @@
                         class="peer sr-only"
                     >
 
-                    <span
-                        class="h-7 w-12 rounded-full bg-surface transition
-                       peer-checked:bg-accent
-                       peer-focus-visible:ring-2
-                       peer-focus-visible:ring-accent/40"
-                    >
-
-                <span
-                    class="absolute left-1 top-1 h-5 w-5
-                           rounded-full bg-white shadow transition
-                           peer-checked:translate-x-5"
-                ></span>
-
-            </span>
+                    <span class="h-7 w-12 rounded-full bg-line transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40"></span>
+                    <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
 
                 </label>
 
