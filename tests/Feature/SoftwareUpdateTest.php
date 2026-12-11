@@ -1,0 +1,223 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\Admin\Updates\Index as UpdatesPage;
+use App\Models\ActivityLog;
+use App\Models\Setting;
+use App\Models\User;
+use App\Services\UpdateManager;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class SoftwareUpdateTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $directory;
+
+    private string $helper;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $base = storage_path('framework/testing/updates-'.uniqid());
+        $this->directory = $base.'/updates';
+        $this->helper = $base.'/wolfcash-update';
+
+        File::ensureDirectoryExists($base);
+        File::put($this->helper, "#!/bin/sh\n");
+
+        config([
+            'updates.directory' => $this->directory,
+            'updates.helper' => $this->helper,
+        ]);
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory(dirname($this->directory));
+
+        parent::tearDown();
+    }
+
+    private function admin(): User
+    {
+        return User::factory()->create(['role' => User::ROLE_ADMIN]);
+    }
+
+    private function writeStatus(array $status): void
+    {
+        File::ensureDirectoryExists($this->directory);
+        File::put($this->directory.'/status.json', json_encode($status));
+    }
+
+    private function requestFile(): ?array
+    {
+        $path = $this->directory.'/request.json';
+
+        return is_file($path) ? json_decode(File::get($path), true) : null;
+    }
+
+    public function test_defaults_check_on_and_auto_install_off(): void
+    {
+        $this->assertTrue(Setting::updateCheckEnabled());
+        $this->assertFalse(Setting::updateAutoInstall());
+    }
+
+    public function test_auto_install_requires_nightly_check(): void
+    {
+        Setting::putValue(Setting::UPDATE_AUTO_INSTALL, true);
+        $this->assertTrue(Setting::updateAutoInstall());
+
+        Setting::putValue(Setting::UPDATE_CHECK_ENABLED, false);
+        $this->assertFalse(Setting::updateAutoInstall());
+    }
+
+    public function test_settings_command_reports_admin_choice(): void
+    {
+        Setting::putValue(Setting::UPDATE_AUTO_INSTALL, true);
+
+        $this->artisan('wolfcash:update-settings')
+            ->expectsOutput('check_enabled=1')
+            ->expectsOutput('auto_install=1')
+            ->assertSuccessful();
+
+        Setting::putValue(Setting::UPDATE_CHECK_ENABLED, false);
+
+        $this->artisan('wolfcash:update-settings')
+            ->expectsOutput('check_enabled=0')
+            ->expectsOutput('auto_install=0')
+            ->assertSuccessful();
+    }
+
+    public function test_admin_toggles_are_saved_and_logged(): void
+    {
+        $this->actingAs($this->admin());
+
+        Livewire::test(UpdatesPage::class)
+            ->assertSet('checkEnabled', true)
+            ->assertSet('autoInstall', false)
+            ->set('autoInstall', true)
+            ->assertSet('autoInstall', true);
+
+        $this->assertTrue(Setting::updateAutoInstall());
+        $this->assertTrue(ActivityLog::where('event', ActivityLog::SETTINGS_UPDATED)->exists());
+    }
+
+    public function test_disabling_check_also_disables_auto_install(): void
+    {
+        $this->actingAs($this->admin());
+        Setting::putValue(Setting::UPDATE_AUTO_INSTALL, true);
+
+        Livewire::test(UpdatesPage::class)
+            ->assertSet('autoInstall', true)
+            ->set('checkEnabled', false)
+            ->assertSet('autoInstall', false)
+            ->set('autoInstall', true)
+            ->assertSet('autoInstall', false);
+
+        $this->assertFalse(Setting::updateCheckEnabled());
+        $this->assertFalse(Setting::boolean(Setting::UPDATE_AUTO_INSTALL));
+    }
+
+    public function test_check_now_writes_request_for_helper(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin);
+
+        Livewire::test(UpdatesPage::class)
+            ->call('checkNow')
+            ->assertHasNoErrors()
+            ->assertSee('Prüfung')
+            ->assertSee('angefordert');
+
+        $request = $this->requestFile();
+        $this->assertSame(UpdateManager::ACTION_CHECK, $request['action']);
+        $this->assertSame($admin->name, $request['requested_by']);
+        $this->assertTrue(ActivityLog::where('event', ActivityLog::UPDATE_REQUESTED)->exists());
+    }
+
+    public function test_install_is_offered_when_update_available(): void
+    {
+        $this->actingAs($this->admin());
+        $this->writeStatus([
+            'state' => 'idle',
+            'result' => 'update_available',
+            'branch' => 'main',
+            'current' => ['sha' => 'aaaaaaa1111', 'date' => now()->subDay()->toIso8601String(), 'subject' => 'Alt'],
+            'remote' => ['sha' => 'bbbbbbb2222', 'date' => now()->toIso8601String(), 'subject' => 'Neu'],
+            'pending_commits' => [
+                ['sha' => 'bbbbbbb2222', 'date' => now()->toIso8601String(), 'subject' => 'Tischplan schneller laden'],
+            ],
+            'checked_at' => now()->toIso8601String(),
+            'updated_at' => now()->toIso8601String(),
+        ]);
+
+        Livewire::test(UpdatesPage::class)
+            ->assertSee('Neue Version verfügbar')
+            ->assertSee('Tischplan schneller laden')
+            ->assertSee('bbbbbbb')
+            ->call('installNow')
+            ->assertHasNoErrors();
+
+        $this->assertSame(UpdateManager::ACTION_INSTALL, $this->requestFile()['action']);
+    }
+
+    public function test_second_request_is_refused_while_busy(): void
+    {
+        $this->actingAs($this->admin());
+
+        Livewire::test(UpdatesPage::class)
+            ->call('checkNow')
+            ->call('installNow')
+            ->assertHasErrors('update');
+
+        $this->assertSame(UpdateManager::ACTION_CHECK, $this->requestFile()['action']);
+    }
+
+    public function test_running_state_blocks_and_stale_state_does_not(): void
+    {
+        $manager = app(UpdateManager::class);
+
+        $this->writeStatus(['state' => 'installing', 'updated_at' => now()->toIso8601String()]);
+        $this->assertTrue($manager->isBusy());
+
+        $this->writeStatus(['state' => 'installing', 'updated_at' => now()->subHours(2)->toIso8601String()]);
+        $this->assertFalse($manager->isBusy());
+        $this->assertSame(UpdateManager::STATE_IDLE, $manager->status()['state']);
+    }
+
+    public function test_request_refused_when_helper_missing(): void
+    {
+        File::delete($this->helper);
+        $this->actingAs($this->admin());
+
+        Livewire::test(UpdatesPage::class)
+            ->assertSee('nicht eingerichtet')
+            ->call('checkNow')
+            ->assertHasErrors('update');
+
+        $this->assertNull($this->requestFile());
+    }
+
+    public function test_page_is_admin_only(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_STAFF]));
+
+        $this->get(route('admin.updates'))->assertForbidden();
+    }
+
+    public function test_admin_can_open_page(): void
+    {
+        $this->actingAs($this->admin());
+
+        $this->get(route('admin.updates'))
+            ->assertOk()
+            ->assertSee('Software-Updates')
+            ->assertSee('Noch nicht geprüft');
+    }
+}

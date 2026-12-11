@@ -24,6 +24,7 @@ use App\Livewire\Admin\DailyClosings\Show as DailyClosingShow;
 use App\Livewire\Admin\ProductReports\Index as ProductReportsIndex;
 use App\Livewire\Admin\Settings\Index as SettingsIndex;
 use App\Livewire\Admin\SystemReset\Index as SystemResetIndex;
+use App\Livewire\Admin\Updates\Index as UpdatesIndex;
 use App\Livewire\Admin\Users\Index as UsersIndex;
 use App\Livewire\Admin\ActivityLog\Index as ActivityLogIndex;
 use App\Http\Controllers\MobileWebSessionController;
@@ -233,6 +234,10 @@ Route::middleware('auth')->group(function () {
             // Protokoll (Audit-Log)
             Route::get('/activity-log', ActivityLogIndex::class)
                 ->name('admin.activity-log');
+
+            // Software-Updates
+            Route::get('/updates', UpdatesIndex::class)
+                ->name('admin.updates');
 
             // Datenbereinigung / System zurücksetzen
             Route::get('/system-reset', SystemResetIndex::class)

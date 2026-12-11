@@ -1,0 +1,1297 @@
+#!/usr/bin/env bash
+# =============================================================================
+#  WolfCash – Server-Installation für Ubuntu 22.04 / 24.04 und Debian 12 / 13
+# =============================================================================
+#
+#  Installiert und aktiviert alles, was das Kassensystem braucht:
+#    nginx, PHP 8.4 (FPM + CLI), PostgreSQL, Composer, Node.js 22,
+#    Avahi (mDNS-Autodiscovery für die Mobile-App), optional Let's Encrypt + ufw
+#  und richtet die App ein:
+#    Repository von GitHub klonen, .env schreiben, Composer/NPM-Build,
+#    Migrationen, Server-Identität, systemd-Dienste
+#    (Queue-Worker, Druck-Worker, Reverb, Scheduler).
+#  Updates:
+#    wolfcash-update-check.timer prüft täglich um 03:00 auf GitHub, ob eine
+#    neue Version bereitliegt, und installiert sie, wenn das im Admin unter
+#    "Updates" eingeschaltet ist. Über dieselbe Seite lässt sich jederzeit
+#    prüfen und installieren (wolfcash-update.path nimmt die Anforderung an).
+#
+#  Gedacht für einen frischen Server. Auf einem bereits eingerichteten
+#  Server überschreibt es u. a. die nginx-Site und die systemd-Dienste –
+#  dort stattdessen nur die Update-Funktion nachrüsten:
+#    sudo bash install.sh --nur-updates     (oder: deploy/nachruesten.sh)
+#
+#  Aufruf (als root):
+#    sudo bash install.sh
+#  Debian ohne sudo:
+#    su -c "bash install.sh"
+#
+#  Alle Eingaben können auch vorab als Umgebungsvariable gesetzt werden,
+#  dann wird nicht gefragt, z. B.:
+#    sudo WC_HOSTNAME=kassa-01 WC_DOMAIN=kassa.example.at bash install.sh
+#  Mit WC_NONINTERACTIVE=1 werden für alle nicht gesetzten Werte die
+#  Vorgaben verwendet.
+#
+#  Das Skript ist wiederholbar: Ein zweiter Lauf aktualisiert Code, Pakete
+#  und Dienste, eine vorhandene .env bleibt erhalten.
+# =============================================================================
+
+set -Eeuo pipefail
+
+# ---------------------------------------------------------------------------
+# Hilfsfunktionen
+# ---------------------------------------------------------------------------
+C_RESET=$'\e[0m'; C_BOLD=$'\e[1m'; C_GREEN=$'\e[32m'; C_YELLOW=$'\e[33m'; C_RED=$'\e[31m'; C_BLUE=$'\e[34m'
+
+step()  { echo; echo "${C_BLUE}${C_BOLD}==> $*${C_RESET}"; }
+info()  { echo "    $*"; }
+ok()    { echo "${C_GREEN}    ✔ $*${C_RESET}"; }
+warn()  { echo "${C_YELLOW}    ! $*${C_RESET}"; }
+die()   { echo "${C_RED}FEHLER: $*${C_RESET}" >&2; exit 1; }
+
+trap 'die "Abbruch in Zeile $LINENO (Befehl: $BASH_COMMAND)"' ERR
+
+# ask VAR "Frage" "Vorgabe"  – übernimmt eine bereits gesetzte Variable
+ask() {
+    local var="$1" question="$2" default="${3:-}" answer
+    if [[ -n "${!var:-}" ]]; then return; fi
+    if [[ "${WC_NONINTERACTIVE:-0}" == "1" ]]; then
+        printf -v "$var" '%s' "$default"; return
+    fi
+    if [[ -n "$default" ]]; then
+        read -r -p "  $question [${default}]: " answer
+    else
+        read -r -p "  $question: " answer
+    fi
+    printf -v "$var" '%s' "${answer:-$default}"
+}
+
+# ask_secret VAR "Frage" – leere Eingabe = zufällig erzeugen
+ask_secret() {
+    local var="$1" question="$2" answer
+    if [[ -n "${!var:-}" ]]; then return; fi
+    if [[ "${WC_NONINTERACTIVE:-0}" == "1" ]]; then
+        printf -v "$var" '%s' "$(random_string 24)"; return
+    fi
+    read -r -s -p "  $question [leer = zufällig erzeugen]: " answer; echo
+    printf -v "$var" '%s' "${answer:-$(random_string 24)}"
+}
+
+# ask_yn VAR "Frage" "j|n"
+ask_yn() {
+    local var="$1" question="$2" default="${3:-n}" answer
+    if [[ -z "${!var:-}" ]]; then
+        if [[ "${WC_NONINTERACTIVE:-0}" == "1" ]]; then
+            answer="$default"
+        else
+            read -r -p "  $question (j/n) [${default}]: " answer
+            answer="${answer:-$default}"
+        fi
+        printf -v "$var" '%s' "$answer"
+    fi
+    case "${!var,,}" in j|ja|y|yes|1|true) printf -v "$var" '1' ;; *) printf -v "$var" '0' ;; esac
+}
+
+random_string() { tr -dc 'A-Za-z0-9' </dev/urandom | head -c "${1:-32}" || true; }
+
+# set_env KEY VALUE – Wert in .env setzen oder anhängen
+set_env() {
+    local key="$1" value="$2" file="$APP_DIR/.env"
+    # Werte mit Leerzeichen/Sonderzeichen in Anführungszeichen setzen
+    if [[ "$value" =~ [[:space:]\#\$] ]]; then value="\"${value//\"/\\\"}\""; fi
+    local escaped
+    escaped=$(printf '%s' "$value" | sed -e 's/[\/&|]/\\&/g')
+    if grep -qE "^#?\s*${key}=" "$file"; then
+        sed -i -E "s|^#?\s*${key}=.*|${key}=${escaped}|" "$file"
+    else
+        printf '%s=%s\n' "$key" "$value" >>"$file"
+    fi
+}
+
+as_deploy() { sudo -u "$DEPLOY_USER" -H "$@"; }
+artisan()   { as_deploy php "$APP_DIR/artisan" "$@"; }
+
+# Wert für einen TOML-String in doppelten Anführungszeichen
+toml_escape() { local s="${1//\\/\\\\}"; printf '%s' "${s//\"/\\\"}"; }
+
+# Hat das Paket in den aktuellen Paketquellen einen Installationskandidaten?
+pkg_available() {
+    LC_ALL=C apt-cache policy "$1" 2>/dev/null | grep -qE '^\s*Candidate: [^(]'
+}
+
+# install_any paket [ersatz …] – installiert das erste verfügbare Paket
+install_any() {
+    local pkg
+    for pkg in "$@"; do
+        if pkg_available "$pkg"; then
+            apt-get install -y -q "$pkg"
+            return 0
+        fi
+    done
+    return 1
+}
+
+# PHP-Einstellungen für WolfCash (Zeitzone, Limits, OPcache)
+configure_php_ini() {
+cat >"/etc/php/${PHP_VER}/mods-available/wolfcash.ini" <<EOF
+; WolfCash – vom Installationsskript verwaltet
+date.timezone = ${WC_TIMEZONE}
+memory_limit = 256M
+upload_max_filesize = 20M
+post_max_size = 25M
+expose_php = Off
+EOF
+cat >"/etc/php/${PHP_VER}/mods-available/wolfcash-opcache.ini" <<'EOF'
+; WolfCash – OPcache für FPM. validate_timestamps=0: nach jedem Deploy
+; "systemctl reload php8.4-fpm" (erledigt wolfcash-deploy automatisch).
+opcache.enable = 1
+opcache.memory_consumption = 192
+opcache.max_accelerated_files = 20000
+opcache.validate_timestamps = 0
+EOF
+ln -sf "/etc/php/${PHP_VER}/mods-available/wolfcash.ini" "/etc/php/${PHP_VER}/cli/conf.d/99-wolfcash.ini"
+ln -sf "/etc/php/${PHP_VER}/mods-available/wolfcash.ini" "/etc/php/${PHP_VER}/fpm/conf.d/99-wolfcash.ini"
+ln -sf "/etc/php/${PHP_VER}/mods-available/wolfcash-opcache.ini" "/etc/php/${PHP_VER}/fpm/conf.d/99-wolfcash-opcache.ini"
+}
+
+# Deploy- und Update-Helfer, Timer 03:00, Anforderungen aus dem Admin.
+# Erwartet: APP_DIR DEPLOY_USER WC_BRANCH PHP_VER SERVICES GIT_USER
+#           WC_STORE_TOKEN WC_GITHUB_TOKEN
+install_update_helpers() {
+step "Deploy- und Update-Befehle"
+install -d -m 0755 /etc/wolfcash /usr/local/lib/wolfcash
+cat >/etc/wolfcash/wolfcash.conf <<EOF
+# WolfCash – vom Installationsskript erzeugt, gelesen von wolfcash-deploy/-update
+APP_DIR="${APP_DIR}"
+DEPLOY_USER="${DEPLOY_USER}"
+# Benutzer für git fetch/pull: deploy bei HTTPS+Token, root bei SSH-Deploy-Key
+GIT_USER="${GIT_USER}"
+BRANCH="${WC_BRANCH}"
+PHP_VER="${PHP_VER}"
+SERVICES="${SERVICES[*]}"
+EOF
+chmod 644 /etc/wolfcash/wolfcash.conf
+
+if [[ "$WC_STORE_TOKEN" == "1" ]]; then
+    ( umask 077; printf 'GITHUB_TOKEN=%q\n' "$WC_GITHUB_TOKEN" >/etc/wolfcash/update.env )
+    ok "GitHub-Token in /etc/wolfcash/update.env (nur root)"
+fi
+
+# --- wolfcash-deploy: Code aktualisieren und neu bauen -----------------------
+cat >/usr/local/bin/wolfcash-deploy <<'EOF'
+#!/usr/bin/env bash
+# Aktualisiert WolfCash: git pull, Composer, Build, Migrationen, Dienste neu laden.
+#   sudo wolfcash-deploy [branch]
+# Privates Repo: Token in /etc/wolfcash/update.env oder GITHUB_TOKEN=... setzen.
+set -euo pipefail
+[[ $EUID -eq 0 ]] || { echo "Bitte als root ausführen." >&2; exit 1; }
+# shellcheck disable=SC1091
+. /etc/wolfcash/wolfcash.conf
+if [[ -z "${GITHUB_TOKEN:-}" && -r /etc/wolfcash/update.env ]]; then
+    # shellcheck disable=SC1091
+    . /etc/wolfcash/update.env
+fi
+BRANCH="${1:-$BRANCH}"
+GIT_USER="${GIT_USER:-$DEPLOY_USER}"
+
+auth=()
+if [[ -n "${GITHUB_TOKEN:-}" ]]; then
+    auth=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)")
+fi
+as_deploy() { sudo -u "$DEPLOY_USER" -H "$@"; }
+g() { sudo -u "$GIT_USER" -H git -c safe.directory="$APP_DIR" -C "$APP_DIR" "${auth[@]}" "$@"; }
+
+cd "$APP_DIR"
+chown -R "$DEPLOY_USER":www-data "$APP_DIR"
+as_deploy php artisan down --retry=15 || true
+trap 'as_deploy php artisan up >/dev/null 2>&1 || true' EXIT
+
+g fetch --prune origin
+g checkout "$BRANCH"
+g pull --ff-only origin "$BRANCH"
+# Läuft git als root, gehören neue Dateien root – zurück an deploy.
+chown -R "$DEPLOY_USER":www-data "$APP_DIR"
+as_deploy composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+as_deploy bash -c 'npm ci --no-audit --no-fund && npm run build'
+as_deploy php artisan migrate --force
+as_deploy php artisan optimize
+systemctl reload "php${PHP_VER}-fpm"
+# Worker und Reverb auf den neuen Code umstellen – auch solche, die nicht
+# als systemd-Dienst laufen (z. B. supervisor).
+as_deploy php artisan queue:restart >/dev/null 2>&1 || true
+as_deploy php artisan reverb:restart >/dev/null 2>&1 || true
+for s in $SERVICES; do
+    if systemctl list-unit-files "${s}.service" >/dev/null 2>&1; then
+        systemctl restart "$s"
+    fi
+done
+echo "Deploy fertig: $(g rev-parse --short HEAD)"
+EOF
+chmod 755 /usr/local/bin/wolfcash-deploy
+ok "/usr/local/bin/wolfcash-deploy"
+
+# --- Statusdatei für die Admin-Oberfläche ------------------------------------
+cat >/usr/local/lib/wolfcash/write-status.php <<'EOF'
+<?php
+// Schreibt storage/app/updates/status.json für die Admin-Seite "Updates".
+// Werte kommen als Umgebungsvariablen von wolfcash-update.
+$file = getenv('S_FILE');
+$old = is_file($file) ? (json_decode((string) file_get_contents($file), true) ?: []) : [];
+
+$commit = function (string $line): ?array {
+    $line = trim($line);
+    if ($line === '') {
+        return null;
+    }
+    $parts = array_pad(explode("\x1f", $line, 3), 3, null);
+
+    return ['sha' => $parts[0], 'date' => $parts[1], 'subject' => $parts[2]];
+};
+
+$env = fn (string $key): string => (string) getenv($key);
+$now = date('c');
+
+$status = [
+    'state' => $env('S_STATE') ?: 'idle',
+    'result' => $env('S_RESULT') !== '' ? $env('S_RESULT') : ($old['result'] ?? null),
+    'branch' => $env('S_BRANCH') ?: null,
+    'current' => $commit($env('S_CURRENT')),
+    'remote' => $commit($env('S_REMOTE')),
+    'pending_commits' => array_values(array_filter(array_map($commit, explode("\n", $env('S_PENDING'))))),
+    'checked_at' => $env('S_CHECKED') === '1' ? $now : ($old['checked_at'] ?? null),
+    'installed_at' => $env('S_INSTALLED') === '1' ? $now : ($old['installed_at'] ?? null),
+    'updated_at' => $now,
+    'message' => $env('S_MESSAGE') !== '' ? $env('S_MESSAGE') : null,
+];
+
+$tmp = $file.'.tmp';
+file_put_contents($tmp, json_encode($status, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+rename($tmp, $file);
+EOF
+chmod 644 /usr/local/lib/wolfcash/write-status.php
+
+# --- wolfcash-update: prüfen / installieren ----------------------------------
+cat >/usr/local/bin/wolfcash-update <<'EOF'
+#!/usr/bin/env bash
+# WolfCash-Updates prüfen und installieren.
+#   wolfcash-update check     – auf GitHub nach einer neuen Version suchen
+#   wolfcash-update install   – prüfen und, falls neuer, installieren
+#   wolfcash-update auto      – nächtlicher Lauf (Timer), richtet sich nach
+#                               den Einstellungen im Admin unter "Updates"
+#   wolfcash-update request   – Anforderung aus der Admin-Oberfläche abarbeiten
+#                               (gestartet von wolfcash-update.path)
+set -uo pipefail
+[[ $EUID -eq 0 ]] || { echo "Bitte als root ausführen." >&2; exit 1; }
+# shellcheck disable=SC1091
+. /etc/wolfcash/wolfcash.conf
+if [[ -z "${GITHUB_TOKEN:-}" && -r /etc/wolfcash/update.env ]]; then
+    # shellcheck disable=SC1091
+    . /etc/wolfcash/update.env
+fi
+export GITHUB_TOKEN="${GITHUB_TOKEN:-}"
+
+UPD_DIR="$APP_DIR/storage/app/updates"
+STATUS="$UPD_DIR/status.json"
+REQUEST="$UPD_DIR/request.json"
+LOG="$UPD_DIR/update.log"
+install -d -o "$DEPLOY_USER" -g www-data -m 2775 "$UPD_DIR"
+
+# Nur ein Lauf gleichzeitig; ein zweiter wartet (z. B. Anforderung während
+# der Nacht-Installation), statt verworfen zu werden.
+exec 9>/run/wolfcash-update.lock
+flock -w 3600 9 || { echo "Ein anderer Update-Lauf blockiert." >&2; exit 1; }
+
+auth=()
+if [[ -n "$GITHUB_TOKEN" ]]; then
+    auth=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)")
+fi
+GIT_USER="${GIT_USER:-$DEPLOY_USER}"
+g() { sudo -u "$GIT_USER" -H git -c safe.directory="$APP_DIR" -C "$APP_DIR" "${auth[@]}" "$@"; }
+
+BRANCH="$(g rev-parse --abbrev-ref HEAD 2>/dev/null || echo "$BRANCH")"
+
+log() { echo "[$(date '+%F %T')] $*" | tee -a "$LOG"; }
+
+# status STATE RESULT MESSAGE [checked=0|1] [installed=0|1]
+status() {
+    local fmt='%H%x1f%cI%x1f%s'
+    S_FILE="$STATUS" S_STATE="$1" S_RESULT="$2" S_MESSAGE="$3" \
+    S_CHECKED="${4:-0}" S_INSTALLED="${5:-0}" S_BRANCH="$BRANCH" \
+    S_CURRENT="$(g log -1 --format="$fmt" HEAD 2>/dev/null)" \
+    S_REMOTE="$(g log -1 --format="$fmt" "origin/$BRANCH" 2>/dev/null)" \
+    S_PENDING="$(g log -50 --format="$fmt" "HEAD..origin/$BRANCH" 2>/dev/null)" \
+        php /usr/local/lib/wolfcash/write-status.php
+    chown "$DEPLOY_USER":www-data "$STATUS" 2>/dev/null
+    chmod 664 "$STATUS" 2>/dev/null
+}
+
+behind() { g rev-list --count "HEAD..origin/$BRANCH" 2>/dev/null || echo 0; }
+
+do_check() {
+    log "Suche nach Updates (Branch $BRANCH) …"
+    status checking "" ""
+    if ! g fetch --prune origin "$BRANCH" >>"$LOG" 2>&1; then
+        log "GitHub nicht erreichbar oder Zugriff verweigert."
+        status idle failed "GitHub nicht erreichbar oder Zugriff verweigert (Token/Deploy-Key prüfen)." 1
+        return 1
+    fi
+    # fetch als root legt neue Objekte als root an – zurück an deploy.
+    [[ "$GIT_USER" == "$DEPLOY_USER" ]] || chown -R "$DEPLOY_USER":www-data "$APP_DIR/.git"
+    local count; count=$(behind)
+    if [[ "$count" -gt 0 ]]; then
+        log "$count neue Änderung(en) verfügbar."
+        status idle update_available "" 1
+    else
+        log "WolfCash ist aktuell."
+        status idle up_to_date "" 1
+    fi
+}
+
+do_install() {
+    do_check || return 1
+    [[ "$(behind)" -gt 0 ]] || return 0
+    log "Installiere Update …"
+    status installing "" ""
+    if /usr/local/bin/wolfcash-deploy "$BRANCH" >>"$LOG" 2>&1; then
+        log "Update installiert."
+        status idle installed "" 1 1
+    else
+        log "Installation fehlgeschlagen."
+        status idle failed "Installation fehlgeschlagen – Details im Protokoll." 1
+        return 1
+    fi
+}
+
+setting() {
+    sudo -u "$DEPLOY_USER" -H php "$APP_DIR/artisan" wolfcash:update-settings 2>/dev/null \
+        | sed -n "s/^$1=//p"
+}
+
+case "${1:-check}" in
+    check)
+        : >"$LOG"; do_check ;;
+    install)
+        : >"$LOG"; do_install ;;
+    auto)
+        if [[ "$(setting check_enabled)" != "1" ]]; then
+            echo "Nächtliche Update-Prüfung ist im Admin ausgeschaltet."
+            exit 0
+        fi
+        : >"$LOG"
+        if [[ "$(setting auto_install)" == "1" ]]; then do_install; else do_check; fi ;;
+    request)
+        [[ -f "$REQUEST" ]] || exit 0
+        action=$(php -r '$d = json_decode((string) @file_get_contents($argv[1]), true); echo is_array($d) ? ($d["action"] ?? "") : "";' "$REQUEST")
+        rm -f "$REQUEST"
+        : >"$LOG"
+        log "Angefordert in der Admin-Oberfläche: ${action:-check}"
+        if [[ "$action" == "install" ]]; then do_install; else do_check; fi ;;
+    *)
+        echo "Aufruf: wolfcash-update check|install|auto|request" >&2; exit 2 ;;
+esac
+EOF
+chmod 755 /usr/local/bin/wolfcash-update
+ok "/usr/local/bin/wolfcash-update"
+
+# --- systemd: Timer 03:00 und Anforderungen aus dem Admin --------------------
+cat >/etc/systemd/system/wolfcash-update-check.service <<'EOF'
+[Unit]
+Description=WolfCash nächtliche Update-Prüfung
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/wolfcash-update auto
+EOF
+cat >/etc/systemd/system/wolfcash-update-check.timer <<'EOF'
+[Unit]
+Description=WolfCash Update-Prüfung täglich um 03:00
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+# Bewusst nicht nachholen: sonst könnte nach einem Neustart tagsüber
+# mitten im Betrieb ein Update installiert werden.
+Persistent=false
+
+[Install]
+WantedBy=timers.target
+EOF
+cat >/etc/systemd/system/wolfcash-update.service <<'EOF'
+[Unit]
+Description=WolfCash Update (Anforderung aus der Admin-Oberfläche)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/wolfcash-update request
+EOF
+cat >/etc/systemd/system/wolfcash-update.path <<EOF
+[Unit]
+Description=WolfCash Update-Anforderungen aus der Admin-Oberfläche
+
+[Path]
+PathExists=${APP_DIR}/storage/app/updates/request.json
+Unit=wolfcash-update.service
+
+[Install]
+WantedBy=multi-user.target
+EOF
+install -d -o "$DEPLOY_USER" -g www-data -m 2775 "$APP_DIR/storage/app/updates"
+systemctl daemon-reload
+systemctl enable --now wolfcash-update-check.timer wolfcash-update.path
+ok "Update-Prüfung täglich um 03:00 ($(systemctl show wolfcash-update-check.timer -p NextElapseUSecRealtime --value 2>/dev/null || echo 'Timer aktiv'))"
+if /usr/local/bin/wolfcash-update check >/dev/null 2>&1; then
+    ok "Erste Update-Prüfung durchgeführt"
+else
+    warn "Erste Update-Prüfung fehlgeschlagen – $APP_DIR/storage/app/updates/update.log"
+fi
+}
+
+# ---------------------------------------------------------------------------
+# Aufruf
+# ---------------------------------------------------------------------------
+MODE=full
+case "${1:-}" in
+    "") ;;
+    --nur-updates|--updates-only) MODE=updates ;;
+    -h|--help)
+        echo "Aufruf: $0                 Neuinstallation auf einem frischen Server"
+        echo "        $0 --nur-updates   Update-Funktion auf bestehendem Server nachrüsten"
+        exit 0 ;;
+    *) die "Unbekannte Option: $1 (siehe --help)" ;;
+esac
+
+# ---------------------------------------------------------------------------
+# Voraussetzungen
+# ---------------------------------------------------------------------------
+[[ $EUID -eq 0 ]] || die "Bitte als root ausführen: sudo bash $0  (Debian ohne sudo: su -c \"bash $0\")"
+[[ -r /etc/os-release ]] || die "/etc/os-release fehlt – unbekanntes System."
+# shellcheck disable=SC1091
+. /etc/os-release
+OS_ID="${ID:-}"
+OS_VERSION="${VERSION_ID:-}"
+OS_CODENAME="${VERSION_CODENAME:-}"
+case "$OS_ID" in
+    ubuntu)
+        OS_NAME="Ubuntu $OS_VERSION"
+        case "$OS_VERSION" in
+            22.04|24.04) ;;
+            *) warn "$OS_NAME ist nicht getestet (getestet: Ubuntu 22.04, 24.04)." ;;
+        esac ;;
+    debian)
+        OS_NAME="Debian $OS_VERSION ($OS_CODENAME)"
+        case "$OS_VERSION" in
+            12|13) ;;
+            *) warn "$OS_NAME ist nicht getestet (getestet: Debian 12, 13)." ;;
+        esac ;;
+    *)
+        die "Nicht unterstütztes System: ${PRETTY_NAME:-$OS_ID}. Unterstützt: Ubuntu, Debian." ;;
+esac
+[[ -n "$OS_CODENAME" ]] || die "Codename des Systems unbekannt (VERSION_CODENAME fehlt in /etc/os-release)."
+command -v systemctl >/dev/null || die "systemd wird benötigt."
+
+# ---------------------------------------------------------------------------
+# Nachrüsten: nur die Update-Funktion auf einem bestehenden Server ergänzen
+# ---------------------------------------------------------------------------
+if [[ "$MODE" == "updates" ]]; then
+    echo
+    echo "${C_BOLD}WolfCash – Update-Funktion nachrüsten${C_RESET}"
+    echo "Ergänzt: wolfcash-update/-deploy, Prüfung täglich 03:00, Anforderungen aus dem"
+    echo "Admin, PHP-Einstellungen (Zeitzone, OPcache), imagick."
+    echo "Unverändert: nginx, Datenbank, .env, Hostname, Firewall, frpc, Benutzer."
+    echo "Leere Eingabe übernimmt den Wert in eckigen Klammern."
+
+    step "Bestehende Installation"
+    ask WC_APP_DIR "Installationsverzeichnis" "/var/www/kassensystem"
+    APP_DIR="$WC_APP_DIR"
+    [[ -f "$APP_DIR/artisan" && -f "$APP_DIR/.env" && -d "$APP_DIR/.git" ]] \
+        || die "In $APP_DIR liegt keine WolfCash-Installation (artisan, .env, .git)."
+
+    ask WC_DEPLOY_USER "Linux-Benutzer, dem der Code gehört" "$(stat -c %U "$APP_DIR")"
+    DEPLOY_USER="$WC_DEPLOY_USER"
+    id "$DEPLOY_USER" >/dev/null 2>&1 || die "Benutzer $DEPLOY_USER existiert nicht."
+    [[ "$DEPLOY_USER" != "root" ]] \
+        || die "Der Code gehört root. Bitte zuerst einem Deploy-Benutzer übergeben (chown -R deploy:www-data $APP_DIR)."
+
+    root_git() { git -c safe.directory="$APP_DIR" -C "$APP_DIR" "$@"; }
+    WC_BRANCH="$(root_git rev-parse --abbrev-ref HEAD)"
+    REMOTE_URL="$(root_git remote get-url origin)"
+    info "Branch $WC_BRANCH, Repository ${REMOTE_URL/\/\/*@/\/\/***@}"
+
+    command -v php >/dev/null || die "PHP ist nicht installiert."
+    PHP_VER="$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')"
+    [[ -d "/etc/php/${PHP_VER}/fpm" ]] || die "PHP-FPM ${PHP_VER} nicht gefunden (/etc/php/${PHP_VER}/fpm)."
+    info "PHP ${PHP_VER}"
+    ask WC_TIMEZONE "Zeitzone" "Europe/Vienna"
+
+    step "Zugriff auf GitHub"
+    WC_GITHUB_TOKEN="${WC_GITHUB_TOKEN:-}"
+    WC_STORE_TOKEN=0
+    can_fetch() { sudo -u "$1" -H git -c safe.directory="$APP_DIR" -C "$APP_DIR" ls-remote --heads origin "$WC_BRANCH" >/dev/null 2>&1; }
+    if [[ "$REMOTE_URL" == https://* ]]; then
+        if can_fetch "$DEPLOY_USER"; then
+            GIT_USER="$DEPLOY_USER"
+        else
+            info "Das Repository ist privat: für die nächtliche Prüfung wird ein GitHub-Token"
+            info "(Fine-grained, nur 'Contents: Read') in /etc/wolfcash/update.env gespeichert."
+            if [[ -z "$WC_GITHUB_TOKEN" ]]; then
+                [[ "${WC_NONINTERACTIVE:-0}" == "1" ]] && die "WC_GITHUB_TOKEN fehlt."
+                read -r -s -p "  GitHub-Token: " WC_GITHUB_TOKEN; echo
+            fi
+            [[ -n "$WC_GITHUB_TOKEN" ]] || die "Ohne Token kann das private Repository nicht geprüft werden."
+            basic=$(printf 'x-access-token:%s' "$WC_GITHUB_TOKEN" | base64 -w0)
+            sudo -u "$DEPLOY_USER" -H git -c safe.directory="$APP_DIR" -C "$APP_DIR" \
+                -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${basic}" \
+                ls-remote --heads origin "$WC_BRANCH" >/dev/null 2>&1 \
+                || die "Mit diesem Token ist das Repository nicht erreichbar."
+            unset basic
+            GIT_USER="$DEPLOY_USER"
+            WC_STORE_TOKEN=1
+        fi
+    else
+        # SSH-Remote: wer hat den Deploy-Key? Zuerst deploy, sonst root.
+        if can_fetch "$DEPLOY_USER"; then
+            GIT_USER="$DEPLOY_USER"
+        elif can_fetch root; then
+            GIT_USER=root
+        else
+            die "Weder $DEPLOY_USER noch root erreicht $REMOTE_URL (SSH-Key/known_hosts prüfen)."
+        fi
+    fi
+    ok "git läuft als $GIT_USER"
+
+    SERVICES=()
+    for s in kassensystem-worker wolfcash-print-worker kassensystem-reverb kassensystem-scheduler; do
+        if systemctl list-unit-files "${s}.service" >/dev/null 2>&1; then SERVICES+=("$s"); fi
+    done
+    info "Dienste, die nach einem Update neu starten: ${SERVICES[*]:-keine}"
+
+    if [[ "${WC_NONINTERACTIVE:-0}" != "1" ]]; then
+        read -r -p "  Nachrüsten starten? (j/n) [j]: " go
+        [[ "${go:-j}" =~ ^[jJyY] ]] || die "Abgebrochen."
+    fi
+    export DEBIAN_FRONTEND=noninteractive
+
+    step "PHP-Einstellungen"
+    # Bekannter Tippfehler auf älteren Servern: Europe/Vienne → PHP läuft auf UTC.
+    for ini in "/etc/php/${PHP_VER}/cli/php.ini" "/etc/php/${PHP_VER}/fpm/php.ini"; do
+        if [[ -f "$ini" ]] && grep -qE '^\s*date\.timezone\s*=\s*"?Europe/Vienne"?\s*$' "$ini"; then
+            cp -a "$ini" "${ini}.bak-$(date +%Y%m%d%H%M%S)"
+            sed -i -E 's#^(\s*date\.timezone\s*=\s*"?)Europe/Vienne("?\s*)$#\1Europe/Vienna\2#' "$ini"
+            ok "Zeitzonen-Tippfehler in $ini korrigiert"
+        fi
+    done
+    apt-get update -q
+    install_any "php${PHP_VER}-imagick" "php-imagick" || warn "imagick nicht verfügbar – QR-Codes der Tische funktionieren dann nicht."
+    configure_php_ini
+    systemctl reload "php${PHP_VER}-fpm"
+
+    artisan_commands="$(sudo -u "$DEPLOY_USER" -H php "$APP_DIR/artisan" list --raw 2>/dev/null || true)"
+    if ! grep -q '^wolfcash:update-settings' <<<"$artisan_commands"; then
+        warn "Der installierte Code kennt die Update-Einstellungen noch nicht (wolfcash:update-settings)."
+        warn "Bis zum nächsten Deploy überspringt die nächtliche Prüfung ihre Arbeit; die Admin-Seite fehlt."
+    fi
+
+    if ! systemctl list-unit-files kassensystem-scheduler.service >/dev/null 2>&1 \
+        && ! grep -rqs "schedule:\(run\|work\)" /etc/cron.d /etc/crontab /var/spool/cron 2>/dev/null; then
+        step "Laravel-Scheduler"
+        warn "Kein Scheduler gefunden: Reservierungs-Freigabe, SumUp-Abgleich und das"
+        warn "Auffangnetz für hängende Druckaufträge (print:process) laufen nicht."
+        # Ältere Stände von print:process stürzen ab bzw. konkurrieren mit dem
+        # Druck-Worker – erst ab der reparierten Version (--stale) einschalten.
+        print_help="$(sudo -u "$DEPLOY_USER" -H php "$APP_DIR/artisan" print:process --help 2>/dev/null || true)"
+        if ! grep -q -- '--stale' <<<"$print_help"; then
+            warn "Der installierte Code enthält die reparierte Version von print:process noch nicht."
+            warn "Scheduler bleibt aus – nach dem nächsten Deploy dieses Skript erneut ausführen."
+        else
+            ask_yn WC_SCHEDULER "Scheduler (kassensystem-scheduler) einrichten?" "j"
+            if [[ "$WC_SCHEDULER" == "1" ]]; then
+                cat >/etc/systemd/system/kassensystem-scheduler.service <<EOF
+[Unit]
+Description=WolfCash Scheduler
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=${APP_DIR}
+ExecStart=/usr/bin/php ${APP_DIR}/artisan schedule:work
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target
+EOF
+                systemctl daemon-reload
+                systemctl enable --now kassensystem-scheduler
+                SERVICES+=(kassensystem-scheduler)
+                ok "kassensystem-scheduler läuft"
+            fi
+        fi
+    fi
+
+    install_update_helpers
+
+    echo
+    echo "${C_GREEN}${C_BOLD}Update-Funktion nachgerüstet.${C_RESET}"
+    echo "  Admin:          Technik → Updates (Prüfung täglich 03:00)"
+    echo "  Manuell:        sudo wolfcash-update check | install"
+    echo "  Timer:          systemctl list-timers wolfcash-update-check.timer"
+    exit 0
+fi
+
+echo
+echo "${C_BOLD}WolfCash – Server-Installation${C_RESET}"
+echo "Leere Eingabe übernimmt den Wert in eckigen Klammern."
+
+# ---------------------------------------------------------------------------
+# Eingaben
+# ---------------------------------------------------------------------------
+step "Server"
+ask WC_HOSTNAME   "Hostname dieses Servers"                     "$(hostname -s)"
+ask WC_DOMAIN     "Öffentliche Domain (ohne https://)"          "${WC_HOSTNAME}.local"
+ask WC_TIMEZONE   "Zeitzone"                                     "Europe/Vienna"
+ask WC_APP_NAME   "Name der Installation (Anzeige, mDNS)"        "WolfCash"
+
+step "TLS / Erreichbarkeit"
+info "Über den FRP-Tunnel endet HTTPS am zentralen FRP-Server; dieser Server"
+info "braucht dann kein eigenes Zertifikat und keinen offenen Port von außen."
+ask_yn WC_FRP "Über den FRP-Tunnel erreichbar machen (frpc installieren)?" "j"
+WC_FRP_KEEP_CONFIG=0
+if [[ "$WC_FRP" == "1" ]]; then
+    WC_CERTBOT=0
+    if [[ -f /etc/frp/frpc.toml ]]; then
+        ask_yn WC_FRP_KEEP_CONFIG "Vorhandene /etc/frp/frpc.toml unverändert lassen?" "j"
+    fi
+    if [[ "$WC_FRP_KEEP_CONFIG" != "1" ]]; then
+        ask WC_FRP_SERVER     "FRP-Server (Adresse)"                       "85.215.133.76"
+        [[ -n "$WC_FRP_SERVER" ]] || die "Ohne FRP-Server-Adresse kann frpc nicht eingerichtet werden."
+        ask WC_FRP_PORT       "FRP-Server-Port"                            "7000"
+        [[ "$WC_FRP_PORT" =~ ^[0-9]+$ ]] || die "FRP-Server-Port muss eine Zahl sein."
+        info "Der Proxy-Name muss je Server eindeutig sein (kassa-dev: wolfcash-dev)."
+        ask WC_FRP_PROXY_NAME "Proxy-Name"                                 "wolfcash-${WC_HOSTNAME,,}"
+        [[ "$WC_FRP_PROXY_NAME" != "wolfcash-dev" ]] \
+            || warn "wolfcash-dev ist bereits von kassa-dev belegt – beide Tunnel würden sich stören."
+        if [[ -z "${WC_FRP_TOKEN:-}" ]]; then
+            [[ "${WC_NONINTERACTIVE:-0}" == "1" ]] && die "WC_FRP_TOKEN fehlt."
+            read -r -s -p "  FRP-Token: " WC_FRP_TOKEN; echo
+        fi
+        [[ -n "$WC_FRP_TOKEN" ]] || die "Ohne FRP-Token kann frpc nicht eingerichtet werden."
+    fi
+else
+    ask_yn WC_CERTBOT "HTTPS-Zertifikat per Let's Encrypt auf diesem Server einrichten?" "n"
+fi
+if [[ "$WC_CERTBOT" == "1" ]]; then
+    ask WC_CERTBOT_EMAIL "E-Mail für Let's Encrypt" ""
+    [[ -n "$WC_CERTBOT_EMAIL" ]] || die "Für Let's Encrypt wird eine E-Mail-Adresse benötigt."
+fi
+ask WC_PUBLIC_SCHEME "Öffentliches Schema (https hinter Proxy/Let's Encrypt, sonst http)" "https"
+[[ "$WC_PUBLIC_SCHEME" == "https" ]] && WC_PUBLIC_PORT=443 || WC_PUBLIC_PORT=80
+
+step "GitHub"
+ask WC_REPO       "Repository (HTTPS-URL)"                       "https://github.com/WolfTechAustria/WolfCash.git"
+ask WC_BRANCH     "Branch"                                       "main"
+info "Für ein privates Repository wird ein GitHub-Token (Fine-grained, nur 'Contents: Read')"
+info "benötigt. Er landet nie im Repository und nicht in der .env."
+if [[ -z "${WC_GITHUB_TOKEN+x}" && "${WC_NONINTERACTIVE:-0}" != "1" ]]; then
+    read -r -s -p "  GitHub-Token [leer = öffentliches Repo / SSH-Key]: " WC_GITHUB_TOKEN; echo
+fi
+WC_GITHUB_TOKEN="${WC_GITHUB_TOKEN:-}"
+if [[ -n "$WC_GITHUB_TOKEN" ]]; then
+    info "Für die nächtliche Update-Prüfung muss der Token auf dem Server bleiben"
+    info "(/etc/wolfcash/update.env, nur für root lesbar)."
+    ask_yn WC_STORE_TOKEN "Token für automatische Updates speichern?" "j"
+else
+    WC_STORE_TOKEN=0
+fi
+
+step "Installation"
+ask WC_APP_DIR     "Installationsverzeichnis"                    "/var/www/kassensystem"
+ask WC_DEPLOY_USER "Linux-Benutzer, dem der Code gehört"         "deploy"
+
+step "Datenbank (PostgreSQL)"
+ask WC_DB_NAME    "Datenbankname"                                "wolfcash"
+ask WC_DB_USER    "Datenbankbenutzer"                            "wolfcash"
+ask_secret WC_DB_PASSWORD "Datenbankpasswort"
+
+step "Admin-Zugang"
+ask_yn WC_CREATE_ADMIN "Admin-Benutzer anlegen?" "j"
+if [[ "$WC_CREATE_ADMIN" == "1" ]]; then
+    ask WC_ADMIN_NAME  "Name"   "Administrator"
+    ask WC_ADMIN_EMAIL "E-Mail" "admin@${WC_DOMAIN}"
+    ask_secret WC_ADMIN_PASSWORD "Passwort"
+fi
+
+step "Optionen"
+ask_yn WC_AVAHI "mDNS-Autodiscovery (Avahi) für die Mobile-App aktivieren?" "j"
+ask_yn WC_UFW   "Firewall (ufw) aktivieren (SSH, HTTP/HTTPS, mDNS)?"       "j"
+
+APP_DIR="$WC_APP_DIR"
+DEPLOY_USER="$WC_DEPLOY_USER"
+APP_URL="${WC_PUBLIC_SCHEME}://${WC_DOMAIN}"
+PHP_VER="8.4"
+
+echo
+echo "${C_BOLD}Zusammenfassung${C_RESET}"
+cat <<EOF
+  System:          $OS_NAME
+  Hostname:        $WC_HOSTNAME
+  URL:             $APP_URL
+  Zeitzone:        $WC_TIMEZONE
+  Repository:      $WC_REPO ($WC_BRANCH)
+  Verzeichnis:     $APP_DIR (Besitzer: $DEPLOY_USER)
+  Datenbank:       $WC_DB_NAME / $WC_DB_USER
+  FRP-Tunnel:      $([[ $WC_FRP == 1 ]] && { [[ $WC_FRP_KEEP_CONFIG == 1 ]] && echo "ja (vorhandene Konfiguration)" || echo "ja (${WC_FRP_SERVER}:${WC_FRP_PORT}, Proxy ${WC_FRP_PROXY_NAME})"; } || echo nein)
+  Let's Encrypt:   $([[ $WC_CERTBOT == 1 ]] && echo ja || echo nein)
+  Avahi/mDNS:      $([[ $WC_AVAHI == 1 ]] && echo ja || echo nein)
+  Firewall:        $([[ $WC_UFW == 1 ]] && echo ja || echo nein)
+EOF
+if [[ "${WC_NONINTERACTIVE:-0}" != "1" ]]; then
+    read -r -p "  Installation starten? (j/n) [j]: " go
+    [[ "${go:-j}" =~ ^[jJyY] ]] || die "Abgebrochen."
+fi
+
+export DEBIAN_FRONTEND=noninteractive
+export COMPOSER_ALLOW_SUPERUSER=1
+
+# ---------------------------------------------------------------------------
+# System
+# ---------------------------------------------------------------------------
+step "Hostname und Zeitzone"
+hostnamectl set-hostname "$WC_HOSTNAME"
+if grep -qE '^127\.0\.1\.1\s' /etc/hosts; then
+    sed -i -E "s/^127\.0\.1\.1\s.*/127.0.1.1 ${WC_HOSTNAME} ${WC_DOMAIN}/" /etc/hosts
+else
+    echo "127.0.1.1 ${WC_HOSTNAME} ${WC_DOMAIN}" >>/etc/hosts
+fi
+timedatectl set-timezone "$WC_TIMEZONE"
+ok "Hostname $WC_HOSTNAME, Zeitzone $WC_TIMEZONE"
+
+step "Systempakete"
+apt-get update -q
+apt-get upgrade -y -q
+apt-get install -y -q ca-certificates curl gnupg git unzip zip acl sudo rsync
+ok "Basis-Pakete installiert"
+
+step "PHP ${PHP_VER}"
+# Bringt das System PHP 8.4 selbst mit (z. B. Debian 13), wird die
+# Distributionsversion verwendet. Sonst kommt PHP aus den Paketquellen von
+# Ondřej Surý: auf Ubuntu als Launchpad-PPA, auf Debian über packages.sury.org.
+if pkg_available "php${PHP_VER}-fpm"; then
+    info "PHP ${PHP_VER} aus den Paketquellen von $OS_NAME"
+elif [[ "$OS_ID" == "ubuntu" ]]; then
+    info "PHP ${PHP_VER} aus ppa:ondrej/php"
+    apt-get install -y -q software-properties-common
+    add-apt-repository -y ppa:ondrej/php
+    apt-get update -q
+else
+    info "PHP ${PHP_VER} aus packages.sury.org"
+    tmp=$(mktemp -d)
+    curl -fsSL -o "$tmp/debsuryorg-archive-keyring.deb" https://packages.sury.org/debsuryorg-archive-keyring.deb
+    dpkg -i "$tmp/debsuryorg-archive-keyring.deb" >/dev/null
+    rm -rf "$tmp"
+    echo "deb [signed-by=/usr/share/keyrings/debsuryorg-archive-keyring.gpg] https://packages.sury.org/php/ ${OS_CODENAME} main" \
+        >/etc/apt/sources.list.d/php-sury.list
+    apt-get update -q
+fi
+pkg_available "php${PHP_VER}-fpm" || die "PHP ${PHP_VER} ist für $OS_NAME nicht verfügbar."
+
+# Kern-Pakete nur mit Versionsnummer: das allgemeine php-fpm o. Ä. würde
+# sonst die Standard-PHP-Version des Systems nachziehen (Debian 12: 8.2).
+php_packages=()
+for ext in fpm cli common pgsql mbstring xml curl zip bcmath intl gd opcache readline; do
+    pkg_available "php${PHP_VER}-${ext}" || die "Paket php${PHP_VER}-${ext} ist für $OS_NAME nicht verfügbar."
+    php_packages+=("php${PHP_VER}-${ext}")
+done
+apt-get install -y -q "${php_packages[@]}"
+# imagick (QR-Codes der Tische) heißt je nach Quelle php8.4-imagick oder php-imagick.
+install_any "php${PHP_VER}-imagick" "php-imagick" || true
+if ! "php${PHP_VER}" -m 2>/dev/null | grep -qi '^imagick$'; then
+    warn "imagick ist nicht aktiv – QR-Codes für Tische funktionieren dann nicht."
+fi
+# Sind mehrere PHP-Versionen installiert, muss "php" (Dienste, Composer,
+# artisan) auf 8.4 zeigen.
+update-alternatives --set php "/usr/bin/php${PHP_VER}" >/dev/null 2>&1 || true
+
+configure_php_ini
+systemctl enable --now "php${PHP_VER}-fpm"
+ok "PHP $(php -r 'echo PHP_VERSION;') installiert"
+
+step "Composer"
+if ! command -v composer >/dev/null; then
+    tmp=$(mktemp -d)
+    expected=$(curl -fsSL https://composer.github.io/installer.sig)
+    curl -fsSL https://getcomposer.org/installer -o "$tmp/composer-setup.php"
+    actual=$(php -r "echo hash_file('sha384', '$tmp/composer-setup.php');")
+    [[ "$expected" == "$actual" ]] || die "Composer-Installer: Prüfsumme stimmt nicht."
+    php "$tmp/composer-setup.php" --quiet --install-dir=/usr/local/bin --filename=composer
+    rm -rf "$tmp"
+else
+    composer self-update --quiet || true
+fi
+ok "$(composer --version 2>/dev/null | head -1)"
+
+step "Node.js 22"
+if ! command -v node >/dev/null || [[ "$(node -v | cut -d. -f1 | tr -d v)" -lt 22 ]]; then
+    install -d -m 0755 /etc/apt/keyrings
+    curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key \
+        | gpg --dearmor --yes -o /etc/apt/keyrings/nodesource.gpg
+    echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_22.x nodistro main" \
+        >/etc/apt/sources.list.d/nodesource.list
+    apt-get update -q
+    apt-get install -y -q nodejs
+fi
+ok "Node $(node -v), npm $(npm -v)"
+
+step "PostgreSQL"
+apt-get install -y -q postgresql postgresql-contrib
+systemctl enable --now postgresql
+db_pw_sql=${WC_DB_PASSWORD//\'/\'\'}
+sudo -u postgres psql -v ON_ERROR_STOP=1 -q <<SQL
+DO \$\$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = '${WC_DB_USER}') THEN
+    CREATE ROLE "${WC_DB_USER}" LOGIN PASSWORD '${db_pw_sql}';
+  ELSE
+    ALTER ROLE "${WC_DB_USER}" WITH LOGIN PASSWORD '${db_pw_sql}';
+  END IF;
+END
+\$\$;
+SQL
+if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='${WC_DB_NAME}'" | grep -q 1; then
+    sudo -u postgres createdb -O "$WC_DB_USER" -E UTF8 "$WC_DB_NAME"
+fi
+ok "Datenbank $WC_DB_NAME bereit"
+
+step "nginx"
+apt-get install -y -q nginx
+systemctl enable --now nginx
+ok "nginx installiert"
+
+# ---------------------------------------------------------------------------
+# Anwendung
+# ---------------------------------------------------------------------------
+step "Benutzer $DEPLOY_USER"
+if ! id "$DEPLOY_USER" >/dev/null 2>&1; then
+    useradd -m -s /bin/bash -c "WolfCash Deploy" "$DEPLOY_USER"
+fi
+usermod -aG www-data "$DEPLOY_USER"
+ok "Benutzer $DEPLOY_USER (Gruppe www-data)"
+
+step "Code von GitHub"
+git_auth=()
+if [[ -n "$WC_GITHUB_TOKEN" ]]; then
+    basic=$(printf 'x-access-token:%s' "$WC_GITHUB_TOKEN" | base64 -w0)
+    git_auth=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${basic}")
+fi
+install -d -o "$DEPLOY_USER" -g www-data "$(dirname "$APP_DIR")"
+if [[ -d "$APP_DIR/.git" ]]; then
+    info "Repository vorhanden – aktualisiere."
+    chown -R "$DEPLOY_USER":www-data "$APP_DIR"
+    as_deploy git -C "$APP_DIR" "${git_auth[@]}" fetch --prune origin
+    as_deploy git -C "$APP_DIR" checkout "$WC_BRANCH"
+    as_deploy git -C "$APP_DIR" "${git_auth[@]}" pull --ff-only origin "$WC_BRANCH"
+else
+    [[ -e "$APP_DIR" && -n "$(ls -A "$APP_DIR" 2>/dev/null)" ]] && die "$APP_DIR existiert und ist nicht leer."
+    install -d -o "$DEPLOY_USER" -g www-data "$APP_DIR"
+    as_deploy git "${git_auth[@]}" clone --branch "$WC_BRANCH" "$WC_REPO" "$APP_DIR"
+fi
+unset basic git_auth
+# Monorepo? Laravel-App liegt dann im Unterordner kassensystem/
+if [[ ! -f "$APP_DIR/artisan" && -f "$APP_DIR/kassensystem/artisan" ]]; then
+    die "Die Laravel-App liegt in $APP_DIR/kassensystem. Bitte WC_APP_DIR anpassen oder das Repository-Layout prüfen."
+fi
+[[ -f "$APP_DIR/artisan" ]] || die "In $APP_DIR wurde keine Laravel-App (artisan) gefunden."
+ok "Code in $APP_DIR ($(as_deploy git -C "$APP_DIR" rev-parse --short HEAD))"
+
+step ".env"
+FIRST_INSTALL=0
+if [[ ! -f "$APP_DIR/.env" ]]; then
+    FIRST_INSTALL=1
+    as_deploy cp "$APP_DIR/.env.example" "$APP_DIR/.env"
+    set_env APP_NAME              "$WC_APP_NAME"
+    set_env APP_ENV               production
+    set_env APP_DEBUG             false
+    set_env APP_URL               "$APP_URL"
+    set_env APP_TIMEZONE          "$WC_TIMEZONE"
+    set_env APP_LOCALE            de
+    set_env APP_FALLBACK_LOCALE   de
+    set_env APP_FAKER_LOCALE      de_AT
+    set_env LOG_CHANNEL           daily
+    set_env LOG_LEVEL             warning
+    set_env DB_CONNECTION         pgsql
+    set_env DB_HOST               127.0.0.1
+    set_env DB_PORT               5432
+    set_env DB_DATABASE           "$WC_DB_NAME"
+    set_env DB_USERNAME           "$WC_DB_USER"
+    set_env DB_PASSWORD           "$WC_DB_PASSWORD"
+    set_env QUEUE_CONNECTION      database
+    set_env CACHE_STORE           database
+    set_env SESSION_DRIVER        database
+    set_env BROADCAST_CONNECTION  reverb
+    set_env PRINT_DRIVER          escpos_network
+    set_env SELF_ORDER_BASE_URL   "$APP_URL"
+    # Reverb: Server lauscht lokal, nginx reicht /app und /apps weiter
+    set_env REVERB_APP_ID         "$(shuf -i 100000-999999 -n 1)"
+    set_env REVERB_APP_KEY        "$(random_string 20 | tr 'A-Z' 'a-z')"
+    set_env REVERB_APP_SECRET     "$(random_string 20 | tr 'A-Z' 'a-z')"
+    set_env REVERB_SERVER_HOST    127.0.0.1
+    set_env REVERB_SERVER_PORT    8080
+    set_env REVERB_HOST           127.0.0.1
+    set_env REVERB_PORT           8080
+    set_env REVERB_SCHEME         http
+    set_env VITE_REVERB_APP_KEY   '${REVERB_APP_KEY}'
+    set_env VITE_REVERB_HOST      "$WC_DOMAIN"
+    set_env VITE_REVERB_PORT      "$WC_PUBLIC_PORT"
+    set_env VITE_REVERB_SCHEME    "$WC_PUBLIC_SCHEME"
+    set_env WOLFCASH_SERVER_NAME  "$WC_APP_NAME"
+    set_env WOLFCASH_MDNS_PORT    80
+    set_env WOLFCASH_MDNS_SCHEME  http
+    ok ".env erzeugt"
+else
+    warn ".env existiert bereits – wird nicht überschrieben."
+fi
+chown "$DEPLOY_USER":www-data "$APP_DIR/.env"
+chmod 640 "$APP_DIR/.env"
+
+step "Berechtigungen"
+chown -R "$DEPLOY_USER":www-data "$APP_DIR"
+chmod -R g+rwX "$APP_DIR/storage" "$APP_DIR/bootstrap/cache"
+find "$APP_DIR/storage" "$APP_DIR/bootstrap/cache" -type d -exec chmod g+s {} +
+setfacl -R  -m u:www-data:rwX -m u:"$DEPLOY_USER":rwX "$APP_DIR/storage" "$APP_DIR/bootstrap/cache"
+setfacl -dR -m u:www-data:rwX -m u:"$DEPLOY_USER":rwX "$APP_DIR/storage" "$APP_DIR/bootstrap/cache"
+ok "storage/ und bootstrap/cache/ für www-data beschreibbar"
+
+step "Composer-Abhängigkeiten"
+as_deploy bash -c "cd '$APP_DIR' && composer install --no-dev --optimize-autoloader --no-interaction --no-progress"
+ok "vendor/ installiert"
+
+step "Frontend-Build"
+as_deploy bash -c "cd '$APP_DIR' && npm ci --no-audit --no-fund && npm run build"
+ok "Assets gebaut"
+
+step "Laravel einrichten"
+if ! grep -qE '^APP_KEY=base64:' "$APP_DIR/.env"; then
+    artisan key:generate --force
+fi
+artisan migrate --force
+artisan wolfcash:server-identity
+artisan storage:link 2>/dev/null || true
+artisan optimize:clear >/dev/null
+artisan optimize
+ok "Migrationen, Server-Identität, Caches"
+
+if [[ "$WC_CREATE_ADMIN" == "1" ]]; then
+    step "Admin-Benutzer"
+    WC_ADMIN_NAME="$WC_ADMIN_NAME" WC_ADMIN_EMAIL="$WC_ADMIN_EMAIL" WC_ADMIN_PASSWORD="$WC_ADMIN_PASSWORD" \
+    sudo -u "$DEPLOY_USER" -H --preserve-env=WC_ADMIN_NAME,WC_ADMIN_EMAIL,WC_ADMIN_PASSWORD \
+        php "$APP_DIR/artisan" tinker --execute='
+            $u = App\Models\User::firstOrNew(["email" => getenv("WC_ADMIN_EMAIL")]);
+            $u->name = getenv("WC_ADMIN_NAME");
+            $u->password = Illuminate\Support\Facades\Hash::make(getenv("WC_ADMIN_PASSWORD"));
+            $u->role = App\Models\User::ROLE_ADMIN;
+            $u->save();
+            echo "Admin #".$u->id." gespeichert\n";'
+    ok "Admin $WC_ADMIN_EMAIL"
+fi
+
+# ---------------------------------------------------------------------------
+# Webserver
+# ---------------------------------------------------------------------------
+step "nginx-Site"
+cat >/etc/nginx/sites-available/kassensystem <<EOF
+# WolfCash – vom Installationsskript erzeugt
+map \$http_upgrade \$connection_upgrade {
+    default upgrade;
+    ''      close;
+}
+
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name ${WC_DOMAIN} ${WC_HOSTNAME} ${WC_HOSTNAME}.local _;
+
+    root ${APP_DIR}/public;
+    index index.php;
+    charset utf-8;
+    client_max_body_size 25M;
+
+    add_header X-Frame-Options "SAMEORIGIN";
+    add_header X-Content-Type-Options "nosniff";
+
+    # Laravel Reverb (WebSockets)
+    location ~ ^/apps?/ {
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection \$connection_upgrade;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_read_timeout 120s;
+        proxy_pass http://127.0.0.1:8080;
+    }
+
+    location / {
+        try_files \$uri \$uri/ /index.php?\$query_string;
+    }
+
+    location = /favicon.ico { access_log off; log_not_found off; }
+    location = /robots.txt  { access_log off; log_not_found off; }
+
+    location ~ ^/index\.php(/|\$) {
+        fastcgi_pass unix:/run/php/php${PHP_VER}-fpm.sock;
+        fastcgi_param SCRIPT_FILENAME \$realpath_root\$fastcgi_script_name;
+        include fastcgi_params;
+        fastcgi_hide_header X-Powered-By;
+        fastcgi_read_timeout 120s;
+    }
+
+    location ~ /\.(?!well-known).* { deny all; }
+    location ~ \.php\$ { return 404; }
+}
+EOF
+ln -sf /etc/nginx/sites-available/kassensystem /etc/nginx/sites-enabled/kassensystem
+rm -f /etc/nginx/sites-enabled/default
+nginx -t
+systemctl reload nginx
+ok "nginx-Site aktiv"
+
+if [[ "$WC_CERTBOT" == "1" ]]; then
+    step "Let's Encrypt"
+    apt-get install -y -q certbot python3-certbot-nginx
+    certbot --nginx --non-interactive --agree-tos --redirect \
+        -m "$WC_CERTBOT_EMAIL" -d "$WC_DOMAIN"
+    ok "Zertifikat für $WC_DOMAIN"
+fi
+
+if [[ "$WC_FRP" == "1" ]]; then
+    step "FRP-Client"
+    FRP_VERSION="${WC_FRP_VERSION:-0.63.0}"
+    case "$(uname -m)" in
+        x86_64)        FRP_ARCH=amd64 ;;
+        aarch64|arm64) FRP_ARCH=arm64 ;;
+        *) die "Architektur $(uname -m) wird für frpc nicht unterstützt." ;;
+    esac
+    # Fest hinterlegte Prüfsummen (aus frp_sha256_checksums.txt des Releases).
+    declare -A FRP_SHA256=(
+        [0.63.0_amd64]=d0d2d71165c41c77787f1c9aafe0ae31d1b5fb677ad20071200067382976178d
+        [0.63.0_arm64]=dda815b56e6a49f12456a7127bf0177213a16bd6c8bbed680b3fcb206aba7b8c
+    )
+
+    if [[ -x /usr/local/bin/frpc && "$(/usr/local/bin/frpc --version 2>/dev/null)" == "$FRP_VERSION" ]]; then
+        info "frpc $FRP_VERSION ist bereits installiert."
+    else
+        frp_name="frp_${FRP_VERSION}_linux_${FRP_ARCH}"
+        frp_url="https://github.com/fatedier/frp/releases/download/v${FRP_VERSION}"
+        tmp=$(mktemp -d)
+        curl -fsSL -o "$tmp/${frp_name}.tar.gz" "${frp_url}/${frp_name}.tar.gz"
+        expected="${FRP_SHA256[${FRP_VERSION}_${FRP_ARCH}]:-}"
+        if [[ -z "$expected" ]]; then
+            warn "Keine hinterlegte Prüfsumme für frp $FRP_VERSION – verwende die Prüfsummen-Datei des Releases."
+            expected=$(curl -fsSL "${frp_url}/frp_sha256_checksums.txt" | awk -v f="${frp_name}.tar.gz" '$2 == f {print $1}')
+            [[ -n "$expected" ]] || die "Prüfsumme für ${frp_name}.tar.gz nicht gefunden."
+        fi
+        actual=$(sha256sum "$tmp/${frp_name}.tar.gz" | awk '{print $1}')
+        [[ "$expected" == "$actual" ]] || die "frp-Download: Prüfsumme stimmt nicht."
+        tar -xzf "$tmp/${frp_name}.tar.gz" -C "$tmp"
+        install -m 0755 "$tmp/${frp_name}/frpc" /usr/local/bin/frpc
+        rm -rf "$tmp"
+        ok "frpc $(/usr/local/bin/frpc --version) installiert"
+    fi
+
+    id frpc >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin frpc
+    install -d -o root -g frpc -m 0750 /etc/frp
+    install -d -o frpc -g frpc -m 0750 /var/log/frp
+
+    if [[ "$WC_FRP_KEEP_CONFIG" != "1" ]]; then
+        [[ -f /etc/frp/frpc.toml ]] && cp -a /etc/frp/frpc.toml "/etc/frp/frpc.toml.bak-$(date +%Y%m%d%H%M%S)"
+        (
+            umask 027
+            cat >/etc/frp/frpc.toml <<EOF
+# WolfCash – vom Installationsskript erzeugt
+serverAddr = "$(toml_escape "$WC_FRP_SERVER")"
+serverPort = ${WC_FRP_PORT}
+
+auth.method = "token"
+auth.token = "$(toml_escape "$WC_FRP_TOKEN")"
+
+transport.tls.enable = true
+
+log.to = "/var/log/frp/frpc.log"
+log.level = "info"
+log.maxDays = 7
+
+# HTTPS endet am zentralen FRP/nginx-Server; hier kommt nur HTTP an
+# (nginx-Site "kassensystem" auf Port 80, inkl. Reverb unter /app).
+[[proxies]]
+name = "$(toml_escape "$WC_FRP_PROXY_NAME")"
+type = "http"
+localIP = "127.0.0.1"
+localPort = 80
+customDomains = ["$(toml_escape "$WC_DOMAIN")"]
+EOF
+        )
+        chown root:frpc /etc/frp/frpc.toml
+        chmod 0640 /etc/frp/frpc.toml
+        ok "/etc/frp/frpc.toml geschrieben (nur root und frpc lesbar)"
+    fi
+
+    sudo -u frpc /usr/local/bin/frpc verify -c /etc/frp/frpc.toml >/dev/null \
+        || die "frpc.toml ist ungültig: sudo -u frpc frpc verify -c /etc/frp/frpc.toml"
+
+    cat >/etc/systemd/system/frpc.service <<'EOF'
+[Unit]
+Description=FRP Client
+Documentation=https://github.com/fatedier/frp
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=frpc
+Group=frpc
+
+ExecStart=/usr/local/bin/frpc -c /etc/frp/frpc.toml
+ExecReload=/bin/kill -HUP $MAINPID
+
+Restart=on-failure
+RestartSec=5s
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+ReadWritePaths=/var/log/frp
+
+[Install]
+WantedBy=multi-user.target
+EOF
+    systemctl daemon-reload
+    systemctl enable frpc >/dev/null
+    # Nur Logzeilen ab diesem Neustart auswerten, nicht alte Erfolgsmeldungen.
+    frp_log_start=$(( $(wc -l </var/log/frp/frpc.log 2>/dev/null || echo 0) + 1 ))
+    systemctl restart frpc
+
+    # Auf die Anmeldung am FRP-Server warten (max. 20 s).
+    frp_ok=0
+    for _ in $(seq 1 20); do
+        if tail -n "+${frp_log_start}" /var/log/frp/frpc.log 2>/dev/null | grep -q "start proxy success"; then
+            frp_ok=1; break
+        fi
+        sleep 1
+    done
+    if [[ "$frp_ok" == "1" ]]; then
+        ok "Tunnel steht – $APP_URL zeigt auf diesen Server"
+    else
+        warn "frpc hat sich noch nicht erfolgreich angemeldet – /var/log/frp/frpc.log prüfen."
+        warn "Der zentrale FRP/nginx-Server braucht außerdem einen Eintrag für $WC_DOMAIN."
+    fi
+fi
+
+# ---------------------------------------------------------------------------
+# Dienste
+# ---------------------------------------------------------------------------
+step "systemd-Dienste"
+write_unit() {
+    local name="$1" desc="$2" cmd="$3"
+    cat >"/etc/systemd/system/${name}.service" <<EOF
+[Unit]
+Description=${desc}
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=${APP_DIR}
+ExecStart=/usr/bin/php ${APP_DIR}/artisan ${cmd}
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target
+EOF
+}
+write_unit kassensystem-worker    "WolfCash Queue-Worker"   "queue:work --queue=broadcasts,default --sleep=1 --tries=3 --max-time=3600"
+write_unit wolfcash-print-worker  "WolfCash Druck-Worker"   "queue:work --queue=printing --sleep=1 --tries=3 --max-time=3600"
+write_unit kassensystem-reverb    "WolfCash Reverb"         "reverb:start --host=127.0.0.1 --port=8080"
+write_unit kassensystem-scheduler "WolfCash Scheduler"      "schedule:work"
+systemctl daemon-reload
+SERVICES=(kassensystem-worker wolfcash-print-worker kassensystem-reverb kassensystem-scheduler)
+systemctl enable "${SERVICES[@]}"
+systemctl restart "${SERVICES[@]}"
+systemctl reload "php${PHP_VER}-fpm"
+ok "${SERVICES[*]}"
+
+if [[ "$WC_AVAHI" == "1" ]]; then
+    step "Avahi / mDNS"
+    apt-get install -y -q avahi-daemon
+    install -d /etc/avahi/services
+    artisan wolfcash:server-identity --avahi >/etc/avahi/services/wolfcash.service
+    systemctl enable --now avahi-daemon
+    systemctl restart avahi-daemon
+    ok "Dienst _wolfcash._tcp wird angekündigt"
+fi
+
+if [[ "$WC_UFW" == "1" ]]; then
+    step "Firewall"
+    apt-get install -y -q ufw
+    ufw allow OpenSSH >/dev/null
+    ufw allow 80/tcp  >/dev/null
+    ufw allow 443/tcp >/dev/null
+    [[ "$WC_AVAHI" == "1" ]] && ufw allow 5353/udp >/dev/null
+    ufw --force enable >/dev/null
+    ok "ufw aktiv ($(LC_ALL=C ufw status | grep -c ALLOW || true) Regeln)"
+fi
+
+# ---------------------------------------------------------------------------
+# Deploy- und Update-Helfer
+# ---------------------------------------------------------------------------
+GIT_USER="$DEPLOY_USER"
+install_update_helpers
+
+# ---------------------------------------------------------------------------
+# Abschluss
+# ---------------------------------------------------------------------------
+step "Prüfung"
+sleep 3
+CHECK_SERVICES=(nginx "php${PHP_VER}-fpm" postgresql "${SERVICES[@]}")
+[[ "$WC_FRP" == "1" ]] && CHECK_SERVICES+=(frpc)
+for s in "${CHECK_SERVICES[@]}"; do
+    if systemctl is-active --quiet "$s"; then ok "$s läuft"; else warn "$s läuft NICHT – journalctl -u $s"; fi
+done
+code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: ${WC_DOMAIN}" http://127.0.0.1/ || true)
+[[ "$code" =~ ^(200|302)$ ]] && ok "HTTP-Antwort $code" || warn "HTTP-Antwort $code – storage/logs/ prüfen"
+
+CRED_FILE=/root/wolfcash-zugangsdaten.txt
+if [[ "$FIRST_INSTALL" == "1" || "$WC_CREATE_ADMIN" == "1" ]]; then
+    umask 077
+    {
+        echo "WolfCash – Zugangsdaten ($(date '+%Y-%m-%d %H:%M'))"
+        echo "URL:          $APP_URL"
+        echo "Datenbank:    $WC_DB_NAME / $WC_DB_USER / $WC_DB_PASSWORD"
+        [[ "$WC_CREATE_ADMIN" == "1" ]] && echo "Admin:        $WC_ADMIN_EMAIL / $WC_ADMIN_PASSWORD"
+    } >"$CRED_FILE"
+fi
+
+echo
+echo "${C_GREEN}${C_BOLD}Installation abgeschlossen.${C_RESET}"
+echo "  URL:            $APP_URL"
+echo "  Lokal:          http://${WC_HOSTNAME}.local  /  http://$(hostname -I | awk '{print $1}')"
+[[ -f "$CRED_FILE" ]] && echo "  Zugangsdaten:   $CRED_FILE (nur root lesbar)"
+echo "  Updates:        Admin → Technik → Updates (Prüfung täglich 03:00)"
+echo "                  manuell: sudo wolfcash-update install   bzw.   sudo wolfcash-deploy"
+if [[ -n "$WC_GITHUB_TOKEN" && "$WC_STORE_TOKEN" != "1" ]]; then
+    warn "Token nicht gespeichert – automatische Updates funktionieren beim privaten Repo nicht."
+fi
+echo "  Logs:           journalctl -u kassensystem-worker -f   |   $APP_DIR/storage/logs/"
+echo "  Noch offen:     SumUp-Zugangsdaten im Admin unter \"Kartenterminals\" eintragen."

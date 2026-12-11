@@ -56,6 +56,8 @@ class ActivityLog extends Model
 
     public const SYSTEM_RESET = 'system.reset';
 
+    public const UPDATE_REQUESTED = 'system.update_requested';
+
     public const LOGIN = 'auth.login';
 
     public const LOGIN_FAILED = 'auth.failed';
@@ -90,6 +92,7 @@ class ActivityLog extends Model
             self::USER_UPDATED => 'Benutzer geändert',
             self::USER_DELETED => 'Benutzer gelöscht',
             self::SYSTEM_RESET => 'System-Reset',
+            self::UPDATE_REQUESTED => 'Software-Update',
             self::LOGIN => 'Anmeldung',
             self::LOGIN_FAILED => 'Anmeldung fehlgeschlagen',
             self::LOGOUT => 'Abmeldung',
