@@ -53,6 +53,7 @@
                 ['route' => 'admin.card-readers', 'label' => 'Kartenterminals', 'icon' => 'credit-card', 'admin' => true],
                 ['route' => 'admin.users', 'label' => 'Benutzer', 'icon' => 'users', 'admin' => true],
                 ['route' => 'admin.activity-log', 'label' => 'Protokoll', 'icon' => 'document-text', 'admin' => true],
+                ['route' => 'admin.updates', 'label' => 'Updates', 'icon' => 'arrow-path', 'admin' => true],
             ],
         ],
         [

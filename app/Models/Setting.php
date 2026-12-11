@@ -47,6 +47,16 @@ class Setting extends Model
     public const PRINT_PRODUCT_TEXT_SIZE =
         'print_product_text_size';
 
+    /*
+     * Software-Updates. Bewusst nicht in keys(): Ein System-Reset vor
+     * einer neuen Veranstaltung soll die Update-Konfiguration behalten.
+     */
+    public const UPDATE_CHECK_ENABLED =
+        'update_check_enabled';
+
+    public const UPDATE_AUTO_INSTALL =
+        'update_auto_install';
+
     /**
      * Alle bekannten Schlüssel, z. B. für den System-Reset.
      *
@@ -201,6 +211,23 @@ class Setting extends Model
             static::VOUCHER_PAYMENT_ENABLED,
             true
         );
+    }
+
+    public static function updateCheckEnabled(): bool
+    {
+        return static::boolean(
+            static::UPDATE_CHECK_ENABLED,
+            true
+        );
+    }
+
+    /*
+     * Automatisch installieren setzt die nächtliche Prüfung voraus.
+     */
+    public static function updateAutoInstall(): bool
+    {
+        return static::updateCheckEnabled()
+            && static::boolean(static::UPDATE_AUTO_INSTALL, false);
     }
 
     public static function selfOrderingEnabled(): bool
