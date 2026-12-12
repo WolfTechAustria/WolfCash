@@ -239,6 +239,18 @@ Route::middleware('auth')->group(function () {
             Route::get('/updates', UpdatesIndex::class)
                 ->name('admin.updates');
 
+            // Zustand für das Lade-Overlay während einer Installation;
+            // im Wartungsmodus antwortet Laravel hier mit 503.
+            Route::get('/updates/status', function (\App\Services\UpdateManager $updates) {
+                $status = $updates->status();
+
+                return response()->json([
+                    'busy' => $updates->isBusy(),
+                    'state' => $status['state'],
+                    'result' => $status['result'],
+                ])->header('Cache-Control', 'no-store');
+            })->name('admin.updates.status');
+
             // Datenbereinigung / System zurücksetzen
             Route::get('/system-reset', SystemResetIndex::class)
                 ->name('admin.system-reset');

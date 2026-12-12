@@ -201,6 +201,60 @@ class SoftwareUpdateTest extends TestCase
             ->assertDontSeeHtml('wire:click="installNow"');
     }
 
+    public function test_install_starts_loading_overlay(): void
+    {
+        $this->actingAs($this->admin());
+        $this->writeStatus([
+            'state' => 'idle',
+            'result' => 'update_available',
+            'latest_version' => 'v2.0.1',
+            'updated_at' => now()->toIso8601String(),
+        ]);
+
+        Livewire::test(UpdatesPage::class)
+            ->assertDontSeeHtml('x-init="true && start()"')
+            ->call('installNow')
+            ->assertDispatched('update-install-started')
+            // Seite pollt nicht mehr über Livewire, das Overlay ist aktiv.
+            ->assertDontSeeHtml('wire:poll')
+            ->assertSeeHtml('x-init="true && start()"');
+    }
+
+    public function test_failed_install_request_does_not_start_overlay(): void
+    {
+        $this->actingAs($this->admin());
+        File::delete(config('updates.helper'));
+
+        Livewire::test(UpdatesPage::class)
+            ->call('installNow')
+            ->assertNotDispatched('update-install-started')
+            ->assertHasErrors('update');
+    }
+
+    public function test_status_endpoint_reports_progress(): void
+    {
+        $this->actingAs($this->admin());
+        $this->writeStatus(['state' => 'installing', 'updated_at' => now()->toIso8601String()]);
+
+        $this->getJson(route('admin.updates.status'))
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJson(['busy' => true, 'state' => 'installing']);
+
+        $this->writeStatus(['state' => 'idle', 'result' => 'installed', 'updated_at' => now()->toIso8601String()]);
+
+        $this->getJson(route('admin.updates.status'))
+            ->assertOk()
+            ->assertJson(['busy' => false, 'state' => 'idle', 'result' => 'installed']);
+    }
+
+    public function test_status_endpoint_is_admin_only(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_STAFF]));
+
+        $this->getJson(route('admin.updates.status'))->assertForbidden();
+    }
+
     public function test_second_request_is_refused_while_busy(): void
     {
         $this->actingAs($this->admin());

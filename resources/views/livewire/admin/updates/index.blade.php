@@ -23,9 +23,104 @@
             return null;
         }
     };
+
+    // Läuft eine Installation (angefordert oder schon gestartet)? Dann
+    // übernimmt das Lade-Overlay; Livewire pollt nicht, weil die Kasse
+    // im Wartungsmodus 503 liefert und Livewire das als Fehler anzeigen würde.
+    $installing = $state === UpdateManager::STATE_INSTALLING
+        || ($pendingRequest['action'] ?? null) === UpdateManager::ACTION_INSTALL;
 @endphp
 
-<div class="mx-auto max-w-3xl" @if($busy) wire:poll.3s @else wire:poll.60s @endif>
+<div
+    class="mx-auto max-w-3xl"
+    @if($installing)
+    @elseif($busy) wire:poll.3s
+    @else wire:poll.60s
+    @endif
+>
+
+    {{--
+        Lade-Overlay während der Installation: fragt alle 3 s den Zustand ab.
+        Ist die Kasse nicht erreichbar (Wartungsmodus, Dienste starten neu),
+        wird gewartet; sobald sie wieder antwortet und nichts mehr läuft,
+        lädt die Seite neu und zeigt das Ergebnis.
+    --}}
+    <div
+        wire:ignore
+        x-data="{
+            active: false,
+            running: false,
+            phase: 'waiting',
+            startedAt: 0,
+            url: @js(route('admin.updates.status')),
+            start() {
+                if (this.running) return;
+                this.active = true;
+                this.running = true;
+                this.startedAt = Date.now();
+                this.tick();
+            },
+            async tick() {
+                let data = null;
+                try {
+                    const response = await fetch(this.url, {
+                        headers: { Accept: 'application/json' },
+                        cache: 'no-store',
+                        credentials: 'same-origin',
+                    });
+                    const json = (response.headers.get('content-type') || '').includes('application/json');
+                    if (response.ok && json) {
+                        data = await response.json();
+                    } else if (response.ok || response.redirected || response.status === 401 || response.status === 419) {
+                        // Erreichbar, aber z. B. Anmeldung abgelaufen: neu laden.
+                        return this.reload();
+                    }
+                } catch (e) {
+                    // Netzwerkfehler: Server startet gerade neu.
+                }
+
+                if (data === null) {
+                    this.phase = 'down';
+                } else if (! data.busy) {
+                    return this.reload();
+                } else {
+                    this.phase = data.state === 'installing' ? 'installing' : 'waiting';
+                }
+
+                // Sicherheitsnetz: nach 35 Minuten auf jeden Fall neu laden.
+                if (Date.now() - this.startedAt > 35 * 60 * 1000) return this.reload();
+                setTimeout(() => this.tick(), 3000);
+            },
+            reload() {
+                this.phase = 'back';
+                location.reload();
+            },
+        }"
+        x-init="@js($installing) && start()"
+        x-on:update-install-started.window="start()"
+        x-show="active"
+        @unless($installing) style="display: none" @endunless
+        class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm"
+        role="alertdialog"
+        aria-live="polite"
+        aria-label="Update wird installiert"
+        data-update-overlay
+    >
+        <div class="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 text-center shadow-xl">
+            <div class="mx-auto mb-5 h-12 w-12 animate-spin rounded-full border-4 border-line border-t-accent"></div>
+
+            <p class="font-display text-lg font-semibold">
+                <span x-show="phase === 'waiting'">Update wird gestartet …</span>
+                <span x-show="phase === 'installing'" style="display: none">Update wird installiert …</span>
+                <span x-show="phase === 'down'" style="display: none">Kasse startet neu …</span>
+                <span x-show="phase === 'back'" style="display: none">Wieder erreichbar – lade neu …</span>
+            </p>
+            <p class="mt-2 text-sm text-dim">
+                Das dauert meist ein bis zwei Minuten. Die Seite lädt automatisch neu,
+                sobald die Kasse wieder erreichbar ist – bitte nicht schließen.
+            </p>
+        </div>
+    </div>
 
     <div class="mb-5">
         <h1 class="font-display text-2xl font-semibold tracking-tight">Software-Updates</h1>
