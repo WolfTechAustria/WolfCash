@@ -60,10 +60,13 @@ class Index extends Component
 
     public function installNow(UpdateManager $updates): void
     {
-        $this->dispatchRequest($updates, UpdateManager::ACTION_INSTALL, 'Update-Installation angefordert');
+        if ($this->dispatchRequest($updates, UpdateManager::ACTION_INSTALL, 'Update-Installation angefordert')) {
+            // Lade-Overlay starten: die Kasse geht gleich in den Wartungsmodus.
+            $this->dispatch('update-install-started');
+        }
     }
 
-    private function dispatchRequest(UpdateManager $updates, string $action, string $description): void
+    private function dispatchRequest(UpdateManager $updates, string $action, string $description): bool
     {
         $this->resetErrorBag('update');
 
@@ -72,7 +75,7 @@ class Index extends Component
         } catch (RuntimeException $exception) {
             $this->addError('update', $exception->getMessage());
 
-            return;
+            return false;
         }
 
         app(ActivityLogger::class)->log(
@@ -80,6 +83,8 @@ class Index extends Component
             $description,
             properties: ['action' => $action],
         );
+
+        return true;
     }
 
     private function logSettings(): void
