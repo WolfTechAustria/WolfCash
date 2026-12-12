@@ -121,8 +121,11 @@ artisan()   { as_deploy php "$APP_DIR/artisan" "$@"; }
 toml_escape() { local s="${1//\\/\\\\}"; printf '%s' "${s//\"/\\\"}"; }
 
 # Hat das Paket in den aktuellen Paketquellen einen Installationskandidaten?
+# Kein "grep -q" hinter einer Pipe: grep beendet sich beim ersten Treffer,
+# der Schreiber bekommt SIGPIPE (141) und pipefail meldet dann Fehler –
+# ausgerechnet, wenn das Paket verfügbar ist.
 pkg_available() {
-    LC_ALL=C apt-cache policy "$1" 2>/dev/null | grep -qE '^\s*Candidate: [^(]'
+    LC_ALL=C apt-cache policy "$1" 2>/dev/null | grep -E '^\s*Candidate: [^(]' >/dev/null
 }
 
 # install_any paket [ersatz …] – installiert das erste verfügbare Paket
@@ -539,7 +542,7 @@ if [[ "$OS_ID" != "debian" ]]; then
     warn "Kiosk-Modus nur unter Debian (unter Ubuntu gibt es Chromium nur als Snap) – übersprungen."
     return 0
 fi
-if ! as_deploy php "$APP_DIR/artisan" list --raw 2>/dev/null | grep -q '^wolfcash:kiosk-device'; then
+if ! as_deploy php "$APP_DIR/artisan" list --raw 2>/dev/null | grep '^wolfcash:kiosk-device' >/dev/null; then
     warn "Diese WolfCash-Version kennt den Kiosk-Modus noch nicht – erst aktualisieren (sudo wolfcash-deploy), dann erneut: sudo bash $APP_DIR/deploy/install.sh --kiosk"
     return 0
 fi
@@ -1069,7 +1072,7 @@ done
 apt-get install -y -q "${php_packages[@]}"
 # imagick (QR-Codes der Tische) heißt je nach Quelle php8.4-imagick oder php-imagick.
 install_any "php${PHP_VER}-imagick" "php-imagick" || true
-if ! "php${PHP_VER}" -m 2>/dev/null | grep -qi '^imagick$'; then
+if ! "php${PHP_VER}" -m 2>/dev/null | grep -i '^imagick$' >/dev/null; then
     warn "imagick ist nicht aktiv – QR-Codes für Tische funktionieren dann nicht."
 fi
 # Sind mehrere PHP-Versionen installiert, muss "php" (Dienste, Composer,
@@ -1121,7 +1124,7 @@ BEGIN
 END
 \$\$;
 SQL
-if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='${WC_DB_NAME}'" | grep -q 1; then
+if ! sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='${WC_DB_NAME}'" | grep 1 >/dev/null; then
     sudo -u postgres createdb -O "$WC_DB_USER" -E UTF8 "$WC_DB_NAME"
 fi
 ok "Datenbank $WC_DB_NAME bereit"
@@ -1456,7 +1459,7 @@ EOF
     # Auf die Anmeldung am FRP-Server warten (max. 20 s).
     frp_ok=0
     for _ in $(seq 1 20); do
-        if tail -n "+${frp_log_start}" /var/log/frp/frpc.log 2>/dev/null | grep -q "start proxy success"; then
+        if tail -n "+${frp_log_start}" /var/log/frp/frpc.log 2>/dev/null | grep "start proxy success" >/dev/null; then
             frp_ok=1; break
         fi
         sleep 1
