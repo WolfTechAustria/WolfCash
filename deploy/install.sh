@@ -1386,14 +1386,18 @@ if [[ "$WC_FRP" == "1" ]]; then
     install -d -o root -g frpc -m 0750 /etc/frp
     install -d -o frpc -g frpc -m 0750 /var/log/frp
 
-    if [[ "$WC_FRP_KEEP_CONFIG" != "1" ]]; then
-        [[ -f /etc/frp/frpc.toml ]] && cp -a /etc/frp/frpc.toml "/etc/frp/frpc.toml.bak-$(date +%Y%m%d%H%M%S)"
+    # Schreibt /etc/frp/frpc.toml aus den WC_FRP_*-Werten.
+    frpc_write_config() {
         (
             umask 027
             cat >/etc/frp/frpc.toml <<EOF
 # WolfCash – vom Installationsskript erzeugt
 serverAddr = "$(toml_escape "$WC_FRP_SERVER")"
 serverPort = ${WC_FRP_PORT}
+
+# Bei Verbindungsfehlern (Netz noch nicht da, Server kurz weg) weiter
+# versuchen statt sich zu beenden.
+loginFailExit = false
 
 auth.method = "token"
 auth.token = "$(toml_escape "$WC_FRP_TOKEN")"
@@ -1416,6 +1420,36 @@ EOF
         )
         chown root:frpc /etc/frp/frpc.toml
         chmod 0640 /etc/frp/frpc.toml
+    }
+
+    # frpc neu starten und auf die Anmeldung warten (max. 20 s).
+    # Ergebnis in FRP_RESULT: ok | auth | conflict | timeout,
+    # die letzte Fehler-/Warnzeile in FRP_LAST_ERROR.
+    frpc_restart_and_wait() {
+        local start log
+        start=$(( $(wc -l 2>/dev/null </var/log/frp/frpc.log || echo 0) + 1 ))
+        systemctl restart frpc
+        FRP_RESULT=timeout
+        FRP_LAST_ERROR=""
+        for _ in $(seq 1 20); do
+            sleep 1
+            log="$(tail -n "+${start}" /var/log/frp/frpc.log 2>/dev/null || true)"
+            FRP_LAST_ERROR="$(grep -E '\[(E|W)\]' <<<"$log" | tail -n 1 || true)"
+            if grep 'start proxy success' >/dev/null <<<"$log"; then
+                FRP_RESULT=ok; return
+            fi
+            if grep -Ei 'authorization failed|token in login doesn.t match|invalid token' >/dev/null <<<"$log"; then
+                FRP_RESULT=auth; return
+            fi
+            if grep -Ei 'already exists|router config conflict' >/dev/null <<<"$log"; then
+                FRP_RESULT=conflict; return
+            fi
+        done
+    }
+
+    if [[ "$WC_FRP_KEEP_CONFIG" != "1" ]]; then
+        [[ -f /etc/frp/frpc.toml ]] && cp -a /etc/frp/frpc.toml "/etc/frp/frpc.toml.bak-$(date +%Y%m%d%H%M%S)"
+        frpc_write_config
         ok "/etc/frp/frpc.toml geschrieben (nur root und frpc lesbar)"
     fi
 
@@ -1452,22 +1486,37 @@ WantedBy=multi-user.target
 EOF
     systemctl daemon-reload
     systemctl enable frpc >/dev/null
-    # Nur Logzeilen ab diesem Neustart auswerten, nicht alte Erfolgsmeldungen.
-    frp_log_start=$(( $(wc -l </var/log/frp/frpc.log 2>/dev/null || echo 0) + 1 ))
-    systemctl restart frpc
 
-    # Auf die Anmeldung am FRP-Server warten (max. 20 s).
-    frp_ok=0
-    for _ in $(seq 1 20); do
-        if tail -n "+${frp_log_start}" /var/log/frp/frpc.log 2>/dev/null | grep "start proxy success" >/dev/null; then
-            frp_ok=1; break
+    # Anmelden; bei falschem Token gleich neu fragen (max. 3 Versuche).
+    for frp_try in 1 2 3; do
+        frpc_restart_and_wait
+        [[ "$FRP_RESULT" == "auth" ]] || break
+        warn "FRP-Token falsch – der FRP-Server hat die Anmeldung abgelehnt."
+        if [[ "$WC_FRP_KEEP_CONFIG" == "1" || "${WC_NONINTERACTIVE:-0}" == "1" || "$frp_try" == "3" ]]; then
+            break
         fi
-        sleep 1
+        read -r -s -p "  FRP-Token erneut eingeben [leer = später in /etc/frp/frpc.toml korrigieren]: " WC_FRP_TOKEN; echo
+        [[ -n "$WC_FRP_TOKEN" ]] || break
+        frpc_write_config
     done
-    if [[ "$frp_ok" == "1" ]]; then
-        ok "Tunnel steht – $APP_URL zeigt auf diesen Server"
-    else
-        warn "frpc hat sich noch nicht erfolgreich angemeldet – /var/log/frp/frpc.log prüfen."
+
+    FRP_OK=0
+    case "$FRP_RESULT" in
+        ok)
+            FRP_OK=1
+            ok "Tunnel steht – $APP_URL zeigt auf diesen Server" ;;
+        auth)
+            warn "Tunnel ohne Verbindung: FRP-Token falsch."
+            warn "Token in /etc/frp/frpc.toml (auth.token) korrigieren, dann: systemctl restart frpc" ;;
+        conflict)
+            warn "Tunnel ohne Verbindung: Proxy-Name oder Domain ist am FRP-Server schon belegt."
+            warn "name bzw. customDomains in /etc/frp/frpc.toml anpassen, dann: systemctl restart frpc" ;;
+        *)
+            warn "frpc hat sich noch nicht angemeldet (versucht es im Hintergrund weiter)."
+            warn "Ist ${WC_FRP_SERVER:-der FRP-Server}:${WC_FRP_PORT:-7000} erreichbar? Log: /var/log/frp/frpc.log" ;;
+    esac
+    if [[ "$FRP_RESULT" != "ok" ]]; then
+        [[ -n "$FRP_LAST_ERROR" ]] && info "Letzte Meldung: $FRP_LAST_ERROR"
         warn "Der zentrale FRP/nginx-Server braucht außerdem einen Eintrag für $WC_DOMAIN."
     fi
 fi
@@ -1546,7 +1595,18 @@ CHECK_SERVICES=(nginx "php${PHP_VER}-fpm" postgresql "${SERVICES[@]}")
 [[ "$WC_FRP" == "1" ]] && CHECK_SERVICES+=(frpc)
 if [[ "$WC_KIOSK" == "1" ]]; then CHECK_SERVICES+=(wolfcash-kiosk); fi
 for s in "${CHECK_SERVICES[@]}"; do
-    if systemctl is-active --quiet "$s"; then ok "$s läuft"; else warn "$s läuft NICHT – journalctl -u $s"; fi
+    if ! systemctl is-active --quiet "$s"; then
+        if [[ "$s" == "frpc" ]]; then
+            warn "frpc läuft NICHT – Log: /var/log/frp/frpc.log (systemctl status frpc)"
+        else
+            warn "$s läuft NICHT – journalctl -u $s"
+        fi
+    elif [[ "$s" == "frpc" && "${FRP_OK:-0}" != "1" ]]; then
+        # frpc versucht es weiter (loginFailExit = false), ist aber nicht verbunden.
+        warn "frpc läuft, ist aber nicht mit dem FRP-Server verbunden – /var/log/frp/frpc.log"
+    else
+        ok "$s läuft"
+    fi
 done
 code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: ${WC_DOMAIN}" http://127.0.0.1/ || true)
 [[ "$code" =~ ^(200|302)$ ]] && ok "HTTP-Antwort $code" || warn "HTTP-Antwort $code – storage/logs/ prüfen"
