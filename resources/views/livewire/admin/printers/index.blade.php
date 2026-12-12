@@ -27,9 +27,18 @@
 
     <div class="mb-6 rounded-2xl border border-line bg-surface p-4">
 
-        <h2 class="mb-3 text-sm font-semibold uppercase tracking-wide text-dim">
+        <h2 class="mb-1 text-sm font-semibold uppercase tracking-wide text-dim">
             Drucker im Netzwerk suchen
         </h2>
+        <p class="mb-3 text-xs text-dim">
+            Findet Netzwerkdrucker im selben Netz wie der Server.
+            @if($serverIp)
+                Der Server hat die Adresse <span class="font-medium">{{ $serverIp }}</span>, sein Netz ist vorbelegt.
+            @else
+                Es wurde kein lokales Netz des Servers erkannt – bitte den Bereich eingeben.
+            @endif
+            Steht der Server in der Cloud, den Drucker über Star CloudPRNT oder Epson Server Direct Print anschließen.
+        </p>
 
         <form wire:submit="startScan" class="flex flex-wrap items-end gap-3">
 
@@ -137,14 +146,34 @@
         </div>
 
         <div class="flex flex-col gap-1">
-            <label class="text-xs font-medium text-dim">IP-Adresse</label>
-            <input
-                type="text"
-                wire:model="ip_address"
-                placeholder="192.168.1.50"
-                class="w-40 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm placeholder:text-dim/60 focus:border-accent focus:outline-none"
+            <label class="text-xs font-medium text-dim">Anschluss</label>
+            <select
+                wire:model.live="connection_type"
+                class="w-72 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm focus:border-accent focus:outline-none"
             >
+                <option value="{{ \App\Models\Printer::CONNECTION_NETWORK }}">Netzwerk (Server sendet an IP-Adresse)</option>
+                <option value="{{ \App\Models\Printer::CONNECTION_CLOUDPRNT }}">Star CloudPRNT (Drucker holt Bons ab)</option>
+                <option value="{{ \App\Models\Printer::CONNECTION_EPSON_SDP }}">Epson Server Direct Print (Drucker holt Bons ab)</option>
+            </select>
+            @error('connection_type')
+            <span class="text-xs text-occupied">{{ $message }}</span>
+            @enderror
         </div>
+
+        @if($connection_type === \App\Models\Printer::CONNECTION_NETWORK)
+            <div class="flex flex-col gap-1">
+                <label class="text-xs font-medium text-dim">IP-Adresse</label>
+                <input
+                    type="text"
+                    wire:model="ip_address"
+                    placeholder="192.168.1.50"
+                    class="w-40 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm placeholder:text-dim/60 focus:border-accent focus:outline-none"
+                >
+                @error('ip_address')
+                <span class="text-xs text-occupied">{{ $message }}</span>
+                @enderror
+            </div>
+        @endif
 
         <div class="flex flex-col gap-1">
             <label class="text-xs font-medium text-dim">Druckzeitpunkt</label>
@@ -165,6 +194,21 @@
             Speichern
         </button>
 
+        @if($connection_type === \App\Models\Printer::CONNECTION_CLOUDPRNT)
+            <p class="basis-full text-xs text-dim">
+                Der Drucker fragt selbst beim Server nach neuen Bons und braucht nur Internet.
+                Nach dem Speichern steht in der Liste die Adresse, die im Webinterface des Druckers
+                unter CloudPRNT als Server-URL eingetragen wird (Star-Drucker mit CloudPRNT, z. B. mC-Print3 oder TSP143IV).
+            </p>
+        @elseif($connection_type === \App\Models\Printer::CONNECTION_EPSON_SDP)
+            <p class="basis-full text-xs text-dim">
+                Der Drucker fragt selbst beim Server nach neuen Bons und braucht nur Internet.
+                Nach dem Speichern steht in der Liste die Adresse, die im Webinterface des Druckers
+                (EpsonNet Config / Web Config) unter „Server Direct Print“ als URL eingetragen wird.
+                Die ID ist frei wählbar, als Intervall reichen 5 Sekunden (Epson-Drucker mit ePOS, z. B. TM-m30III oder TM-T88VII).
+            </p>
+        @endif
+
     </form>
 
     @error('delete')
@@ -178,7 +222,7 @@
             <thead class="bg-surface-2 text-xs uppercase tracking-wide text-dim">
             <tr>
                 <th class="px-4 py-3 text-left font-medium">Name</th>
-                <th class="px-4 py-3 text-left font-medium">IP</th>
+                <th class="px-4 py-3 text-left font-medium">Anschluss</th>
                 <th class="px-4 py-3 text-left font-medium">Status</th>
                 <th class="px-4 py-3 text-right font-medium">Aktion</th>
             </tr>
@@ -187,7 +231,45 @@
             @forelse($printers as $printer)
                 <tr class="transition hover:bg-surface-2/40">
                     <td class="px-4 py-3 font-medium">{{ $printer->name }}</td>
-                    <td class="px-4 py-3 text-dim">{{ $printer->ip_address }}</td>
+                    <td class="px-4 py-3 text-dim">
+                        @if($printer->isCloud())
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span>{{ $printer->connectionLabel() }}</span>
+                                <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $printer->isCloudOnline() ? 'bg-free/15 text-free' : 'bg-occupied/15 text-occupied' }}">
+                                    {{ $printer->isCloudOnline() ? 'Online' : 'Offline' }}
+                                </span>
+                                @if($printer->cloud_waiting_count > 0)
+                                    <span class="text-xs">{{ $printer->cloud_waiting_count }} {{ $printer->cloud_waiting_count === 1 ? 'Bon wartet' : 'Bons warten' }}</span>
+                                @endif
+                            </div>
+                            <div class="mt-1 text-xs">
+                                @if($printer->last_seen_at)
+                                    Zuletzt gemeldet {{ $printer->last_seen_at->diffForHumans() }}@if($printer->last_status) · {{ $printer->last_status }}@endif
+                                @else
+                                    Hat sich noch nie gemeldet.
+                                @endif
+                            </div>
+                            @php($failed = $printer->cloudDocuments->first())
+                            @if($failed)
+                                <div class="mt-1 text-xs text-occupied">
+                                    Fehler um {{ $failed->updated_at->format('H:i') }}: {{ $failed->error_message }}
+                                </div>
+                            @endif
+                            <div x-data="{ copied: false }" class="mt-1 flex items-center gap-2">
+                                <code class="max-w-xs truncate rounded bg-surface-2 px-2 py-0.5 text-xs" title="{{ $printer->cloudUrl() }}">{{ $printer->cloudUrl() }}</code>
+                                <button
+                                    type="button"
+                                    x-on:click="navigator.clipboard.writeText(@js($printer->cloudUrl())); copied = true"
+                                    x-text="copied ? 'Kopiert' : 'Kopieren'"
+                                    class="rounded-full border border-line px-2 py-0.5 text-xs font-medium text-dim transition hover:border-accent hover:text-accent"
+                                >
+                                    Kopieren
+                                </button>
+                            </div>
+                        @else
+                            {{ $printer->ip_address }}
+                        @endif
+                    </td>
                     <td class="px-4 py-3">
                             <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ $printer->is_active ? 'bg-free/15 text-free' : 'bg-occupied/15 text-occupied' }}">
                                 {{ $printer->is_active ? 'Aktiv' : 'Inaktiv' }}

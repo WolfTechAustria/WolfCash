@@ -7,6 +7,8 @@ use App\Http\Middleware\EnsureUserIsAdmin;
 use App\Models\ActivityLog;
 use App\Models\User;
 use App\Printing\EscPosNetworkTransport;
+use App\Printing\CloudPrintQueueTransport;
+use App\Printing\PrinterRoutingTransport;
 use App\Printing\PrintTransport;
 use App\Printing\SimulationPrintTransport;
 use App\Services\ActivityLogger;
@@ -30,7 +32,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(
             PrintTransport::class,
             function ($app) {
-                return match (config('printing.driver')) {
+                $direct = match (config('printing.driver')) {
                     'simulation' =>
                     new SimulationPrintTransport(),
 
@@ -43,6 +45,11 @@ class AppServiceProvider extends ServiceProvider
                         .config('printing.driver')
                     ),
                 };
+
+                return new PrinterRoutingTransport(
+                    $direct,
+                    new CloudPrintQueueTransport(),
+                );
             }
         );
     }

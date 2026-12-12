@@ -4,10 +4,12 @@ namespace App\Livewire\Admin\Printers;
 
 use App\Livewire\Concerns\AdminOnly;
 use App\Jobs\DiscoverPrintersJob;
+use App\Models\CloudPrintDocument;
 use App\Models\Printer;
 use App\Models\PrinterDiscoveryScan;
 use App\Services\PrinterNetworkScanner;
 use App\Services\PrinterTestService;
+use App\Services\ServerNetwork;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Throwable;
@@ -17,6 +19,8 @@ class Index extends Component
     use AdminOnly;
 
     public string $name = '';
+
+    public string $connection_type = Printer::CONNECTION_NETWORK;
 
     public string $ip_address = '';
 
@@ -32,9 +36,18 @@ class Index extends Component
 
     public ?int $activeScanId = null;
 
-    public function mount(): void
+    /*
+     * Adresse des Servers im lokalen Netz, zur Anzeige neben dem
+     * vorbelegten Suchbereich.
+     */
+    public ?string $serverIp = null;
+
+    public function mount(ServerNetwork $network): void
     {
-        $this->scanCidr = $this->guessLocalSubnet();
+        $detected = $network->detect(request()->server('SERVER_ADDR'));
+
+        $this->serverIp = $detected['ip'] ?? null;
+        $this->scanCidr = $detected['cidr'] ?? '';
     }
 
     protected function rules(): array
@@ -44,6 +57,11 @@ class Index extends Component
                 'required',
                 'string',
                 'max:255',
+            ],
+
+            'connection_type' => [
+                'required',
+                Rule::in(Printer::CONNECTION_TYPES),
             ],
 
             'ip_address' => [
@@ -84,6 +102,14 @@ class Index extends Component
             ? $data['ip_address']
             : null;
 
+        /*
+         * Cloud-Drucker (CloudPRNT, Epson SDP) werden nicht über IP/Port
+         * angesprochen.
+         */
+        if (in_array($data['connection_type'], Printer::CLOUD_CONNECTION_TYPES, true)) {
+            $data['ip_address'] = null;
+        }
+
         if ($this->editingId !== null) {
             Printer::findOrFail($this->editingId)
                 ->update($data);
@@ -105,6 +131,7 @@ class Index extends Component
 
         $this->editingId = $printer->id;
         $this->name = $printer->name;
+        $this->connection_type = $printer->connection_type ?: Printer::CONNECTION_NETWORK;
         $this->ip_address = $printer->ip_address ?? '';
         $this->port = (int) ($printer->port ?: 9100);
         $this->is_active = (bool) $printer->is_active;
@@ -190,30 +217,12 @@ class Index extends Component
     {
         $this->editingId = null;
         $this->name = '';
+        $this->connection_type = Printer::CONNECTION_NETWORK;
         $this->ip_address = $ip;
         $this->port = $port;
         $this->is_active = true;
         $this->print_trigger = Printer::PRINT_TRIGGER_IMMEDIATE;
         $this->resetValidation();
-    }
-
-    private function guessLocalSubnet(): string
-    {
-        $serverIp = request()->server('SERVER_ADDR');
-
-        if (! is_string($serverIp) || ! filter_var($serverIp, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
-            return '';
-        }
-
-        $parts = explode('.', $serverIp);
-
-        if (count($parts) !== 4) {
-            return '';
-        }
-
-        $parts[3] = '0';
-
-        return implode('.', $parts).'/24';
     }
 
     public function testPrinter(int $printerId): void
@@ -226,7 +235,9 @@ class Index extends Component
 
             session()->flash(
                 'success',
-                "Testdruck an '{$printer->name}' erfolgreich gesendet."
+                $printer->isCloud()
+                    ? "Testdruck für '{$printer->name}' bereitgelegt. Der Drucker holt ihn bei der nächsten Abfrage ab."
+                    : "Testdruck an '{$printer->name}' erfolgreich gesendet."
             );
         } catch (Throwable $exception) {
             report($exception);
@@ -242,6 +253,7 @@ class Index extends Component
     {
         $this->reset([
             'name',
+            'connection_type',
             'ip_address',
             'editingId',
         ]);
@@ -261,6 +273,17 @@ class Index extends Component
             'livewire.admin.printers.index',
             [
                 'printers' => Printer::query()
+                    ->withCount([
+                        'cloudDocuments as cloud_waiting_count' => fn ($query) => $query->whereIn('status', [
+                            CloudPrintDocument::STATUS_QUEUED,
+                            CloudPrintDocument::STATUS_DELIVERED,
+                        ]),
+                    ])
+                    ->with(['cloudDocuments' => fn ($query) => $query
+                        ->where('status', CloudPrintDocument::STATUS_FAILED)
+                        ->where('updated_at', '>', now()->subDay())
+                        ->latest('updated_at')
+                        ->limit(1)])
                     ->orderBy('name')
                     ->get(),
 
