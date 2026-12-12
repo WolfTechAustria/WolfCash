@@ -23,6 +23,10 @@
 #  dort stattdessen nur die Update-Funktion nachrüsten:
 #    sudo bash install.sh --nur-updates     (oder: deploy/nachruesten.sh)
 #
+#  All-in-One-Kasse (Debian, auch ohne Desktop): Bildschirm am Gerät zeigt
+#  die Kasse im Vollbild – bei der Installation mitwählen oder nachrüsten:
+#    sudo bash install.sh --kiosk
+#
 #  Aufruf (als root):
 #    sudo bash install.sh
 #  Debian ohne sudo:
@@ -521,15 +525,154 @@ fi
 }
 
 # ---------------------------------------------------------------------------
+# Kiosk-Modus: Bildschirm am Gerät selbst (All-in-One-Kassen)
+# ---------------------------------------------------------------------------
+# Braucht keine Desktop-Umgebung: Ein Debian ohne GUI bekommt nur cage
+# (minimaler Wayland-Kiosk-Compositor) und Chromium. Ein Dienst meldet
+# den Benutzer "kiosk" auf tty1 an und startet Chromium im Vollbild.
+# Die Kasse läuft im Browser über http://127.0.0.1, das Gerät ist über
+# wolfcash:kiosk-device bereits freigegeben, die Bildschirmtastatur kommt
+# aus der Web-Oberfläche (resources/js/kiosk.js).
+install_kiosk() {
+step "Kiosk-Modus (Bildschirm am Gerät)"
+if [[ "$OS_ID" != "debian" ]]; then
+    warn "Kiosk-Modus nur unter Debian (unter Ubuntu gibt es Chromium nur als Snap) – übersprungen."
+    return 0
+fi
+if ! as_deploy php "$APP_DIR/artisan" list --raw 2>/dev/null | grep -q '^wolfcash:kiosk-device'; then
+    warn "Diese WolfCash-Version kennt den Kiosk-Modus noch nicht – erst aktualisieren (sudo wolfcash-deploy), dann erneut: sudo bash $APP_DIR/deploy/install.sh --kiosk"
+    return 0
+fi
+
+apt-get install -y -q --no-install-recommends cage chromium fonts-dejavu-core fonts-noto-color-emoji \
+    libpam-systemd dbus-user-session curl
+ok "cage $(dpkg-query -W -f='${Version}' cage 2>/dev/null), Chromium $(dpkg-query -W -f='${Version}' chromium 2>/dev/null)"
+
+if ! id kiosk >/dev/null 2>&1; then
+    useradd --create-home --shell /usr/sbin/nologin --comment "WolfCash Kiosk" kiosk
+fi
+for grp in video render input; do
+    getent group "$grp" >/dev/null && usermod -aG "$grp" kiosk
+done
+
+# Geräteschlüssel einmal erzeugen und bei weiteren Läufen behalten
+install -d -m 0755 /etc/wolfcash
+local fp=""
+if [[ -r /etc/wolfcash/kiosk.env ]]; then
+    fp="$(sed -n 's/^KIOSK_DEVICE=//p' /etc/wolfcash/kiosk.env | head -n 1)"
+fi
+[[ ${#fp} -ge 32 ]] || fp="kiosk-$(random_string 48)"
+artisan wolfcash:kiosk-device "$fp" --name="${WC_KIOSK_NAME:-Kasse (Bildschirm)}"
+
+local xkb="de"
+if [[ -r /etc/default/keyboard ]]; then
+    xkb="$(sed -n 's/^XKBLAYOUT="\{0,1\}\([^",]*\).*/\1/p' /etc/default/keyboard | head -n 1)"
+    xkb="${xkb:-de}"
+fi
+
+( umask 027
+  cat >/etc/wolfcash/kiosk.env <<EOF
+# WolfCash Kiosk – vom Installationsskript geschrieben
+KIOSK_DEVICE=${fp}
+KIOSK_URL=http://127.0.0.1/kiosk/start?device=${fp}
+EOF
+)
+chown root:kiosk /etc/wolfcash/kiosk.env
+chmod 0640 /etc/wolfcash/kiosk.env
+
+cat >/usr/local/bin/wolfcash-kiosk-browser <<'EOF'
+#!/bin/sh
+# Startet Chromium im Vollbild auf der Kasse (läuft unter cage, Benutzer kiosk).
+. /etc/wolfcash/kiosk.env
+
+# Nach dem Einschalten warten, bis nginx/PHP antworten (max. 2 Minuten)
+i=0
+while [ "$i" -lt 60 ]; do
+    curl -s -o /dev/null --max-time 2 http://127.0.0.1/up && break
+    i=$((i + 1))
+    sleep 2
+done
+
+PROFILE="$HOME/.config/wolfcash-kiosk"
+mkdir -p "$PROFILE/Default"
+# Nach Stromausfall kein "Chromium wurde nicht korrekt beendet"
+if [ -f "$PROFILE/Default/Preferences" ]; then
+    sed -i -e 's/"exited_cleanly":false/"exited_cleanly":true/' \
+           -e 's/"exit_type":"[A-Za-z]*"/"exit_type":"Normal"/' "$PROFILE/Default/Preferences"
+fi
+
+exec chromium \
+    --kiosk \
+    --ozone-platform=wayland \
+    --user-data-dir="$PROFILE" \
+    --no-first-run \
+    --noerrdialogs \
+    --disable-infobars \
+    --disable-session-crashed-bubble \
+    --disable-features=Translate,TranslateUI,MediaRouter \
+    --disable-pinch \
+    --overscroll-history-navigation=0 \
+    --touch-events=enabled \
+    --password-store=basic \
+    --check-for-update-interval=31536000 \
+    "$KIOSK_URL"
+EOF
+chmod 0755 /usr/local/bin/wolfcash-kiosk-browser
+
+cat >/etc/systemd/system/wolfcash-kiosk.service <<EOF
+[Unit]
+Description=WolfCash Kiosk (Chromium im Vollbild auf tty1)
+After=systemd-user-sessions.service plymouth-quit-wait.service getty@tty1.service nginx.service
+Wants=nginx.service
+Conflicts=getty@tty1.service
+
+[Service]
+User=kiosk
+PAMName=login
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+UtmpIdentifier=tty1
+UtmpMode=user
+Environment=XDG_SESSION_TYPE=wayland
+Environment=XKB_DEFAULT_LAYOUT=${xkb}
+# -d: keine Fensterrahmen, -s: Wechsel auf tty2 (Strg+Alt+F2) für die Technik
+ExecStart=/usr/bin/cage -d -s -- /usr/local/bin/wolfcash-kiosk-browser
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=graphical.target
+EOF
+systemctl daemon-reload
+systemctl disable getty@tty1.service >/dev/null 2>&1 || true
+systemctl set-default graphical.target >/dev/null
+systemctl enable wolfcash-kiosk.service >/dev/null
+systemctl restart wolfcash-kiosk.service
+sleep 3
+if systemctl is-active --quiet wolfcash-kiosk; then
+    ok "Kiosk läuft auf dem Bildschirm (Tastatur-Layout ${xkb}, Konsole: Strg+Alt+F2)"
+else
+    warn "Kiosk startet nicht – journalctl -u wolfcash-kiosk"
+fi
+}
+
+# ---------------------------------------------------------------------------
 # Aufruf
 # ---------------------------------------------------------------------------
 MODE=full
 case "${1:-}" in
     "") ;;
     --nur-updates|--updates-only) MODE=updates ;;
+    --kiosk) MODE=kiosk ;;
     -h|--help)
         echo "Aufruf: $0                 Neuinstallation auf einem frischen Server"
         echo "        $0 --nur-updates   Update-Funktion auf bestehendem Server nachrüsten"
+        echo "        $0 --kiosk         Bildschirm am Gerät als Kasse einrichten (All-in-One, Debian)"
         exit 0 ;;
     *) die "Unbekannte Option: $1 (siehe --help)" ;;
 esac
@@ -562,6 +705,40 @@ case "$OS_ID" in
 esac
 [[ -n "$OS_CODENAME" ]] || die "Codename des Systems unbekannt (VERSION_CODENAME fehlt in /etc/os-release)."
 command -v systemctl >/dev/null || die "systemd wird benötigt."
+
+# ---------------------------------------------------------------------------
+# Kiosk nachrüsten: Bildschirm am Gerät auf einem bestehenden Server
+# ---------------------------------------------------------------------------
+if [[ "$MODE" == "kiosk" ]]; then
+    echo
+    echo "${C_BOLD}WolfCash – Kiosk-Modus einrichten${C_RESET}"
+    echo "Der Bildschirm dieses Geräts zeigt danach die Kasse im Vollbild (Touch),"
+    echo "auch auf einem Debian ohne Desktop. Server und Dienste bleiben unverändert."
+    echo "Leere Eingabe übernimmt den Wert in eckigen Klammern."
+    [[ "$OS_ID" == "debian" ]] || die "Der Kiosk-Modus ist nur für Debian vorgesehen."
+
+    step "Bestehende Installation"
+    ask WC_APP_DIR "Installationsverzeichnis" "/var/www/kassensystem"
+    APP_DIR="$WC_APP_DIR"
+    [[ -f "$APP_DIR/artisan" && -f "$APP_DIR/.env" ]] \
+        || die "In $APP_DIR liegt keine WolfCash-Installation (artisan, .env)."
+    ask WC_DEPLOY_USER "Linux-Benutzer, dem der Code gehört" "$(stat -c %U "$APP_DIR")"
+    DEPLOY_USER="$WC_DEPLOY_USER"
+    id "$DEPLOY_USER" >/dev/null 2>&1 || die "Benutzer $DEPLOY_USER existiert nicht."
+    ask WC_KIOSK_NAME "Name des Geräts in der Geräteliste" "Kasse (Bildschirm)"
+
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -q
+    install_kiosk
+
+    echo
+    echo "${C_GREEN}${C_BOLD}Kiosk-Modus eingerichtet.${C_RESET}"
+    echo "  Bildschirm:     Startseite mit \"Kasse\" und \"Anmelden\" (Admin), ⌂ unten links = zurück"
+    echo "  Konsole:        Strg+Alt+F2 (zurück: Strg+Alt+F1)"
+    echo "  Neu starten:    sudo systemctl restart wolfcash-kiosk"
+    echo "  Abschalten:     sudo systemctl disable --now wolfcash-kiosk && sudo systemctl enable --now getty@tty1"
+    exit 0
+fi
 
 # ---------------------------------------------------------------------------
 # Nachrüsten: nur die Update-Funktion auf einem bestehenden Server ergänzen
@@ -804,6 +981,11 @@ fi
 step "Optionen"
 ask_yn WC_AVAHI "mDNS-Autodiscovery (Avahi) für die Mobile-App aktivieren?" "j"
 ask_yn WC_UFW   "Firewall (ufw) aktivieren (SSH, HTTP/HTTPS, mDNS)?"       "j"
+if [[ "$OS_ID" == "debian" ]]; then
+    ask_yn WC_KIOSK "Bildschirm am Gerät als Kasse nutzen (Kiosk-Modus, All-in-One mit Touch)?" "n"
+else
+    WC_KIOSK=0
+fi
 
 APP_DIR="$WC_APP_DIR"
 DEPLOY_USER="$WC_DEPLOY_USER"
@@ -825,6 +1007,7 @@ cat <<EOF
   Let's Encrypt:   $([[ $WC_CERTBOT == 1 ]] && echo ja || echo nein)
   Avahi/mDNS:      $([[ $WC_AVAHI == 1 ]] && echo ja || echo nein)
   Firewall:        $([[ $WC_UFW == 1 ]] && echo ja || echo nein)
+  Kiosk-Modus:     $([[ $WC_KIOSK == 1 ]] && echo "ja (Chromium im Vollbild auf diesem Gerät)" || echo nein)
 EOF
 if [[ "${WC_NONINTERACTIVE:-0}" != "1" ]]; then
     read -r -p "  Installation starten? (j/n) [j]: " go
@@ -1349,6 +1532,7 @@ fi
 # ---------------------------------------------------------------------------
 GIT_USER="$DEPLOY_USER"
 install_update_helpers
+if [[ "$WC_KIOSK" == "1" ]]; then install_kiosk; fi
 
 # ---------------------------------------------------------------------------
 # Abschluss
@@ -1357,6 +1541,7 @@ step "Prüfung"
 sleep 3
 CHECK_SERVICES=(nginx "php${PHP_VER}-fpm" postgresql "${SERVICES[@]}")
 [[ "$WC_FRP" == "1" ]] && CHECK_SERVICES+=(frpc)
+if [[ "$WC_KIOSK" == "1" ]]; then CHECK_SERVICES+=(wolfcash-kiosk); fi
 for s in "${CHECK_SERVICES[@]}"; do
     if systemctl is-active --quiet "$s"; then ok "$s läuft"; else warn "$s läuft NICHT – journalctl -u $s"; fi
 done
@@ -1386,3 +1571,4 @@ if [[ -n "$WC_GITHUB_TOKEN" && "$WC_STORE_TOKEN" != "1" ]]; then
 fi
 echo "  Logs:           journalctl -u kassensystem-worker -f   |   $APP_DIR/storage/logs/"
 echo "  Noch offen:     SumUp-Zugangsdaten im Admin unter \"Kartenterminals\" eintragen."
+if [[ "$WC_KIOSK" == "1" ]]; then echo "  Kiosk:          Bildschirm zeigt die Kasse, Konsole mit Strg+Alt+F2"; fi

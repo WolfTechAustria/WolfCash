@@ -1,0 +1,154 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\DeviceStatus;
+use App\Http\Controllers\KioskStartController;
+use App\Http\Middleware\EnsureFloorDevice;
+use App\Models\Device;
+use App\Support\LocalNetwork;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Cookie;
+use Tests\TestCase;
+
+/**
+ * All-in-One-Kasse: Chromium im Vollbild auf dem Gerät selbst
+ * (deploy/install.sh --kiosk).
+ */
+class KioskModeTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const KEY = 'kiosk-0123456789abcdefghijklmnopqrstuvwxyzABCDEF';
+
+    private function cookies($response): array
+    {
+        return collect($response->headers->getCookies())
+            ->mapWithKeys(fn (Cookie $cookie) => [$cookie->getName() => $cookie])
+            ->all();
+    }
+
+    public function test_command_creates_approved_kiosk_device(): void
+    {
+        $this->artisan('wolfcash:kiosk-device', ['fingerprint' => self::KEY, '--name' => 'Theke'])
+            ->assertSuccessful();
+
+        $device = Device::where('fingerprint', self::KEY)->firstOrFail();
+
+        $this->assertSame('Theke', $device->name);
+        $this->assertSame('kiosk', $device->platform);
+        $this->assertSame(DeviceStatus::Approved, $device->status);
+        $this->assertNotNull($device->approved_at);
+    }
+
+    public function test_command_is_repeatable_and_keeps_name(): void
+    {
+        $this->artisan('wolfcash:kiosk-device', ['fingerprint' => self::KEY])->assertSuccessful();
+        Device::where('fingerprint', self::KEY)->update(['name' => 'Im Admin umbenannt']);
+
+        $this->artisan('wolfcash:kiosk-device', ['fingerprint' => self::KEY])->assertSuccessful();
+
+        $this->assertSame(1, Device::count());
+        $this->assertSame('Im Admin umbenannt', Device::first()->name);
+    }
+
+    public function test_command_keeps_block_unless_approve(): void
+    {
+        $this->artisan('wolfcash:kiosk-device', ['fingerprint' => self::KEY])->assertSuccessful();
+        Device::where('fingerprint', self::KEY)->update(['status' => DeviceStatus::Blocked]);
+
+        $this->artisan('wolfcash:kiosk-device', ['fingerprint' => self::KEY])->assertSuccessful();
+        $this->assertSame(DeviceStatus::Blocked, Device::first()->status);
+
+        $this->artisan('wolfcash:kiosk-device', ['fingerprint' => self::KEY, '--approve' => true])->assertSuccessful();
+        $this->assertSame(DeviceStatus::Approved, Device::first()->status);
+    }
+
+    public function test_command_rejects_short_key_and_foreign_device(): void
+    {
+        $this->artisan('wolfcash:kiosk-device', ['fingerprint' => 'kurz'])->assertFailed();
+
+        $browser = Device::create([
+            'uuid' => (string) Str::uuid(),
+            'fingerprint' => self::KEY,
+            'name' => 'Browser',
+            'platform' => 'web',
+            'status' => DeviceStatus::Pending,
+        ]);
+
+        $this->artisan('wolfcash:kiosk-device', ['fingerprint' => self::KEY])->assertFailed();
+        $this->assertSame(DeviceStatus::Pending, $browser->fresh()->status);
+    }
+
+    public function test_start_sets_device_and_kiosk_cookie(): void
+    {
+        $this->artisan('wolfcash:kiosk-device', ['fingerprint' => self::KEY])->assertSuccessful();
+
+        $response = $this->get('http://127.0.0.1/kiosk/start?device='.self::KEY)
+            ->assertRedirect('/');
+
+        $cookies = $this->cookies($response);
+
+        $this->assertSame(self::KEY, $cookies[EnsureFloorDevice::COOKIE]->getValue());
+        $this->assertSame('1', $cookies[KioskStartController::COOKIE]->getValue());
+        $this->assertFalse($cookies[EnsureFloorDevice::COOKIE]->isSecure());
+        $this->assertFalse($cookies[EnsureFloorDevice::COOKIE]->isHttpOnly());
+    }
+
+    public function test_kiosk_browser_reaches_pos_without_gate(): void
+    {
+        $this->artisan('wolfcash:kiosk-device', ['fingerprint' => self::KEY])->assertSuccessful();
+
+        $this->withUnencryptedCookie(EnsureFloorDevice::COOKIE, self::KEY)
+            ->get('http://127.0.0.1/pos')
+            ->assertOk()
+            ->assertDontSee('Gerät wartet auf Freigabe');
+    }
+
+    public function test_start_ignores_unknown_or_foreign_keys(): void
+    {
+        Device::create([
+            'uuid' => (string) Str::uuid(),
+            'fingerprint' => self::KEY,
+            'name' => 'Browser',
+            'platform' => 'web',
+            'status' => DeviceStatus::Approved,
+        ]);
+
+        foreach (['', 'unbekannt', self::KEY] as $key) {
+            $cookies = $this->cookies(
+                $this->get('http://127.0.0.1/kiosk/start?device='.$key)->assertRedirect('/')
+            );
+
+            $this->assertArrayNotHasKey(EnsureFloorDevice::COOKIE, $cookies);
+            $this->assertArrayNotHasKey(KioskStartController::COOKIE, $cookies);
+        }
+    }
+
+    public function test_start_ignores_blocked_kiosk_device(): void
+    {
+        $this->artisan('wolfcash:kiosk-device', ['fingerprint' => self::KEY])->assertSuccessful();
+        Device::where('fingerprint', self::KEY)->update(['status' => DeviceStatus::Blocked]);
+
+        $response = $this->get('http://127.0.0.1/kiosk/start?device='.self::KEY)->assertRedirect('/');
+
+        $this->assertArrayNotHasKey(EnsureFloorDevice::COOKIE, $this->cookies($response));
+    }
+
+    public function test_loopback_counts_as_local_network(): void
+    {
+        $this->assertTrue(LocalNetwork::isPrivateHost('127.0.0.1'));
+        $this->assertTrue(LocalNetwork::isPrivateHost('192.168.1.20'));
+        $this->assertFalse(LocalNetwork::isPrivateHost('8.8.8.8'));
+        $this->assertFalse(LocalNetwork::isPrivateHost('kassa.example.com'));
+    }
+
+    public function test_kiosk_script_is_loaded_with_app_js(): void
+    {
+        $this->assertStringContainsString(
+            "import './kiosk';",
+            file_get_contents(resource_path('js/app.js')),
+        );
+    }
+}

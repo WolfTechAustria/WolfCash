@@ -44,6 +44,11 @@ use App\Http\Controllers\Admin\SumUpOAuthController;
 
 Route::view('/', 'welcome');
 
+// Kiosk-Browser auf dem Kassengerät selbst (deploy/install.sh --kiosk)
+Route::get('/kiosk/start', \App\Http\Controllers\KioskStartController::class)
+    ->middleware('throttle:20,1')
+    ->name('kiosk.start');
+
 Route::get('/o/{token}',SelfOrderIndex::class)->name('self-order.index');
 
 Route::get('/self-order/{selfOrder}/payment/success',PaymentStatus::class)->name('self-order.payment.success');

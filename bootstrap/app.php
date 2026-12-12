@@ -44,6 +44,12 @@ return Application::configure(basePath: dirname(__DIR__))
              * localStorage gesetzt (EnsureFloorDevice).
              */
             'wolfcash_device',
+
+            /*
+             * Kiosk-Modus (Bildschirmtastatur, Start-Knopf), gesetzt
+             * von /kiosk/start, gelesen von resources/js/kiosk.js.
+             */
+            'wolfcash_kiosk',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

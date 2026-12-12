@@ -8,6 +8,8 @@
 
 import './echo';
 
+import './kiosk';
+
 import Sortable from 'sortablejs';
 
 window.Sortable = Sortable;
