@@ -5,6 +5,36 @@
         <p class="mt-1 text-sm text-dim">Kassen-Terminals freigeben oder sperren.</p>
     </div>
 
+    <section class="mb-6 flex flex-col gap-5 rounded-2xl border border-line p-5 sm:flex-row sm:items-center">
+        @if($setupLink)
+            <div class="shrink-0 self-start rounded-xl bg-white p-2">
+                {!! $setupQr !!}
+            </div>
+
+            <div class="min-w-0 text-sm">
+                <h2 class="font-display text-lg font-semibold tracking-tight">WolfCash-App einrichten</h2>
+                <p class="mt-1 text-dim">
+                    QR-Code mit der Kamera des Handys oder in der WolfCash-App scannen.
+                    Die App verbindet sich dann mit diesem Kassensystem – danach das Gerät hier unten freigeben.
+                </p>
+                <dl class="mt-3 grid grid-cols-[auto,1fr] gap-x-3 gap-y-1 text-xs">
+                    <dt class="text-dim">Betrieb</dt>
+                    <dd class="font-medium">{{ $setupLink->serverName() }}</dd>
+                    <dt class="text-dim">Server</dt>
+                    <dd class="break-all font-mono">{{ $setupLink->apiUrl() }}</dd>
+                </dl>
+            </div>
+        @else
+            <div class="text-sm">
+                <h2 class="font-display text-lg font-semibold tracking-tight">WolfCash-App einrichten</h2>
+                <p class="mt-1 text-dim">
+                    Für den Einrichtungs-QR-Code fehlt die Server-Identität. Am Server
+                    <code class="font-mono">php artisan wolfcash:server-identity</code> ausführen und die Werte in die .env übernehmen.
+                </p>
+            </div>
+        @endif
+    </section>
+
     <div class="overflow-x-auto rounded-2xl border border-line">
         <table class="w-full text-sm">
             <thead class="bg-surface-2 text-xs uppercase tracking-wide text-dim">

@@ -7,6 +7,8 @@ use App\Enums\DeviceStatus;
 use App\Models\ActivityLog;
 use App\Models\Device;
 use App\Services\ActivityLogger;
+use App\Services\MobileSetupLink;
+use F9WebLtd\QrCode\Facades\QrCode;
 use Illuminate\Support\Str;
 use Livewire\Component;
 
@@ -101,10 +103,16 @@ class Index extends Component
 
     public function render()
     {
+        $setupLink = app(MobileSetupLink::class);
+
         return view(
             'livewire.admin.devices.index',
             [
                 'devices' => Device::latest()->get(),
+                'setupLink' => $setupLink->isAvailable() ? $setupLink : null,
+                'setupQr' => $setupLink->isAvailable()
+                    ? QrCode::format('svg')->size(200)->margin(1)->generate($setupLink->url())
+                    : null,
             ]
         )->layout('components.layouts.app');
     }
