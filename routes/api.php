@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Controllers\Api\CloudPrntController;
 use App\Http\Controllers\Api\DeviceController;
 use App\Http\Controllers\Api\DiscoveryController;
+use App\Http\Controllers\Api\EpsonSdpController;
 use App\Http\Controllers\Api\MobileSessionController;
 use App\Http\Controllers\Api\SumUpWebhookController;
 use App\Http\Controllers\Api\TapToPayController;
@@ -77,3 +79,36 @@ Route::middleware('device.auth')
             [TapToPayController::class, 'credentials']
         )->middleware('throttle:30,1');
     });
+
+
+/*
+|--------------------------------------------------------------------------
+| Star CloudPRNT
+|--------------------------------------------------------------------------
+|
+| Drucker vor Ort holen ihre Bons selbst ab (Server z. B. in der Cloud).
+| Die geheime Adresse steht beim Drucker im Admin unter "Drucker".
+|
+*/
+
+Route::match(
+    ['get', 'post', 'delete'],
+    '/cloudprnt/{token}',
+    CloudPrntController::class
+)->middleware('throttle:240,1')->name('cloudprnt');
+
+
+/*
+|--------------------------------------------------------------------------
+| Epson Server Direct Print
+|--------------------------------------------------------------------------
+|
+| Gleiches Prinzip für Epson-Drucker mit ePOS: Der Drucker fragt per POST
+| nach Bons und meldet danach das Ergebnis.
+|
+*/
+
+Route::post(
+    '/epson-sdp/{token}',
+    EpsonSdpController::class
+)->middleware('throttle:240,1')->name('epson-sdp');
