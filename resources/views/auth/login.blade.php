@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#17140f">
     @include('partials.upgrade-insecure-requests')
-    <title>Login · WolfCash</title>
+    <title>{{ \App\Support\Branding::title('Login') }}</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
@@ -15,8 +15,7 @@
 <div class="w-full max-w-sm">
 
     <div class="mb-8 flex flex-col items-center gap-2 text-center">
-        <span class="inline-block h-3 w-3 rounded-full bg-accent"></span>
-        <h1 class="font-display text-2xl font-semibold tracking-tight">WolfCash</h1>
+        <x-brand size="lg" />
         <p class="text-sm text-dim">Bitte melde dich an</p>
     </div>
 

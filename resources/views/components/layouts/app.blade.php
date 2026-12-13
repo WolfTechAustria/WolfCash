@@ -17,7 +17,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     @include('partials.upgrade-insecure-requests')
 
-    <title>WolfCash</title>
+    <title>{{ \App\Support\Branding::title() }}</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
@@ -97,12 +97,19 @@
 
     {{-- Schlanke Kopfzeile: maximaler Platz fürs Arbeiten am Tisch/Tresen --}}
     <header class="sticky top-0 z-40 flex items-center justify-between border-b border-line/70 bg-ink/95 px-4 py-2.5 backdrop-blur">
-        <a href="{{ route('pos.index') }}" class="flex items-center gap-2 font-display text-base font-semibold tracking-tight text-fg">
-            <span class="inline-block h-2 w-2 rounded-full bg-accent"></span>
-            WolfCash
-        </a>
+        {{-- Zeigt, mit welcher Kasse (Betrieb) das Gerät verbunden ist. --}}
+        <x-brand size="sm" :href="route('pos.index')" class="mr-3">
+            @if(\App\Support\LocalNetwork::isLocalRequest())
+                <span
+                    class="shrink-0 rounded-full border border-free/40 px-2 py-0.5 text-[10px] font-medium text-free"
+                    title="Verbunden über das lokale Netz"
+                >
+                    Lokal
+                </span>
+            @endif
+        </x-brand>
 
-        <div class="flex items-center gap-2">
+        <div class="flex shrink-0 items-center gap-2">
             <x-theme-toggle />
 
             @if($inMobileApp)
@@ -154,10 +161,7 @@
 
         {{-- Mobile Topbar --}}
         <div class="sticky top-0 z-40 flex items-center justify-between border-b border-line/70 bg-surface/90 px-4 py-3 backdrop-blur lg:hidden">
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-2 font-display text-lg font-semibold tracking-tight text-fg">
-                <span class="inline-block h-2.5 w-2.5 rounded-full bg-accent"></span>
-                WolfCash
-            </a>
+            <x-brand :href="route('dashboard')" class="mr-3" />
 
             <div class="flex items-center gap-1">
                 <x-theme-toggle />
@@ -198,10 +202,7 @@
             class="fixed inset-y-0 left-0 z-50 flex w-72 flex-col border-r border-line/70 bg-surface transition-transform duration-200 lg:sticky lg:top-0 lg:z-0 lg:h-screen lg:translate-x-0 lg:transition-none"
         >
             <div class="flex shrink-0 items-center justify-between px-5 py-4">
-                <a href="{{ route('dashboard') }}" class="flex items-center gap-2 font-display text-lg font-semibold tracking-tight text-fg">
-                    <span class="inline-block h-2.5 w-2.5 rounded-full bg-accent"></span>
-                    WolfCash
-                </a>
+                <x-brand :href="route('dashboard')" class="mr-3" />
 
                 <button @click="sidebarOpen = false" class="text-dim lg:hidden" aria-label="Menü schließen">
                     <flux:icon.x-mark class="size-5" />

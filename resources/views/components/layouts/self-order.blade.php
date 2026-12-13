@@ -15,7 +15,7 @@
 
     @include('partials.upgrade-insecure-requests')
 
-    <title>WolfCash Bestellung</title>
+    <title>{{ \App\Support\Branding::title('Bestellung') }}</title>
 
     @vite([
         'resources/css/app.css',
@@ -33,17 +33,7 @@
     <div
         class="mx-auto flex max-w-3xl items-center justify-between px-4 py-3"
     >
-        <div class="flex items-center gap-2">
-            <span
-                class="inline-block h-2.5 w-2.5 rounded-full bg-accent"
-            ></span>
-
-            <span
-                class="font-display text-lg font-semibold tracking-tight"
-            >
-                WolfCash
-            </span>
-        </div>
+        <x-brand />
     </div>
 </header>
 
