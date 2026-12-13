@@ -189,6 +189,20 @@ class TapToPayTest extends TestCase
         $this->assertSame(0, SumUpConnection::count());
     }
 
+    public function test_redirect_uri_is_absolute_without_webhook_base_url(): void
+    {
+        config([
+            'app.url' => 'https://kasse.example.at',
+            'services.sumup.webhook_base_url' => '',
+            'services.sumup.oauth_redirect_uri' => null,
+        ]);
+
+        $this->assertSame(
+            'https://kasse.example.at/sumup/oauth/callback',
+            app(SumUpOAuth::class)->redirectUri()
+        );
+    }
+
     public function test_admin_page_shows_connection_and_disconnects(): void
     {
         $this->actingAs(User::factory()->create());

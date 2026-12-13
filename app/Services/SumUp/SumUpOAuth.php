@@ -56,8 +56,11 @@ class SumUpOAuth
             return $configured;
         }
 
-        return rtrim((string) config('services.sumup.webhook_base_url'), '/')
-            .route('sumup.oauth.callback', absolute: false);
+        // Immer absolut: SumUp akzeptiert nur vollständige URLs.
+        $base = rtrim((string) config('services.sumup.webhook_base_url'), '/')
+            ?: rtrim((string) config('app.url'), '/');
+
+        return $base.route('sumup.oauth.callback', absolute: false);
     }
 
     /**

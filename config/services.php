@@ -54,9 +54,10 @@ return [
 
         /*
          * Öffentliche HTTPS-Adresse für Webhooks (SumUp verlangt
-         * HTTPS). Fällt auf die Self-Order-Basis-URL zurück.
+         * HTTPS). Fällt auf die Self-Order-Basis-URL bzw. APP_URL
+         * zurück, auch wenn die Variable leer in der .env steht.
          */
-        'webhook_base_url' => env('SUMUP_WEBHOOK_BASE_URL', env('SELF_ORDER_BASE_URL', env('APP_URL'))),
+        'webhook_base_url' => env('SUMUP_WEBHOOK_BASE_URL') ?: env('SELF_ORDER_BASE_URL') ?: env('APP_URL'),
 
         /*
          * Tap to Pay: OAuth-App, über die das SumUp-Konto einmal
@@ -66,7 +67,7 @@ return [
         'oauth_client_id' => env('SUMUP_OAUTH_CLIENT_ID'),
         'oauth_client_secret' => env('SUMUP_OAUTH_CLIENT_SECRET'),
         'oauth_scopes' => env('SUMUP_OAUTH_SCOPES', 'payments transactions.history user.profile_readonly'),
-        'oauth_redirect_uri' => env('SUMUP_OAUTH_REDIRECT_URI'),
+        'oauth_redirect_uri' => env('SUMUP_OAUTH_REDIRECT_URI') ?: null,
     ],
 
 ];
