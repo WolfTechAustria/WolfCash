@@ -9,10 +9,28 @@ use App\Models\Printer;
 use App\Models\PrintJob;
 use App\Models\PrintOutput;
 use App\Models\Setting;
+use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 class PaymentReceiptService
 {
+    public const PRINTER_MISSING =
+        'Kein aktiver Belegdrucker konfiguriert.';
+
+    /**
+     * Ob der automatische Belegdruck für diese Zahlung mangels
+     * Drucker ausgefallen ist (Hinweis im Kassier-Dialog).
+     */
+    public static function automaticPrintFailed(Payment $payment): bool
+    {
+        $job = PrintJob::query()
+            ->where('payment_id', $payment->id)
+            ->where('type', PrintJob::TYPE_RECEIPT)
+            ->first();
+
+        return data_get($job?->payload, 'automatic_print_failed') !== null;
+    }
+
     /**
      * Erzeugt für eine Zahlung einen unveränderlichen
      * Zahlungsbeleg-Snapshot.
@@ -53,17 +71,25 @@ class PaymentReceiptService
             Setting::automaticReceiptPrintingEnabled();
 
         /*
-         * Bei deaktiviertem automatischem Druck versuchen wir,
-         * den Drucker bereits am Job zu hinterlegen.
-         *
-         * Fehlt die Konfiguration, darf die Zahlung trotzdem
-         * erfolgreich abgeschlossen werden.
+         * Fehlt der Belegdrucker oder ist er inaktiv, wird die Zahlung
+         * trotzdem gebucht: Ein Druckerproblem darf das Kassieren nicht
+         * blockieren. Der Beleg-Snapshot wird gespeichert und kann nach
+         * dem Einrichten des Druckers nachgedruckt werden (reprint).
          */
         $order->loadMissing('table');
 
         $printer = $automaticPrintingEnabled
-            ? $this->receiptPrinter($order)
+            ? $this->activeReceiptPrinterOrNull($order)
             : $this->configuredReceiptPrinterOrNull($order);
+
+        $printerMissing = $automaticPrintingEnabled && ! $printer;
+
+        if ($printerMissing) {
+            Log::warning('Zahlungsbeleg nicht gedruckt: kein aktiver Belegdrucker', [
+                'payment_id' => $payment->id,
+                'order_id' => $order->id,
+            ]);
+        }
 
         $invoiceRecipient = array_filter([
             'name' => $payment->invoice_recipient_name,
@@ -114,6 +140,11 @@ class PaymentReceiptService
                 ! $automaticPrintingEnabled
                     ? now()->toIso8601String()
                     : null,
+
+            'automatic_print_failed' =>
+                $printerMissing
+                    ? self::PRINTER_MISSING
+                    : null,
         ];
 
         $printJob = PrintJob::create([
@@ -125,14 +156,14 @@ class PaymentReceiptService
             'status' => PrintJob::STATUS_PENDING,
             'payload' => $payload,
             'ready_to_print' =>
-                $automaticPrintingEnabled,
+                $automaticPrintingEnabled && ! $printerMissing,
         ]);
 
         /*
          * Der Snapshot wurde gespeichert, aber der Ausdruck
          * soll nicht automatisch ausgelöst werden.
          */
-        if (! $automaticPrintingEnabled) {
+        if (! $automaticPrintingEnabled || $printerMissing) {
             return $printJob;
         }
 
@@ -339,6 +370,13 @@ class PaymentReceiptService
      * deaktiviert ist. Eine Zahlung darf dann auch ohne
      * erreichbaren Drucker funktionieren.
      */
+    private function activeReceiptPrinterOrNull(?Order $order): ?Printer
+    {
+        $printer = $this->configuredReceiptPrinterOrNull($order);
+
+        return $printer?->is_active ? $printer : null;
+    }
+
     private function configuredReceiptPrinterOrNull(?Order $order = null): ?Printer
     {
         $printerId = $this->receiptPrinterIdFor($order);

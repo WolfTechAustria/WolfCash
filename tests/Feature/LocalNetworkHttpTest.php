@@ -90,4 +90,24 @@ class LocalNetworkHttpTest extends TestCase
             ->assertForbidden()
             ->assertSee(self::CSP, false);
     }
+
+    public function test_public_host_behind_http_proxy_generates_https_urls(): void
+    {
+        // FRP/nginx reicht die Anfrage als http weiter; iOS blockiert http-Adressen (ATS).
+        config(['app.url' => 'https://kassa.example.com']);
+
+        $this->get('http://kassa.example.com/login')
+            ->assertOk()
+            ->assertSee('https://kassa.example.com/livewire', false)
+            ->assertDontSee('http://kassa.example.com/livewire', false);
+    }
+
+    public function test_local_ip_keeps_http_urls(): void
+    {
+        config(['app.url' => 'https://kassa.example.com']);
+
+        $this->get('http://10.91.10.5/login')
+            ->assertOk()
+            ->assertSee('http://10.91.10.5/livewire', false);
+    }
 }
