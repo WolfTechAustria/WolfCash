@@ -398,9 +398,15 @@ status() {
     chmod 664 "$STATUS" 2>/dev/null
 }
 
+# Zustand während und nach der Prüfung; do_install hält beide auf
+# "installing", damit die Admin-Seite zwischen Prüfung und Installation
+# nie "nichts läuft" sieht (sonst lädt das Overlay mitten ins Update).
+RUN_STATE=checking
+DONE_STATE=idle
+
 do_check() {
     log "Suche nach neuen Versionen …"
-    status checking "" ""
+    status "$RUN_STATE" "" ""
     if ! g fetch --prune --prune-tags --tags origin >>"$LOG" 2>&1; then
         log "GitHub nicht erreichbar oder Zugriff verweigert."
         status idle failed "GitHub nicht erreichbar oder Zugriff verweigert (Token/Deploy-Key prüfen)." 1
@@ -414,19 +420,23 @@ do_check() {
     latest="$(latest_release)"
     if [[ -z "$latest" ]]; then
         log "Noch keine Version veröffentlicht."
-        status idle up_to_date "" 1
+        status "$DONE_STATE" up_to_date "" 1
     elif [[ -n "$(newer_releases)" ]]; then
         log "Neue Version verfügbar: ${current:-keine} → ${latest}"
-        status idle update_available "" 1
+        status "$DONE_STATE" update_available "" 1
     else
         log "WolfCash ist aktuell (${current})."
-        status idle up_to_date "" 1
+        status "$DONE_STATE" up_to_date "" 1
     fi
 }
 
 do_install() {
+    RUN_STATE=installing DONE_STATE=installing
     do_check || return 1
-    [[ -n "$(newer_releases)" ]] || return 0
+    if [[ -z "$(newer_releases)" ]]; then
+        status idle up_to_date "" 1
+        return 0
+    fi
     local latest; latest="$(latest_release)"
     log "Installiere ${latest} …"
     status installing "" ""
@@ -460,6 +470,9 @@ case "${1:-check}" in
     request)
         [[ -f "$REQUEST" ]] || exit 0
         action=$(php -r '$d = json_decode((string) @file_get_contents($argv[1]), true); echo is_array($d) ? ($d["action"] ?? "") : "";' "$REQUEST")
+        # Erst "läuft" melden, dann die Anforderung entfernen – sonst sieht
+        # die Admin-Seite kurz weder Anforderung noch laufenden Vorgang.
+        if [[ "$action" == "install" ]]; then status installing "" ""; else status checking "" ""; fi
         rm -f "$REQUEST"
         : >"$LOG"
         log "Angefordert in der Admin-Oberfläche: ${action:-check}"

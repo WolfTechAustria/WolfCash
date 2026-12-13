@@ -52,6 +52,7 @@
             running: false,
             phase: 'waiting',
             startedAt: 0,
+            idleSince: 0,
             url: @js(route('admin.updates.status')),
             start() {
                 if (this.running) return;
@@ -79,11 +80,24 @@
                     // Netzwerkfehler: Server startet gerade neu.
                 }
 
+                /*
+                 * Fertig ist es erst, wenn nichts mehr läuft UND ein Ergebnis
+                 * vorliegt (installiert, fehlgeschlagen, aktuell). Steht noch
+                 * 'update_available' da, ist das die Lücke zwischen Prüfung und
+                 * Installation – neu laden würde mitten in den Wartungsmodus
+                 * führen. Hält dieser Zustand 45 s an, ist der Lauf hängen
+                 * geblieben: dann doch neu laden.
+                 */
                 if (data === null) {
                     this.phase = 'down';
-                } else if (! data.busy) {
+                    this.idleSince = 0;
+                } else if (! data.busy && data.result !== 'update_available') {
                     return this.reload();
+                } else if (! data.busy) {
+                    this.idleSince = this.idleSince || Date.now();
+                    if (Date.now() - this.idleSince > 45 * 1000) return this.reload();
                 } else {
+                    this.idleSince = 0;
                     this.phase = data.state === 'installing' ? 'installing' : 'waiting';
                 }
 
