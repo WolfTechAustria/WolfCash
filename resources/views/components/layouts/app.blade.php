@@ -1,11 +1,17 @@
 @php
     $lightTheme = request()->cookie('wolfcash_theme', 'dark') === 'light';
+
+    /*
+     * In der Mobile-App (Session über Geräte-Freigabe, kein Web-Login)
+     * gibt es kein Backoffice zum Zurückkehren und kein Zoomen.
+     */
+    $inMobileApp = request()->hasSession() && request()->session()->has('mobile_device_id');
 @endphp
 <!doctype html>
 <html lang="de" class="{{ $lightTheme ? '' : 'dark' }}">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover{{ $inMobileApp ? ', maximum-scale=1, user-scalable=no' : '' }}">
     <meta name="theme-color" content="{{ $lightTheme ? '#faf7f0' : '#17140f' }}">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -99,12 +105,40 @@
         <div class="flex items-center gap-2">
             <x-theme-toggle />
 
-            <a
-                href="{{ route('dashboard') }}"
-                class="rounded-full border border-line px-3 py-1.5 text-xs font-medium text-dim transition hover:border-accent hover:text-accent"
-            >
-                Verlassen
-            </a>
+            @if($inMobileApp)
+                {{--
+                    Öffnet den QR-Scanner der App. Gewechselt wird erst nach
+                    Scan eines Einrichtungscodes (nur unter Admin → Geräte
+                    sichtbar) und Bestätigung in der App.
+                --}}
+                <flux:dropdown position="bottom" align="end">
+                    <button
+                        type="button"
+                        aria-label="Weitere Optionen"
+                        class="rounded-full border border-line p-1.5 text-dim transition hover:border-accent hover:text-accent"
+                    >
+                        <flux:icon.ellipsis-vertical class="size-4" />
+                    </button>
+
+                    <flux:menu>
+                        <flux:menu.item
+                            icon="qr-code"
+                            x-on:click="window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'OPEN_SERVER_SETUP' }))"
+                        >
+                            Kassensystem wechseln
+                        </flux:menu.item>
+                    </flux:menu>
+                </flux:dropdown>
+            @endif
+
+            @unless($inMobileApp)
+                <a
+                    href="{{ route('dashboard') }}"
+                    class="rounded-full border border-line px-3 py-1.5 text-xs font-medium text-dim transition hover:border-accent hover:text-accent"
+                >
+                    Verlassen
+                </a>
+            @endunless
         </div>
     </header>
 
