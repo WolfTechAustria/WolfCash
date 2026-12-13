@@ -90,7 +90,20 @@ class FloorDeviceGateTest extends TestCase
     {
         $this->actingAs(User::factory()->create())
             ->get('/pos')
-            ->assertOk();
+            ->assertOk()
+            ->assertSee('Verlassen')
+            ->assertDontSee('user-scalable=no');
+    }
+
+    public function test_mobile_app_has_no_leave_button_and_no_zoom(): void
+    {
+        $device = $this->device(DeviceStatus::Approved);
+
+        $this->withSession(['mobile_device_id' => $device->id])
+            ->get('/pos')
+            ->assertOk()
+            ->assertDontSee('Verlassen')
+            ->assertSee('maximum-scale=1, user-scalable=no', false);
     }
 
     public function test_livewire_requests_are_rejected_with_locked_status(): void
