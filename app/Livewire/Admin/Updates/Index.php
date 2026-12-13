@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Updates;
 
+use App\Events\SoftwareUpdateStarted;
 use App\Livewire\Concerns\AdminOnly;
 use App\Models\ActivityLog;
 use App\Models\Setting;
@@ -63,6 +64,14 @@ class Index extends Component
         if ($this->dispatchRequest($updates, UpdateManager::ACTION_INSTALL, 'Update-Installation angefordert')) {
             // Lade-Overlay starten: die Kasse geht gleich in den Wartungsmodus.
             $this->dispatch('update-install-started');
+
+            // … und auf allen anderen offenen Geräten. Ist Reverb nicht
+            // erreichbar, zeigen sie es spätestens bei der ersten 503-Antwort.
+            // event() statt broadcast(): broadcast() sendet erst beim
+            // Zerstören des Rückgabewerts – außerhalb von rescue().
+            rescue(function () {
+                event(new SoftwareUpdateStarted);
+            }, report: false);
         }
     }
 

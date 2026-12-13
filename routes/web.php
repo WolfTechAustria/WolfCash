@@ -44,6 +44,13 @@ use App\Http\Controllers\Admin\SumUpOAuthController;
 
 Route::view('/', 'welcome');
 
+// Lade-Overlay auf allen Geräten während einer Update-Installation
+// (resources/js/update-overlay.js); im Wartungsmodus 503.
+Route::get('/system/update-status', fn (\App\Services\UpdateManager $updates) => response()
+    ->json(['busy' => $updates->isBusyForClients()])
+    ->header('Cache-Control', 'no-store'))
+    ->name('system.update-status');
+
 // Kiosk-Browser auf dem Kassengerät selbst (deploy/install.sh --kiosk)
 Route::get('/kiosk/start', \App\Http\Controllers\KioskStartController::class)
     ->middleware('throttle:20,1')

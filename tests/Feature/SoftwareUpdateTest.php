@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Events\SoftwareUpdateStarted;
 use App\Livewire\Admin\Updates\Index as UpdatesPage;
+use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Support\Facades\Event;
 use App\Models\ActivityLog;
 use App\Models\Setting;
 use App\Models\User;
@@ -211,13 +214,96 @@ class SoftwareUpdateTest extends TestCase
             'updated_at' => now()->toIso8601String(),
         ]);
 
+        Event::fake([SoftwareUpdateStarted::class]);
+
         Livewire::test(UpdatesPage::class)
-            ->assertDontSeeHtml('x-init="true && start()"')
+            ->assertDontSeeHtml('data-update-installing')
             ->call('installNow')
             ->assertDispatched('update-install-started')
             // Seite pollt nicht mehr über Livewire, das Overlay ist aktiv.
             ->assertDontSeeHtml('wire:poll')
-            ->assertSeeHtml('x-init="true && start()"');
+            ->assertSeeHtml('data-update-installing');
+
+        // Alle anderen offenen Geräte bekommen das Signal über Reverb.
+        Event::assertDispatched(SoftwareUpdateStarted::class);
+    }
+
+    public function test_update_started_is_broadcast_immediately_on_public_channel(): void
+    {
+        $event = new SoftwareUpdateStarted;
+
+        $this->assertInstanceOf(ShouldBroadcastNow::class, $event);
+        $this->assertSame('system', $event->broadcastOn()->name);
+        $this->assertSame('update.started', $event->broadcastAs());
+    }
+
+    public function test_install_still_works_when_reverb_is_unreachable(): void
+    {
+        $this->actingAs($this->admin());
+        $this->writeStatus([
+            'state' => 'idle',
+            'result' => 'update_available',
+            'updated_at' => now()->subHour()->toIso8601String(),
+        ]);
+        config(['broadcasting.default' => 'reverb', 'broadcasting.connections.reverb.options.host' => '127.0.0.1', 'broadcasting.connections.reverb.options.port' => 1]);
+
+        Livewire::test(UpdatesPage::class)
+            ->call('installNow')
+            ->assertHasNoErrors()
+            ->assertDispatched('update-install-started');
+
+        $this->assertSame('install', $this->requestFile()['action'] ?? null);
+    }
+
+    public function test_public_status_needs_no_login_and_hides_details(): void
+    {
+        $this->writeStatus(['state' => 'installing', 'latest_version' => 'v9.9.9', 'updated_at' => now()->toIso8601String()]);
+
+        $response = $this->getJson(route('system.update-status'))
+            ->assertOk()
+            ->assertExactJson(['busy' => true]);
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+
+        $this->writeStatus(['state' => 'idle', 'result' => 'installed', 'updated_at' => now()->toIso8601String()]);
+
+        $this->getJson(route('system.update-status'))->assertExactJson(['busy' => false]);
+    }
+
+    public function test_public_status_bridges_gap_between_check_and_install(): void
+    {
+        // Ältere wolfcash-update-Versionen melden zwischen Prüfung und
+        // Installation kurz "idle / update_available".
+        $this->writeStatus(['state' => 'idle', 'result' => 'update_available', 'updated_at' => now()->toIso8601String()]);
+        $this->getJson(route('system.update-status'))->assertExactJson(['busy' => true]);
+
+        // Ein altes Prüfergebnis (nächtliche Prüfung) blockiert nicht.
+        $this->writeStatus(['state' => 'idle', 'result' => 'update_available', 'updated_at' => now()->subMinutes(5)->toIso8601String()]);
+        $this->getJson(route('system.update-status'))->assertExactJson(['busy' => false]);
+    }
+
+    public function test_maintenance_page_reloads_itself(): void
+    {
+        $this->artisan('down')->assertSuccessful();
+
+        try {
+            $this->get('/')
+                ->assertStatus(503)
+                ->assertSee('Update wird installiert')
+                ->assertSee('window.location.reload()', false)
+                ->assertDontSee('/build/assets/', false);
+
+            $this->getJson(route('system.update-status'))->assertStatus(503);
+        } finally {
+            $this->artisan('up');
+        }
+    }
+
+    public function test_update_overlay_is_loaded_on_every_page(): void
+    {
+        $this->assertStringContainsString(
+            "import './update-overlay';",
+            File::get(resource_path('js/app.js')),
+        );
     }
 
     public function test_failed_install_request_does_not_start_overlay(): void

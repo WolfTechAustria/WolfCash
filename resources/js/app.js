@@ -10,6 +10,8 @@ import './echo';
 
 import './kiosk';
 
+import './update-overlay';
+
 import Sortable from 'sortablejs';
 
 window.Sortable = Sortable;

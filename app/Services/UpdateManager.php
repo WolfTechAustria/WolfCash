@@ -145,6 +145,28 @@ class UpdateManager
             || $this->status()['state'] !== self::STATE_IDLE;
     }
 
+    /*
+     * Für die Lade-Overlays auf allen Geräten (ohne Anmeldung abrufbar):
+     * nur "läuft noch / fertig", keine Versionen.
+     *
+     * Ein frisch geschriebenes "update_available" zählt als laufend: Das
+     * ist die Lücke zwischen Prüfung und Installation (ältere
+     * wolfcash-update-Versionen melden dort kurz "idle"). Ein altes
+     * "update_available" (nächtliche Prüfung) dagegen nicht.
+     */
+    public function isBusyForClients(): bool
+    {
+        if ($this->isBusy()) {
+            return true;
+        }
+
+        $status = $this->status();
+
+        return $status['result'] === self::RESULT_UPDATE_AVAILABLE
+            && $status['updated_at'] !== null
+            && $status['updated_at']->gt(now()->subSeconds(60));
+    }
+
     public function request(string $action, ?string $requestedBy = null): void
     {
         if (! in_array($action, [self::ACTION_CHECK, self::ACTION_INSTALL], true)) {
