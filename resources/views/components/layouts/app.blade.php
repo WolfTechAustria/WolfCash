@@ -121,9 +121,10 @@
                     </button>
 
                     <flux:menu>
+                        {{-- onclick statt x-on:click: die Kopfzeile liegt außerhalb jedes Alpine-x-data, Alpine würde den Handler ignorieren. --}}
                         <flux:menu.item
                             icon="qr-code"
-                            x-on:click="window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'OPEN_SERVER_SETUP' }))"
+                            onclick="window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'OPEN_SERVER_SETUP' }))"
                         >
                             Kassensystem wechseln
                         </flux:menu.item>
