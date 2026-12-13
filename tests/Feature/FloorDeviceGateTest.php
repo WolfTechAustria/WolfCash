@@ -105,7 +105,8 @@ class FloorDeviceGateTest extends TestCase
             ->assertOk()
             ->assertDontSee('Verlassen')
             ->assertSee('Kassensystem wechseln')
-            ->assertSee('OPEN_SERVER_SETUP')
+            ->assertSee("onclick=\"window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'OPEN_SERVER_SETUP' }))\"", false)
+            ->assertDontSee('x-on:click="window.ReactNativeWebView', false)
             ->assertSee('maximum-scale=1, user-scalable=no', false);
     }
 
