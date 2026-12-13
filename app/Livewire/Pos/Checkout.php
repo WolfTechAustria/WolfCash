@@ -240,6 +240,15 @@ class Checkout extends Component
     {
         $this->lastPayment = $payment;
 
+        if (PaymentReceiptService::automaticPrintFailed($payment)) {
+            $this->addError(
+                'receiptPrint',
+                'Zahlung gebucht, aber der Beleg wurde nicht gedruckt: '
+                .'Es ist kein aktiver Belegdrucker eingerichtet. '
+                .'Bitte in den Einstellungen einen Belegdrucker wählen und den Beleg nachdrucken.'
+            );
+        }
+
         $this->selectedForPayment = [];
 
         $order = Order::query()
