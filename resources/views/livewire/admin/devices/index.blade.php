@@ -5,6 +5,17 @@
         <p class="mt-1 text-sm text-dim">Kassen-Terminals freigeben oder sperren.</p>
     </div>
 
+    @if(config('demo.enabled'))
+        <div class="mb-6 rounded-2xl border border-occupied/40 bg-occupied-soft p-4 text-sm">
+            <p class="font-semibold text-occupied">Demo-Modus aktiv</p>
+            <p class="mt-1">
+                Neue Geräte werden automatisch freigegeben, der QR-Code ist öffentlich unter
+                <a href="{{ route('demo') }}" class="font-mono underline">/demo</a> erreichbar.
+                Nur auf einem Demo-System ohne echte Daten verwenden (<code class="font-mono">WOLFCASH_DEMO_MODE</code> in der .env).
+            </p>
+        </div>
+    @endif
+
     <section class="mb-6 flex flex-col gap-5 rounded-2xl border border-line p-5 sm:flex-row sm:items-center">
         @if($setupLink)
             <div class="shrink-0 self-start rounded-xl bg-white p-2">

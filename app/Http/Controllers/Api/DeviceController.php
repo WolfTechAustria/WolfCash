@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\DeviceStatus;
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Device;
+use App\Services\ActivityLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class DeviceController extends Controller
 {
@@ -87,6 +90,27 @@ class DeviceController extends Controller
 
             'last_seen_at' => now(),
         ]);
+
+        /*
+         * Demo-Modus: nur neu angelegte Geräte freigeben. Vom Admin
+         * gesperrte Geräte bleiben gesperrt.
+         */
+        if (
+            $device->wasRecentlyCreated
+            && config('demo.enabled')
+        ) {
+            $device->update([
+                'status' => DeviceStatus::Approved,
+                'approved_at' => now(),
+                'api_token' => Str::random(80),
+            ]);
+
+            app(ActivityLogger::class)->log(
+                ActivityLog::DEVICE_APPROVED,
+                "Gerät „{$device->name}“ automatisch freigegeben (Demo-Modus)",
+                $device,
+            );
+        }
 
         return response()->json([
             'device_id' => $device->id,

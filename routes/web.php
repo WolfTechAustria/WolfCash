@@ -56,6 +56,15 @@ Route::get('/kiosk/start', \App\Http\Controllers\KioskStartController::class)
     ->middleware('throttle:20,1')
     ->name('kiosk.start');
 
+// Demo-Server: Einrichtungs-QR-Code öffentlich (z. B. für Store-Prüfer), sonst 404
+Route::get('/demo', function (\App\Services\MobileSetupLink $setupLink) {
+    abort_unless(config('demo.enabled') && $setupLink->isAvailable(), 404);
+
+    return view('demo', [
+        'qr' => \F9WebLtd\QrCode\Facades\QrCode::format('svg')->size(260)->margin(1)->generate($setupLink->url()),
+    ]);
+})->name('demo');
+
 Route::get('/o/{token}',SelfOrderIndex::class)->name('self-order.index');
 
 Route::get('/self-order/{selfOrder}/payment/success',PaymentStatus::class)->name('self-order.payment.success');
