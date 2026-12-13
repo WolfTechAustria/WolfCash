@@ -102,6 +102,15 @@ class ReceiptPrinterMissingTest extends TestCase
         $this->assertSame($printer->id, PrintOutput::sole()->printer_id);
     }
 
+    public function test_checkout_shows_amounts_with_decimal_comma(): void
+    {
+        Livewire::test(Checkout::class, ['table' => $this->tableWithOpenOrder()])
+            ->assertSee('10,00 €')
+            ->assertDontSee('10.00 €')
+            ->call('payOpen', 'cash')
+            ->assertSee('10,00 €');
+    }
+
     public function test_configured_printer_prints_automatically_without_warning(): void
     {
         $printer = Printer::create(['name' => 'Bon', 'is_active' => true]);
