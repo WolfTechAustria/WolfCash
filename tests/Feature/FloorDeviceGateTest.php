@@ -92,6 +92,7 @@ class FloorDeviceGateTest extends TestCase
             ->get('/pos')
             ->assertOk()
             ->assertSee('Verlassen')
+            ->assertDontSee('Kassensystem wechseln')
             ->assertDontSee('user-scalable=no');
     }
 
@@ -103,6 +104,8 @@ class FloorDeviceGateTest extends TestCase
             ->get('/pos')
             ->assertOk()
             ->assertDontSee('Verlassen')
+            ->assertSee('Kassensystem wechseln')
+            ->assertSee('OPEN_SERVER_SETUP')
             ->assertSee('maximum-scale=1, user-scalable=no', false);
     }
 

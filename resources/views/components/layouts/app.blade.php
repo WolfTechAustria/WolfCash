@@ -105,6 +105,32 @@
         <div class="flex items-center gap-2">
             <x-theme-toggle />
 
+            @if($inMobileApp)
+                {{--
+                    Öffnet den QR-Scanner der App. Gewechselt wird erst nach
+                    Scan eines Einrichtungscodes (nur unter Admin → Geräte
+                    sichtbar) und Bestätigung in der App.
+                --}}
+                <flux:dropdown position="bottom" align="end">
+                    <button
+                        type="button"
+                        aria-label="Weitere Optionen"
+                        class="rounded-full border border-line p-1.5 text-dim transition hover:border-accent hover:text-accent"
+                    >
+                        <flux:icon.ellipsis-vertical class="size-4" />
+                    </button>
+
+                    <flux:menu>
+                        <flux:menu.item
+                            icon="qr-code"
+                            x-on:click="window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'OPEN_SERVER_SETUP' }))"
+                        >
+                            Kassensystem wechseln
+                        </flux:menu.item>
+                    </flux:menu>
+                </flux:dropdown>
+            @endif
+
             @unless($inMobileApp)
                 <a
                     href="{{ route('dashboard') }}"
