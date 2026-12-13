@@ -22,7 +22,7 @@
                         Zahlungsart: {{ \App\Models\Payment::methodLabel($lastPayment->payment_method) }}
                     </p>
                     <p class="font-display text-3xl font-semibold tabular-nums text-free">
-                        {{ number_format($lastPayment->amount, 2) }} €
+                        {{ number_format($lastPayment->amount, 2, ',', '.') }} €
                     </p>
                 </div>
             @endif
@@ -117,19 +117,19 @@
             <div class="mb-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 <div class="rounded-xl border border-line bg-surface p-3">
                     <p class="text-xs font-medium uppercase tracking-wide text-dim">Gesamt</p>
-                    <p class="font-display text-lg font-semibold tabular-nums">{{ number_format($this->totalAmount, 2) }} €</p>
+                    <p class="font-display text-lg font-semibold tabular-nums">{{ number_format($this->totalAmount, 2, ',', '.') }} €</p>
                 </div>
                 <div class="rounded-xl border border-line bg-surface p-3">
                     <p class="text-xs font-medium uppercase tracking-wide text-dim">Bezahlt</p>
-                    <p class="font-display text-lg font-semibold tabular-nums text-free">{{ number_format($this->paidAmount, 2) }} €</p>
+                    <p class="font-display text-lg font-semibold tabular-nums text-free">{{ number_format($this->paidAmount, 2, ',', '.') }} €</p>
                 </div>
                 <div class="rounded-xl border border-line bg-surface p-3">
                     <p class="text-xs font-medium uppercase tracking-wide text-dim">Offen</p>
-                    <p class="font-display text-lg font-semibold tabular-nums text-occupied">{{ number_format($this->openAmount, 2) }} €</p>
+                    <p class="font-display text-lg font-semibold tabular-nums text-occupied">{{ number_format($this->openAmount, 2, ',', '.') }} €</p>
                 </div>
                 <div class="rounded-xl border border-accent/50 bg-accent/10 p-3">
                     <p class="text-xs font-medium uppercase tracking-wide text-accent">Auswahl</p>
-                    <p class="font-display text-lg font-semibold tabular-nums text-accent">{{ number_format($this->selectedTotal, 2) }} €</p>
+                    <p class="font-display text-lg font-semibold tabular-nums text-accent">{{ number_format($this->selectedTotal, 2, ',', '.') }} €</p>
                 </div>
             </div>
 
@@ -162,7 +162,7 @@
                                 @endif
                             </div>
                             <p class="shrink-0 pl-3 font-display font-semibold tabular-nums">
-                                {{ number_format($item->price * $openQuantity, 2) }} €
+                                {{ number_format($item->price * $openQuantity, 2, ',', '.') }} €
                             </p>
                         </button>
                     @endif
@@ -201,7 +201,7 @@
                                     @endif
                                 </div>
                                 <p class="shrink-0 pl-3 font-display font-semibold tabular-nums text-accent">
-                                    {{ number_format($item->price * $quantity, 2) }} €
+                                    {{ number_format($item->price * $quantity, 2, ',', '.') }} €
                                 </p>
                             </button>
                         @endif
@@ -232,7 +232,7 @@
                             <span class="text-dim">{{ $payment->created_at->format('H:i') }} · {{ \App\Models\Payment::methodLabel($payment->payment_method) }}</span>
 
                             <div class="flex items-center gap-3">
-                                <span class="font-medium tabular-nums">{{ number_format($payment->amount, 2) }} €</span>
+                                <span class="font-medium tabular-nums">{{ number_format($payment->amount, 2, ',', '.') }} €</span>
 
                                 <button
                                     type="button"

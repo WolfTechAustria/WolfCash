@@ -135,7 +135,7 @@
                     <td class="px-4 py-3 text-dim">{{ $product->category?->name }}</td>
                     <td class="px-4 py-3 text-dim">{{ $product->category?->printer?->name }}</td>
                     <td class="px-4 py-3 text-dim">{{ $product->category?->productionStation?->name }}</td>
-                    <td class="px-4 py-3 text-right font-display tabular-nums">{{ number_format($product->price, 2) }} €</td>
+                    <td class="px-4 py-3 text-right font-display tabular-nums">{{ number_format($product->price, 2, ',', '.') }} €</td>
                     <td class="px-4 py-3 text-dim">
                         @if($product->print_mode === 'grouped') Sammelbon @endif
                         @if($product->print_mode === 'split') Einzelbons @endif
