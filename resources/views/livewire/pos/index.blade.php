@@ -116,11 +116,6 @@
                         Eingabe löschen
                     </button>
 
-                    <br><br>
-                    <button type="button"  class="mt-4 w-full rounded-xl border border-line py-2.5 text-sm font-medium text-dim transition hover:border-occupied hover:text-occupied"  onclick="window.ReactNativeWebView?.postMessage(JSON.stringify({type: 'PING'}))">
-                        Native testen
-                    </button>
-
                 </div>
 
             @endif
@@ -854,36 +849,3 @@
 
 </div>
 
-
-<script>
-    window.addEventListener(
-        'wolfcash-native-message',
-        function (event) {
-            // Die App schickt ein Objekt, ältere Versionen ggf. einen String.
-            let message = event.detail;
-
-            if (typeof message === 'string') {
-                try {
-                    message = JSON.parse(message);
-                } catch {
-                    return;
-                }
-            }
-
-            if (! message || typeof message !== 'object') {
-                return;
-            }
-
-            console.log(
-                'Native Antwort:',
-                message
-            );
-
-            if (message.type === 'PONG') {
-                alert(
-                    'WolfCash Native Bridge funktioniert!'
-                );
-            }
-        }
-    );
-</script>
