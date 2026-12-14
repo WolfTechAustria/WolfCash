@@ -69,6 +69,20 @@ class FloorDeviceGateTest extends TestCase
         $this->assertNotNull($device->fresh()->last_seen_at);
     }
 
+    public function test_kitchen_pages_use_floor_layout_without_sidebar(): void
+    {
+        $device = $this->device(DeviceStatus::Approved);
+
+        foreach (['/production', '/production/articles'] as $url) {
+            $this->withUnencryptedCookie(EnsureFloorDevice::COOKIE, $device->fingerprint)
+                ->get($url)
+                ->assertOk()
+                ->assertSee('Verlassen')
+                ->assertSee('data-connection-monitor', false)
+                ->assertDontSee('Menü öffnen');
+        }
+    }
+
     public function test_mobile_app_session_gets_access_until_blocked(): void
     {
         $device = $this->device(DeviceStatus::Approved);
