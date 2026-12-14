@@ -6,6 +6,7 @@ use App\Enums\DeviceStatus;
 use App\Http\Controllers\KioskStartController;
 use App\Http\Middleware\EnsureFloorDevice;
 use App\Models\Device;
+use App\Models\ProductionStation;
 use App\Support\LocalNetwork;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -134,6 +135,78 @@ class KioskModeTest extends TestCase
         $response = $this->get('http://127.0.0.1/kiosk/start?device='.self::KEY)->assertRedirect('/');
 
         $this->assertArrayNotHasKey(EnsureFloorDevice::COOKIE, $this->cookies($response));
+    }
+
+    /**
+     * Küchenmonitor (deploy/install-kuechenmonitor.sh): registriert sich
+     * über die Geräte-API, ein Admin gibt ihn frei.
+     */
+    private function kitchenMonitor(DeviceStatus $status = DeviceStatus::Approved): Device
+    {
+        $this->postJson('/api/device/register', [
+            'uuid' => $uuid = (string) Str::uuid(),
+            'fingerprint' => $uuid,
+            'name' => 'Küchenmonitor kds-grill',
+            'platform' => KioskStartController::PLATFORM_KDS,
+        ])->assertOk();
+
+        $device = Device::where('fingerprint', $uuid)->firstOrFail();
+        $device->update(['status' => $status]);
+
+        return $device;
+    }
+
+    public function test_kitchen_monitor_starts_on_its_station_without_kiosk_cookie(): void
+    {
+        $device = $this->kitchenMonitor();
+        $station = ProductionStation::create(['name' => 'Grill']);
+
+        $response = $this->get("http://192.168.1.50/kiosk/start?device={$device->fingerprint}&station={$station->id}")
+            ->assertRedirect(route('production.index', ['station' => $station->id]));
+
+        $cookies = $this->cookies($response);
+
+        $this->assertSame($device->fingerprint, $cookies[EnsureFloorDevice::COOKIE]->getValue());
+        $this->assertArrayNotHasKey(KioskStartController::COOKIE, $cookies);
+    }
+
+    public function test_kitchen_monitor_falls_back_to_all_stations(): void
+    {
+        $device = $this->kitchenMonitor();
+
+        foreach (['', '999', 'abc', '-1'] as $station) {
+            $this->get("http://192.168.1.50/kiosk/start?device={$device->fingerprint}&station={$station}")
+                ->assertRedirect(route('production.index'));
+        }
+    }
+
+    public function test_pending_kitchen_monitor_gets_no_cookie(): void
+    {
+        $device = $this->kitchenMonitor(DeviceStatus::Pending);
+
+        $response = $this->get("http://192.168.1.50/kiosk/start?device={$device->fingerprint}")
+            ->assertRedirect('/');
+
+        $this->assertArrayNotHasKey(EnsureFloorDevice::COOKIE, $this->cookies($response));
+    }
+
+    public function test_station_list_needs_approved_device(): void
+    {
+        ProductionStation::create(['name' => 'Schank']);
+        ProductionStation::create(['name' => 'Grill']);
+
+        $this->getJson('http://192.168.1.50/production/stations')->assertForbidden();
+
+        $device = $this->kitchenMonitor();
+
+        $this->withCredentials()
+            ->withUnencryptedCookie(EnsureFloorDevice::COOKIE, $device->fingerprint)
+            ->getJson('http://192.168.1.50/production/stations')
+            ->assertOk()
+            ->assertExactJson([
+                ['id' => ProductionStation::where('name', 'Grill')->value('id'), 'name' => 'Grill'],
+                ['id' => ProductionStation::where('name', 'Schank')->value('id'), 'name' => 'Schank'],
+            ]);
     }
 
     public function test_loopback_counts_as_local_network(): void

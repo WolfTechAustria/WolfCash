@@ -119,6 +119,11 @@ Route::middleware('device.floor')->group(function () {
     Route::get('/production/articles', ProductionArticles::class)
         ->name('production.articles');
 
+    // Stationsauswahl in deploy/install-kuechenmonitor.sh
+    Route::get('/production/stations', fn () => response()->json(
+        \App\Models\ProductionStation::query()->orderBy('name')->get(['id', 'name'])
+    ))->name('production.stations');
+
 });
 
 
