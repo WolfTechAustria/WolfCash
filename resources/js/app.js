@@ -12,6 +12,8 @@ import './kiosk';
 
 import './update-overlay';
 
+import './connection-monitor';
+
 import Sortable from 'sortablejs';
 
 window.Sortable = Sortable;
