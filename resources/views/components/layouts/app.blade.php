@@ -22,7 +22,10 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="min-h-screen bg-ink font-sans text-fg antialiased">
+<body
+    class="min-h-screen bg-ink font-sans text-fg antialiased"
+    @if(request()->routeIs(['pos.*', 'production.index'])) data-connection-monitor @endif
+>
 
 @php
     $isFloor = request()->routeIs(['pos.*', 'production.index']);
@@ -50,6 +53,7 @@
                 ['route' => 'admin.daily-summary', 'label' => 'Tagesübersicht', 'icon' => 'chart-pie'],
                 ['route' => 'admin.daily-closings', 'label' => 'Tagesabschlüsse', 'icon' => 'clipboard-document-check'],
                 ['route' => 'admin.product-reports', 'label' => 'Verkaufsstatistik', 'icon' => 'chart-bar'],
+                ['route' => 'admin.messages', 'label' => 'Nachrichten', 'icon' => 'chat-bubble-left-right'],
             ],
         ],
         [
@@ -153,6 +157,11 @@
     <main>
         {{ $slot }}
     </main>
+
+    {{-- Nachrichten aus der Adminoberfläche (Admin → Nachrichten) --}}
+    <livewire:floor.staff-messages
+        :area="request()->routeIs('production.index') ? \App\Models\StaffMessage::AREA_KITCHEN : \App\Models\StaffMessage::AREA_SERVICE"
+    />
 
 @else
 

@@ -203,6 +203,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/print-jobs', PrintJobsIndex::class)
             ->name('admin.print-jobs');
 
+        // Nachrichten an Kellner und Arbeitsplätze
+        Route::get('/messages', \App\Livewire\Admin\StaffMessages\Index::class)
+            ->name('admin.messages');
+
         /*
         |--------------------------------------------------------------------------
         | Konfiguration (nur Admins)

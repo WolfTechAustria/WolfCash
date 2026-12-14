@@ -240,6 +240,7 @@ class SystemResetService
                 DB::table('table_order_sessions')->delete();
                 DB::table('orders')->delete();
                 DB::table('daily_closings')->delete();
+                DB::table('staff_messages')->delete();
             }
 
             if (in_array(self::CATEGORY_PRODUCTS, $categories, true)) {
