@@ -15,6 +15,7 @@ class DailyClosingService
 {
     public function __construct(
         private readonly ActivityLogger $activityLogger,
+        private readonly StockService $stockService,
     ) {
     }
 
@@ -384,6 +385,14 @@ class DailyClosingService
                     'paid_amount' => round($paidAmount, 2),
                 ],
                 $userId,
+            );
+
+            /*
+             * Von der Küche gesperrte Artikel sind am nächsten Tag
+             * wieder bestellbar.
+             */
+            $this->stockService->unblockAll(
+                $businessDate->copy()->endOfDay()
             );
 
             return $closing;

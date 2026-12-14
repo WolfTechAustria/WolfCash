@@ -6,9 +6,10 @@
         (dann gleicht nur das Polling ab). Nach dem Wiederverbinden
         sofort neu laden, weil verpasste Signale nicht nachkommen.
     --}}
+    <div class="mb-5 flex items-center justify-between gap-3">
     <div
         wire:ignore
-        class="mb-5 flex items-center justify-between"
+        class="flex flex-1 items-center justify-between gap-3"
         x-data="{
             live: null,
             init() {
@@ -48,6 +49,133 @@
         </p>
     </div>
 
+    {{-- Artikel sperren / Bestand ändern; Zähler bleibt live (außerhalb wire:ignore) --}}
+    <a
+        href="{{ route('production.articles', array_filter(['station' => $station])) }}"
+        class="flex min-h-[3rem] shrink-0 items-center gap-2 rounded-2xl border-2 border-line bg-surface px-4 font-semibold"
+    >
+        Artikel
+        @if($blockedCount > 0)
+            <span class="rounded-lg bg-occupied px-2 py-0.5 text-sm text-white">{{ $blockedCount }} gesperrt</span>
+        @endif
+    </a>
+    </div>
+
+    {{--
+        Druckprobleme: fehlgeschlagene Sofortdrucke und offline
+        Cloud-Drucker. Das Popup öffnet sich bei jedem neuen Fehler
+        erneut (wire:key aus den Job-IDs); „Später“ blendet es aus,
+        die rote Leiste bleibt bis zur Lösung stehen.
+    --}}
+    @if($failedPrints->isNotEmpty() || $offlinePrinters->isNotEmpty())
+        <div
+            wire:key="print-alerts-{{ $failedPrints->pluck('id')->implode('-') }}-{{ $offlinePrinters->pluck('id')->implode('-') }}"
+            x-data="{
+                open: {{ $failedPrints->isNotEmpty() ? 'true' : 'false' }},
+                init() {
+                    if (! this.open) return;
+
+                    try {
+                        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                        const osc = ctx.createOscillator();
+                        osc.frequency.value = 880;
+                        osc.connect(ctx.destination);
+                        osc.start();
+                        osc.stop(ctx.currentTime + 0.4);
+                    } catch (e) {}
+                },
+            }"
+        >
+            <button
+                type="button"
+                x-on:click="open = true"
+                class="mb-5 flex min-h-[3.5rem] w-full items-center justify-between gap-3 rounded-2xl bg-occupied px-5 text-left font-semibold text-white"
+            >
+                <span>
+                    @if($failedPrints->isNotEmpty())
+                        {{ $failedPrints->count() }} {{ $failedPrints->count() === 1 ? 'Bon wurde' : 'Bons wurden' }} nicht gedruckt
+                    @endif
+                    @if($failedPrints->isNotEmpty() && $offlinePrinters->isNotEmpty()) · @endif
+                    @if($offlinePrinters->isNotEmpty())
+                        Drucker offline: {{ $offlinePrinters->pluck('name')->implode(', ') }}
+                    @endif
+                </span>
+                <span class="shrink-0 underline">Anzeigen</span>
+            </button>
+
+            <div
+                x-show="open"
+                x-cloak
+                style="display: none"
+                class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+            >
+                <div class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border-4 border-occupied bg-surface p-6 shadow-2xl">
+                    <h2 class="font-display text-2xl font-bold text-occupied">Druckproblem</h2>
+
+                    @foreach($offlinePrinters as $printer)
+                        <div wire:key="offline-printer-{{ $printer->id }}" class="mt-4 rounded-xl border-2 border-occupied/40 p-4">
+                            <p class="text-lg font-bold">{{ $printer->name }} ist offline</p>
+                            <p class="text-dim">
+                                {{ $printer->waiting_count }} {{ $printer->waiting_count === 1 ? 'Bon wartet' : 'Bons warten' }} auf den Drucker.
+                                Letzter Kontakt: {{ $printer->last_seen_at?->format('d.m. H:i') ?? 'nie' }}.
+                                Drucker, Strom und Netzwerk prüfen – die Bons kommen, sobald er wieder erreichbar ist.
+                            </p>
+                        </div>
+                    @endforeach
+
+                    @foreach($failedPrints as $failed)
+                        <div wire:key="failed-print-{{ $failed->id }}" class="mt-4 rounded-xl border-2 border-occupied/40 p-4">
+                            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                                <p class="text-lg font-bold">
+                                    Tisch {{ $failed->order?->table?->number ?? '–' }}
+                                    @if($failed->productionStation) · {{ $failed->productionStation->name }} @endif
+                                </p>
+                                <p class="text-sm text-dim">Bon #{{ $failed->id }} · {{ $failed->created_at->format('H:i') }}</p>
+                            </div>
+
+                            <ul class="mt-2 font-mono">
+                                @foreach($failed->payload['items'] ?? [] as $payloadItem)
+                                    <li>{{ $payloadItem['quantity'] ?? 1 }}x {{ $payloadItem['name'] ?? 'Unbekanntes Produkt' }}</li>
+                                @endforeach
+                            </ul>
+
+                            <p class="mt-2 text-sm font-medium text-occupied">
+                                {{ $failed->printer?->name ?? 'Drucker' }}: {{ $failed->error_message ?: 'Druck fehlgeschlagen.' }}
+                            </p>
+
+                            <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                                <button
+                                    type="button"
+                                    wire:click="retryFailedPrint({{ $failed->id }})"
+                                    wire:loading.attr="disabled"
+                                    class="min-h-[3.25rem] rounded-xl border-2 border-accent font-bold text-accent"
+                                >
+                                    Erneut drucken
+                                </button>
+                                <button
+                                    type="button"
+                                    wire:click="takeOverFailedPrint({{ $failed->id }})"
+                                    wire:loading.attr="disabled"
+                                    class="min-h-[3.25rem] rounded-xl bg-accent font-bold text-accent-ink"
+                                >
+                                    Am Monitor abarbeiten
+                                </button>
+                            </div>
+                        </div>
+                    @endforeach
+
+                    <button
+                        type="button"
+                        x-on:click="open = false"
+                        class="mt-5 min-h-[3.25rem] w-full rounded-xl border-2 border-line font-semibold text-dim"
+                    >
+                        Später
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
     {{-- Stationsfilter: große Touch-Ziele --}}
     <div class="scrollbar-none mb-6 flex gap-2.5 overflow-x-auto pb-1">
         <button
@@ -86,6 +214,13 @@
                 wire:key="print-job-{{ $job->id }}"
                 class="flex w-full max-w-[calc(32ch+2.5rem)] flex-col gap-3 font-mono text-[15px] sm:w-auto"
             >
+                {{-- Nicht (vollständig) gedruckt: Küche arbeitet nur vom Monitor --}}
+                @if($job->status === \App\Models\PrintJob::STATUS_FAILED)
+                    <div class="rounded-xl border-2 border-occupied bg-occupied-soft px-3 py-2 font-sans text-sm font-semibold text-occupied">
+                        Druck fehlgeschlagen{{ $job->printer ? ' ('.$job->printer->name.')' : '' }} – nur am Monitor
+                    </div>
+                @endif
+
                 <x-print-jobs.paper>
                     <div class="text-center text-[2em] font-bold leading-tight">
                         {{ $job->type === \App\Models\PrintJob::TYPE_STATIONARY_ORDER ? 'Bestellbon' : 'Produktionsbon' }}

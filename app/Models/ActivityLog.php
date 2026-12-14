@@ -46,6 +46,18 @@ class ActivityLog extends Model
 
     public const PRODUCT_DELETED = 'product.deleted';
 
+    public const PRODUCT_AVAILABILITY_CHANGED = 'product.availability';
+
+    public const PRODUCTION_ITEM_COMPLETED = 'production.item_completed';
+
+    public const PRODUCTION_ITEM_REOPENED = 'production.item_reopened';
+
+    public const PRODUCTION_JOB_COMPLETED = 'production.job_completed';
+
+    public const PRODUCTION_PRINT_RETRIED = 'production.print_retried';
+
+    public const PRODUCTION_PRINT_TAKEN_OVER = 'production.print_taken_over';
+
     public const SETTINGS_UPDATED = 'settings.updated';
 
     public const USER_CREATED = 'user.created';
@@ -89,6 +101,12 @@ class ActivityLog extends Model
             self::PRODUCT_CREATED => 'Produkt angelegt',
             self::PRODUCT_UPDATED => 'Produkt geändert',
             self::PRODUCT_DELETED => 'Produkt gelöscht',
+            self::PRODUCT_AVAILABILITY_CHANGED => 'Artikel gesperrt/Bestand',
+            self::PRODUCTION_ITEM_COMPLETED => 'Küche: Position fertig',
+            self::PRODUCTION_ITEM_REOPENED => 'Küche: Position zurückgesetzt',
+            self::PRODUCTION_JOB_COMPLETED => 'Küche: Bon abgeschlossen',
+            self::PRODUCTION_PRINT_RETRIED => 'Küche: Druck wiederholt',
+            self::PRODUCTION_PRINT_TAKEN_OVER => 'Küche: Bon ohne Druck übernommen',
             self::SETTINGS_UPDATED => 'Einstellungen',
             self::USER_CREATED => 'Benutzer angelegt',
             self::USER_UPDATED => 'Benutzer geändert',

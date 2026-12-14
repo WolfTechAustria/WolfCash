@@ -147,6 +147,10 @@
                         @else
                             {{ $product->available_quantity }}
                         @endif
+
+                        @if($product->isBlocked())
+                            <span class="mt-0.5 block text-xs font-semibold text-occupied">Von Küche gesperrt</span>
+                        @endif
                     </td>
                     <td class="px-4 py-3">
                         <button

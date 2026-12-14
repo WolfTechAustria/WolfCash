@@ -13,6 +13,7 @@ use App\Livewire\Admin\ProductCategories\Index as ProductCategoriesIndex;
 use App\Livewire\Admin\Printers\Index as PrintersIndex;
 use App\Livewire\Admin\ProductionStations\Index as ProductionStationsIndex;
 use App\Livewire\Admin\PrintJobs\Index as PrintJobsIndex;
+use App\Livewire\Production\Articles as ProductionArticles;
 use App\Livewire\Production\Index as ProductionIndex;
 use App\Livewire\Pos\Checkout;
 use App\Livewire\Admin\Orders\Index as OrdersIndex;
@@ -114,6 +115,9 @@ Route::middleware('device.floor')->group(function () {
 
     Route::get('/production', ProductionIndex::class)
         ->name('production.index');
+
+    Route::get('/production/articles', ProductionArticles::class)
+        ->name('production.articles');
 
 });
 

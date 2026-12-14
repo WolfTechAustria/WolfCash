@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Events\ProductStockChanged;
 use App\Exceptions\InsufficientStockException;
+use App\Models\ActivityLog;
 use App\Models\Product;
 use App\Models\ProductReservation;
 use App\Models\SelfOrder;
@@ -62,13 +63,15 @@ class StockService
         $map = [];
 
         foreach ($products as $product) {
-            $map[$product->id] = $product->isUnlimited()
-                ? null
-                : max(
+            $map[$product->id] = match (true) {
+                $product->isBlocked() => 0,
+                $product->isUnlimited() => null,
+                default => max(
                     0,
                     (int) $product->available_quantity
                     - (int) ($reserved[$product->id] ?? 0)
-                );
+                ),
+            };
         }
 
         return $map;
@@ -88,6 +91,19 @@ class StockService
                 ->first();
 
             if (! $product) {
+                return 0;
+            }
+
+            /*
+             * Gesperrt: nichts mehr reservieren, eine bestehende
+             * Reservierung dieses Warenkorbs fällt weg.
+             */
+            if ($product->isBlocked()) {
+                ProductReservation::query()
+                    ->where('product_id', $productId)
+                    ->where('holder', $holder)
+                    ->delete();
+
                 return 0;
             }
 
@@ -216,7 +232,21 @@ class StockService
         foreach ($quantities as $productId => $quantity) {
             $product = $products->get($productId);
 
-            if (! $product || $product->isUnlimited()) {
+            if (! $product) {
+                continue;
+            }
+
+            /*
+             * Gesperrt, während der Artikel schon im Warenkorb lag.
+             * Bereits bezahlte Self-Orders (nicht strikt) gehen durch.
+             */
+            if ($product->isBlocked() && $strict) {
+                throw new InsufficientStockException(
+                    $product->name.' wurde von der Küche gesperrt.'
+                );
+            }
+
+            if ($product->isUnlimited()) {
                 continue;
             }
 
@@ -275,6 +305,82 @@ class StockService
     }
 
     /**
+     * Artikel sperren bzw. freigeben (Küche). Der Bestand bleibt dabei
+     * unverändert.
+     */
+    public function setBlocked(int $productId, bool $blocked): void
+    {
+        DB::transaction(function () use ($productId, $blocked): void {
+            $product = RowLock::forUpdate(Product::query()->whereKey($productId))->first();
+
+            if (! $product || $product->isBlocked() === $blocked) {
+                return;
+            }
+
+            $product->blocked_at = $blocked ? now() : null;
+            $product->save();
+
+            app(ActivityLogger::class)->log(
+                ActivityLog::PRODUCT_AVAILABILITY_CHANGED,
+                $product->name.($blocked ? ' gesperrt' : ' freigegeben'),
+                $product,
+                ['blocked' => $blocked],
+            );
+        });
+    }
+
+    /**
+     * Bestand setzen (Küche). null = unbegrenzt.
+     */
+    public function setQuantity(int $productId, ?int $quantity): void
+    {
+        $quantity = $quantity === null ? -1 : max(0, $quantity);
+
+        DB::transaction(function () use ($productId, $quantity): void {
+            $product = RowLock::forUpdate(Product::query()->whereKey($productId))->first();
+
+            if (! $product || (int) $product->available_quantity === $quantity) {
+                return;
+            }
+
+            $old = (int) $product->available_quantity;
+
+            $product->available_quantity = $quantity;
+            $product->save();
+
+            $label = fn (int $value): string => $value === -1 ? 'unbegrenzt' : (string) $value;
+
+            app(ActivityLogger::class)->log(
+                ActivityLog::PRODUCT_AVAILABILITY_CHANGED,
+                sprintf('Bestand %s: %s → %s', $product->name, $label($old), $label($quantity)),
+                $product,
+                ['old_quantity' => $old, 'new_quantity' => $quantity],
+            );
+        });
+    }
+
+    /**
+     * Hebt Sperren auf (Tagesabschluss). Mit $blockedUntil nur Sperren,
+     * die bis dahin gesetzt wurden – wird ein Vortag erst am nächsten
+     * Morgen abgeschlossen, bleiben Sperren des neuen Tages bestehen.
+     *
+     * @return int Anzahl freigegebener Artikel
+     */
+    public function unblockAll(?\DateTimeInterface $blockedUntil = null): int
+    {
+        $productIds = Product::query()
+            ->whereNotNull('blocked_at')
+            ->when($blockedUntil, fn ($query) => $query->where('blocked_at', '<=', $blockedUntil))
+            ->pluck('id');
+
+        foreach ($productIds as $productId) {
+            $this->setBlocked((int) $productId, false);
+        }
+
+        return $productIds->count();
+    }
+
+    /**
      * Löscht abgelaufene Reservierungen. Reservierungen von Self-Orders,
      * deren Zahlung bereits läuft oder abgeschlossen ist, bleiben bis
      * zur Übernahme in die Order erhalten.
@@ -312,6 +418,10 @@ class StockService
      */
     public function availableFor(Product $product, string $holder): ?int
     {
+        if ($product->isBlocked()) {
+            return 0;
+        }
+
         if ($product->isUnlimited()) {
             return null;
         }

@@ -4,12 +4,15 @@ namespace App\Livewire\Production;
 
 use App\Jobs\ProcessPrintJob;
 use App\Jobs\ProcessPrintOutput;
+use App\Models\ActivityLog;
+use App\Models\CloudPrintDocument;
 use App\Models\OrderItem;
 use App\Models\Printer;
 use App\Models\PrintJob;
 use App\Models\PrintOutput;
 use App\Models\Product;
 use App\Models\ProductionStation;
+use App\Services\ActivityLogger;
 use App\Services\ProductionBoard;
 use App\Support\RowLock;
 use Illuminate\Support\Collection;
@@ -91,11 +94,36 @@ class Index extends Component
                 ->whereIn('id', $this->payloadItemIds($job))
                 ->get();
 
+            /*
+             * Fürs Protokoll: was beim Abschließen noch offen war
+             * und damit ohne Einzelbestätigung fertig gemeldet wurde.
+             */
+            $forced = [];
+
             foreach ($items as $item) {
+                $before = (int) $item->production_completed_quantity;
+
                 $this->setCompletedQuantity($item, $item->open_quantity);
+
+                if ((int) $item->production_completed_quantity > $before) {
+                    $forced[] = sprintf(
+                        '%dx %s',
+                        (int) $item->production_completed_quantity - $before,
+                        $this->itemName($job, $item)
+                    );
+                }
             }
 
             $job->update(['production_completed_at' => now()]);
+
+            $this->logJob(
+                ActivityLog::PRODUCTION_JOB_COMPLETED,
+                $job,
+                $forced === []
+                    ? 'abgeschlossen'
+                    : 'komplett fertiggestellt (offen war: '.implode(', ', $forced).')',
+                ['forced_items' => $forced],
+            );
 
             return $job;
         });
@@ -141,12 +169,39 @@ class Index extends Component
                 return null;
             }
 
+            $before = (int) $item->production_completed_quantity;
+
             $this->setCompletedQuantity($item, $completedQuantity($item));
+
+            $after = (int) $item->production_completed_quantity;
+
+            if ($after !== $before) {
+                $this->logJob(
+                    $after > $before
+                        ? ActivityLog::PRODUCTION_ITEM_COMPLETED
+                        : ActivityLog::PRODUCTION_ITEM_REOPENED,
+                    $job,
+                    sprintf(
+                        '%s %s (%d/%d fertig)',
+                        $this->itemName($job, $item),
+                        $after > $before ? 'fertig' : 'zurückgesetzt',
+                        $after,
+                        $item->open_quantity
+                    ),
+                    [
+                        'order_item_id' => $item->id,
+                        'completed_before' => $before,
+                        'completed_after' => $after,
+                    ],
+                );
+            }
 
             $jobCompleted = ! $this->hasOpenItems($itemIds);
 
             if ($jobCompleted) {
                 $job->update(['production_completed_at' => now()]);
+
+                $this->logJob(ActivityLog::PRODUCTION_JOB_COMPLETED, $job, 'abgeschlossen');
             }
 
             return [$job, $jobCompleted];
@@ -165,6 +220,91 @@ class Index extends Component
         }
 
         ProductionBoard::changed($job->production_station_id);
+    }
+
+    /**
+     * Fehlgeschlagenen Sofortdruck erneut an den Drucker senden.
+     */
+    public function retryFailedPrint(int $jobId): void
+    {
+        $job = PrintJob::query()->failedImmediatePrint()->find($jobId);
+
+        if (! $job) {
+            return;
+        }
+
+        $error = $job->error_message;
+
+        $job->update([
+            'status' => PrintJob::STATUS_PENDING,
+            'error_message' => null,
+        ]);
+
+        $this->logJob(
+            ActivityLog::PRODUCTION_PRINT_RETRIED,
+            $job,
+            'erneut an den Drucker gesendet',
+            ['error' => $error],
+        );
+
+        ProcessPrintJob::dispatch($job->id);
+    }
+
+    /**
+     * Fehlgeschlagenen Sofortdruck am Monitor abarbeiten. Der Bon wird
+     * nicht mehr automatisch gedruckt, damit er nicht doppelt kommt,
+     * sobald der Drucker wieder läuft.
+     */
+    public function takeOverFailedPrint(int $jobId): void
+    {
+        $updated = PrintJob::query()
+            ->failedImmediatePrint()
+            ->whereKey($jobId)
+            ->update([
+                'show_on_monitor' => true,
+                'ready_to_print' => false,
+                'updated_at' => now(),
+            ]);
+
+        if ($updated === 0) {
+            return;
+        }
+
+        $job = PrintJob::query()->findOrFail($jobId);
+
+        $this->logJob(
+            ActivityLog::PRODUCTION_PRINT_TAKEN_OVER,
+            $job,
+            'nicht gedruckt, am Monitor übernommen',
+            ['error' => $job->error_message],
+        );
+
+        ProductionBoard::changed($job->production_station_id);
+    }
+
+    /**
+     * Protokolleintrag zu einem Bon, z. B. „Tisch 7 · Bon #12: …“.
+     *
+     * @param  array<string, mixed>  $properties
+     */
+    private function logJob(string $event, PrintJob $job, string $text, array $properties = []): void
+    {
+        $table = $job->payload['table'] ?? null;
+
+        app(ActivityLogger::class)->log(
+            $event,
+            sprintf('%sBon #%d: %s', $table !== null ? 'Tisch '.$table.' · ' : '', $job->id, $text),
+            $job,
+            ['order_id' => $job->order_id, ...$properties],
+        );
+    }
+
+    private function itemName(PrintJob $job, OrderItem $item): string
+    {
+        $payloadItem = collect($job->payload['items'] ?? [])
+            ->first(fn (array $payloadItem): bool => (int) ($payloadItem['order_item_id'] ?? 0) === $item->id);
+
+        return $payloadItem['name'] ?? $item->product?->name ?? 'Unbekanntes Produkt';
     }
 
     private function lockOpenJob(int $jobId): ?PrintJob
@@ -391,6 +531,7 @@ class Index extends Component
         $jobs = PrintJob::query()
             ->with([
                 'order.table',
+                'printer',
                 'productionStation',
             ])
             ->openOnMonitor()
@@ -479,6 +620,54 @@ class Index extends Component
                 ->get(),
 
             'jobCards' => $jobCards,
+            'failedPrints' => $this->failedPrints(),
+            'offlinePrinters' => $this->offlinePrinters(),
+            'blockedCount' => Product::query()->whereNotNull('blocked_at')->count(),
         ])->layout('components.layouts.app');
+    }
+
+    /**
+     * Sofortdrucke, die nicht aus dem Drucker kamen – die Küche weiß
+     * sonst nichts von diesen Bestellungen.
+     *
+     * @return Collection<int, PrintJob>
+     */
+    private function failedPrints(): Collection
+    {
+        return PrintJob::query()
+            ->with(['order.table', 'printer', 'productionStation'])
+            ->failedImmediatePrint()
+            ->when(
+                $this->station !== null,
+                fn ($query) => $query->where('production_station_id', $this->station)
+            )
+            ->oldest()
+            ->get();
+    }
+
+    /**
+     * Cloud-Drucker holen ihre Bons selbst ab. Ist einer offline,
+     * gilt der Bon als „gedruckt“, liegt aber nur in der Warteschlange.
+     *
+     * @return Collection<int, Printer>
+     */
+    private function offlinePrinters(): Collection
+    {
+        return Printer::query()
+            ->where('is_active', true)
+            ->whereIn('connection_type', Printer::CLOUD_CONNECTION_TYPES)
+            ->withCount(['cloudDocuments as waiting_count' => fn ($query) => $query
+                ->whereIn('status', [CloudPrintDocument::STATUS_QUEUED, CloudPrintDocument::STATUS_DELIVERED])])
+            /*
+             * Nur Küchendrucker; Beleg- und Kassendrucker gehen den
+             * Monitor nichts an.
+             */
+            ->whereHas('categories', fn ($query) => $this->station !== null
+                ? $query->where('production_station_id', $this->station)
+                : $query->whereNotNull('production_station_id'))
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (Printer $printer): bool => $printer->waiting_count > 0 && ! $printer->isCloudOnline())
+            ->values();
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ProductionBoard;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -57,6 +58,43 @@ class PrintJob extends Model
         return $query
             ->where('show_on_monitor', true)
             ->whereNull('production_completed_at');
+    }
+
+    /*
+     * Fehlgeschlagene Sofortdrucke werden nur so lange am Monitor
+     * gemeldet – ältere Fehler gehören in die Druckjob-Übersicht.
+     */
+    public const MONITOR_ALERT_HOURS = 12;
+
+    protected static function booted(): void
+    {
+        /*
+         * Schlägt ein Sofortdruck fehl (oder klappt er beim erneuten
+         * Versuch), müssen die Küchenmonitore das sofort sehen.
+         */
+        static::updated(function (PrintJob $job): void {
+            if (
+                $job->type === self::TYPE_PRODUCTION
+                && $job->wasChanged('status')
+                && in_array(self::STATUS_FAILED, [$job->status, $job->getOriginal('status')], true)
+            ) {
+                ProductionBoard::changed($job->production_station_id);
+            }
+        });
+    }
+
+    /**
+     * Sofort zu druckende Produktionsbons, deren Druck fehlgeschlagen
+     * ist und die die Küche noch nicht übernommen hat.
+     */
+    public function scopeFailedImmediatePrint(Builder $query): Builder
+    {
+        return $query
+            ->where('type', self::TYPE_PRODUCTION)
+            ->where('show_on_monitor', false)
+            ->where('status', self::STATUS_FAILED)
+            ->whereNull('production_completed_at')
+            ->where('created_at', '>=', now()->subHours(self::MONITOR_ALERT_HOURS));
     }
 
     public function order(): BelongsTo

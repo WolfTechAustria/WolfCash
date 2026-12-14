@@ -55,16 +55,25 @@ class PrintService
 
             $stationId = $station->id;
 
-            if (! isset($jobsByStation[$stationId])) {
-                $jobsByStation[$stationId] = [
+            /*
+             * Pro Station UND Drucker ein Bon: Kategorien einer Station
+             * können unterschiedliche Drucker (bzw. Auslöser) haben. Sonst
+             * würde die erste Position Drucker und Auslöser für alle
+             * bestimmen – z. B. ein Monitor-Gericht sofort gedruckt.
+             */
+            $jobKey = $stationId.':'.($printer?->id ?? 'none');
+
+            if (! isset($jobsByStation[$jobKey])) {
+                $jobsByStation[$jobKey] = [
                     'printer_id' => $printer?->id,
+                    'printer_active' => (bool) $printer?->is_active,
                     'print_trigger' => $printer?->print_trigger ?? Printer::PRINT_TRIGGER_IMMEDIATE,
                     'production_station_id' => $stationId,
                     'items' => [],
                 ];
             }
 
-            $jobsByStation[$stationId]['items'][] = [
+            $jobsByStation[$jobKey]['items'][] = [
                 'order_item_id' => $orderItem->id,
                 'name' => $product->name,
                 'quantity' => $orderItem->quantity,
@@ -79,10 +88,12 @@ class PrintService
             }
 
             /*
-             * Ohne Drucker gibt es nichts zu drucken – der Bon existiert
-             * dann nur am Küchenmonitor.
+             * Ohne (aktiven) Drucker gibt es nichts zu drucken – der Bon
+             * existiert dann nur am Küchenmonitor. Ein deaktivierter
+             * Sofortdrucker würde den Bon sonst nirgends erscheinen lassen.
              */
-            $hasPrinter = $jobData['printer_id'] !== null;
+            $hasPrinter = $jobData['printer_id'] !== null
+                && $jobData['printer_active'];
 
             $printImmediately = $hasPrinter
                 && $jobData['print_trigger'] === Printer::PRINT_TRIGGER_IMMEDIATE;

@@ -20,17 +20,24 @@ class Product extends Model
         'product_category_id',
         'print_mode',
         'sort_order',
-
+        'blocked_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'blocked_at' => 'datetime',
+        ];
+    }
 
     protected static function booted(): void
     {
         /*
-         * Jede Bestandsänderung (Admin, Abbuchung, Storno)
-         * live an die Kassen melden.
+         * Jede Bestandsänderung (Admin, Abbuchung, Storno, Sperre
+         * durch die Küche) live an die Kassen melden.
          */
         static::saved(function (Product $product): void {
-            if ($product->wasRecentlyCreated || $product->wasChanged('available_quantity')) {
+            if ($product->wasRecentlyCreated || $product->wasChanged(['available_quantity', 'blocked_at'])) {
                 app(StockService::class)->broadcast([$product->id]);
             }
         });
@@ -56,9 +63,20 @@ class Product extends Model
         return $this->available_quantity === -1;
     }
 
+    /**
+     * Von der Küche vorübergehend gesperrt.
+     */
+    public function isBlocked(): bool
+    {
+        return $this->blocked_at !== null;
+    }
+
+    /**
+     * Nicht bestellbar: kein Bestand mehr oder gesperrt.
+     */
     public function isSoldOut(): bool
     {
-        return $this->available_quantity === 0;
+        return $this->isBlocked() || $this->available_quantity === 0;
     }
 
     public function selfOrderItems()
