@@ -220,6 +220,27 @@ done
 ok "PHP-FPM, Reverb und Worker neu gestartet"
 
 # --- Prüfen ------------------------------------------------------------------
+# Live-Verbindung (Reverb): WebSocket-Handshake, 101 = in Ordnung. Ein
+# Proxy ohne Upgrade-/Connection-Header reicht nur einen normalen GET
+# durch, Reverb antwortet darauf mit 500 – Küchenmonitor und Kasse zeigen
+# dann "Offline". Nach dem Neustart braucht Reverb ein paar Sekunden.
+REVERB_KEY="$(sed -n -E 's/^REVERB_APP_KEY=["'\'']?([^"'\'']*)["'\'']?$/\1/p' "$APP_DIR/.env" | tail -n 1)"
+ws_code() {  # ws_code URL [Host-Header]
+    local code try
+    for try in 1 2 3; do
+        # Bei Erfolg bleibt die Verbindung offen, curl endet erst mit -m;
+        # der Statuscode steht trotzdem fest.
+        code=$(curl -s --http1.1 -o /dev/null -m 4 -w '%{http_code}' \
+            ${2:+-H "Host: $2"} \
+            -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
+            -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' \
+            "$1/app/${REVERB_KEY}?protocol=7" || true)
+        [[ "$code" == "101" ]] && break
+        sleep 2
+    done
+    printf '%s' "${code:-000}"
+}
+
 step "Prüfen"
 code=$(curl -s -o /dev/null -w '%{http_code}' -H "Host: ${NEW}" http://127.0.0.1/up || true)
 if [[ "$code" == "200" ]]; then
@@ -227,10 +248,34 @@ if [[ "$code" == "200" ]]; then
 else
     warn "Lokaler Aufruf mit Host $NEW: HTTP $code"
 fi
+WS_LOCAL=""
+if [[ -n "$REVERB_KEY" ]]; then
+    WS_LOCAL="$(ws_code http://127.0.0.1 "$NEW")"
+    if [[ "$WS_LOCAL" == "101" ]]; then
+        ok "Live-Verbindung (Reverb) lokal unter $NEW"
+    else
+        warn "Live-Verbindung lokal mit Host $NEW: HTTP $WS_LOCAL statt 101 – läuft kassensystem-reverb,"
+        warn "und hat die nginx-Site für $NEW den Block \"location ~ ^/apps?/\"?"
+    fi
+fi
 if [[ "${NEW_SCHEME:-https}" == "https" ]]; then
     code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "https://${NEW}/up" || true)
     if [[ "$code" == "200" ]]; then
         ok "Von außen erreichbar: https://${NEW}"
+        if [[ -n "$REVERB_KEY" ]]; then
+            code="$(ws_code "https://${NEW}")"
+            if [[ "$code" == "101" ]]; then
+                ok "Live-Verbindung (Reverb) von außen: https://${NEW}"
+            elif [[ "$WS_LOCAL" == "101" ]]; then
+                warn "Live-Verbindung von außen: HTTP $code statt 101 – hier lokal klappt sie, also reicht der"
+                warn "zentrale FRP/nginx-Server für $NEW keine WebSockets durch (Küchenmonitor/Kasse: \"Offline\")."
+                warn "Dort im nginx-Eintrag für $NEW wie bei den anderen Kassen-Domains ergänzen:"
+                warn "  location ~ ^/apps?/ { … proxy_http_version 1.1;"
+                warn "      proxy_set_header Upgrade \$http_upgrade; proxy_set_header Connection \"upgrade\"; }"
+            else
+                warn "Live-Verbindung von außen: HTTP $code statt 101 – zuerst den lokalen Fehler oben beheben."
+            fi
+        fi
     else
         warn "https://${NEW} von außen noch nicht erreichbar (HTTP ${code:-–}) – DNS und zentraler FRP/nginx-Server?"
     fi
