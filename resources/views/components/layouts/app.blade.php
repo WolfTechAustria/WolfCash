@@ -24,11 +24,15 @@
 </head>
 <body
     class="min-h-screen bg-ink font-sans text-fg antialiased"
-    @if(request()->routeIs(['pos.*', 'production.index'])) data-connection-monitor @endif
+    @if(request()->routeIs(['pos.*', 'production.*'])) data-connection-monitor @endif
 >
 
 @php
-    $isFloor = request()->routeIs(['pos.*', 'production.index']);
+    /*
+     * Betriebsseiten ohne Seitennavigation: Kassen, Küchenmonitor
+     * und dessen Artikelseite.
+     */
+    $isFloor = request()->routeIs(['pos.*', 'production.*']);
 
     /*
      * Sidebar-Navigation für den Backoffice-Bereich, gruppiert
@@ -160,7 +164,7 @@
 
     {{-- Nachrichten aus der Adminoberfläche (Admin → Nachrichten) --}}
     <livewire:floor.staff-messages
-        :area="request()->routeIs('production.index') ? \App\Models\StaffMessage::AREA_KITCHEN : \App\Models\StaffMessage::AREA_SERVICE"
+        :area="request()->routeIs('production.*') ? \App\Models\StaffMessage::AREA_KITCHEN : \App\Models\StaffMessage::AREA_SERVICE"
     />
 
 @else
