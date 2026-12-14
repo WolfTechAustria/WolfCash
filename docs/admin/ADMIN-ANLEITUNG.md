@@ -1,96 +1,140 @@
-# WolfCash – Anleitung Adminoberfläche
+# WolfCash – Anleitung und Dokumentation
 
-Diese Anleitung beschreibt alle Bereiche der WolfCash-Adminoberfläche: Einrichtung von Speisekarte, Tischen und Druckern, laufende Kontrolle von Bestellungen und Stornos sowie den täglichen Abschluss.
+Diese Anleitung beschreibt alle Funktionen von WolfCash: die Einrichtung von Speisekarte, Tischen, Druckern und Kartenterminals, die Arbeit an Kasse und Küchenmonitor, Self Ordering für Gäste, die Kontrolle von Bestellungen und Stornos sowie den täglichen Abschluss.
 
-> Die Screenshots zeigen Beispieldaten. Beträge, Produkte und Tische sind frei erfunden.
+Sie ist auch direkt im Programm unter **Hilfe → Anleitung** zu finden und wird mit jeder neuen Funktion erweitert.
 
 ## Inhalt
 
-1. [Anmelden und Navigation](#1-anmelden-und-navigation)
-2. [Ersteinrichtung – empfohlene Reihenfolge](#2-ersteinrichtung--empfohlene-reihenfolge)
-3. [Speisekarte](#3-speisekarte)
-   - [Produktgruppen](#31-produktgruppen)
-   - [Kategorien](#32-kategorien)
-   - [Produkte](#33-produkte)
-4. [Tische und QR-Codes](#4-tische-und-qr-codes)
-5. [Bestellungen und Auswertungen](#5-bestellungen-und-auswertungen)
-   - [Bestellungen](#51-bestellungen)
-   - [Bestellung im Detail](#52-bestellung-im-detail)
-   - [Stornos](#53-stornos)
-   - [Tagesübersicht und Tagesabschluss](#54-tagesübersicht-und-tagesabschluss)
-   - [Tagesabschlüsse (Historie)](#55-tagesabschlüsse-historie)
-   - [Verkaufsstatistik](#56-verkaufsstatistik)
-6. [Technik](#6-technik)
-   - [Drucker](#61-drucker)
-   - [Arbeitsplätze](#62-arbeitsplätze)
-   - [Druckjobs](#63-druckjobs)
-   - [Geräte](#64-geräte)
-7. [Einstellungen](#7-einstellungen)
-8. [System zurücksetzen](#8-system-zurücksetzen)
-9. [Täglicher Ablauf – Checkliste](#9-täglicher-ablauf--checkliste)
-10. [Wichtige Hinweise und bekannte Einschränkungen](#10-wichtige-hinweise-und-bekannte-einschränkungen)
-11. [Anhang: Technische Voraussetzungen](#11-anhang-technische-voraussetzungen)
+1. Überblick: Was WolfCash kann
+2. Anmelden, Navigation und Übersicht
+3. Ersteinrichtung – empfohlene Reihenfolge
+4. Speisekarte
+5. Tische und QR-Codes
+6. Kasse und Küche im Betrieb
+7. Bestellungen und Auswertungen
+8. Technik
+9. Einstellungen
+10. System zurücksetzen
+11. Automatische Abläufe im Hintergrund
+12. Täglicher Ablauf – Checkliste
+13. Wichtige Hinweise und bekannte Einschränkungen
+14. Anhang: Technische Voraussetzungen
+
+> **Hinweis:** Die Screenshots zeigen Beispieldaten. Beträge, Produkte und Tische sind frei erfunden. Einzelne Screenshots können älter sein als die beschriebene Funktion – maßgeblich ist der Text.
 
 ---
 
-## 1. Anmelden und Navigation
+## 1. Überblick: Was WolfCash kann
 
-### Anmelden
+WolfCash ist ein Kassensystem für Gastronomie und Vereinsfeste. Es läuft im Browser oder in der WolfCash-App – am PC, Tablet, Handy oder auf einem fest installierten Kassenbildschirm.
 
-Rufe die Adresse des Kassensystems mit `/login` auf (z. B. `https://kassa.example.at/login`). Gib **E-Mail** und **Passwort** ein und klicke auf **Anmelden**. Stimmen die Daten nicht, erscheint „Login fehlgeschlagen.“.
+### 1.1 Die Bausteine
+
+| Baustein | Wofür | Wer nutzt es |
+|---|---|---|
+| **Kellner-Kasse** | Tisch wählen, bonieren, stornieren, abrechnen | Kellner auf freigegebenen Geräten |
+| **Stationärkasse** | Schank- oder Bonverkauf an einem festen Platz, druckt einen Bestellbon | Personal an der Schank/Kassa |
+| **Abrechnung** | Bar, Karte (SumUp-Terminal oder Tap to Pay), Bon/Gutschein, Teilzahlungen | Kellner, Kassa |
+| **Küchenmonitor** | Bons am Bildschirm abarbeiten, Druckprobleme beheben, Artikel sperren | Küche, Schank, Grill |
+| **Self Ordering** | Gäste bestellen und bezahlen per QR-Code am Tisch | Gäste |
+| **Backoffice** | Speisekarte, Tische, Drucker, Geräte, Auswertungen, Tagesabschluss | Admins und Mitarbeiter |
+
+### 1.2 Rollen und Rechte
+
+Es gibt zwei Benutzerrollen. Kellner brauchen kein eigenes Konto: Sie arbeiten auf **freigegebenen Geräten** (siehe [Geräte](#84-gerate-und-wolfcash-app)).
+
+| Rolle | Darf |
+|---|---|
+| **Admin** | alles: Speisekarte, Tische, Drucker, Arbeitsplätze, Geräte, Kartenterminals, Benutzer, Protokoll, Updates, Einstellungen, System zurücksetzen |
+| **Mitarbeiter** | den Betrieb: Übersicht, Bestellungen (inkl. nachträglich stornieren und Belege nachdrucken), Stornos, Tagesübersicht und **Tagesabschluss**, Tagesabschlüsse, Verkaufsstatistik, Nachrichten, Druckjobs, Kasse und Küchenmonitor |
+
+Menüpunkte, die nur Admins bedienen dürfen, sehen Mitarbeiter gar nicht. Auch ein direkter Aufruf wird mit „Nur für Admins.“ abgewiesen.
+
+---
+
+## 2. Anmelden, Navigation und Übersicht
+
+### 2.1 Anmelden
+
+Rufe die Adresse des Kassensystems mit `/login` auf (z. B. `https://kassa.example.at/login`). Gib **E-Mail** und **Passwort** ein und klicke auf **Anmelden**. Stimmen die Daten nicht, erscheint „Login fehlgeschlagen.“. Jede Anmeldung und jeder Fehlversuch wird im [Protokoll](#87-protokoll) festgehalten.
 
 ![Anmeldeseite](screenshots/01-login.png)
 
-Nach erfolgreicher Anmeldung landest du auf der **Admin-Übersicht**. Dort führen zwei Kacheln direkt zur **Geräteverwaltung** bzw. zur Kasse (**POS öffnen**).
+Die Startseite `/` bietet zwei Wege: **zum Administrationsbereich** (Anmeldung) und **zum Bonieren** (Kasse).
 
-![Admin-Übersicht](screenshots/02-uebersicht.png)
+> **Hinweis:** Einen Abmelde-Button gibt es nicht. Die Sitzung läuft nach 120 Minuten ohne Aktivität automatisch ab. Ein „Passwort vergessen“ gibt es ebenfalls nicht – ein Admin vergibt unter [Benutzer](#86-benutzer) ein neues Passwort.
 
-> **Hinweis:** Benutzerkonten werden derzeit nicht über die Oberfläche verwaltet. Neue Admin-Zugänge legt der Techniker direkt am Server an (siehe [Anhang](#11-anhang-technische-voraussetzungen)). Alle angemeldeten Benutzer haben die gleichen Rechte. Einen Abmelde-Button gibt es aktuell nicht – nach 120 Minuten Inaktivität läuft die Sitzung automatisch ab.
+### 2.2 Navigation
 
-### Navigation
-
-Die Menüleiste links ist in vier Bereiche gegliedert:
+Die Menüleiste links ist in Bereiche gegliedert (Mitarbeiter sehen nur die Betriebsseiten):
 
 | Bereich | Menüpunkte |
 |---|---|
 | *(Stammdaten)* | Übersicht, Tische, Produkte, Produktgruppen, Kategorien |
-| **Bestellungen** | Bestellungen, Stornos, Tagesübersicht, Tagesabschlüsse, Verkaufsstatistik |
-| **Technik** | Drucker, Arbeitsplätze, Druckjobs, Geräte |
+| **Bestellungen** | Bestellungen, Stornos, Tagesübersicht, Tagesabschlüsse, Verkaufsstatistik, Nachrichten |
+| **Technik** | Drucker, Arbeitsplätze, Druckjobs, Geräte, Kartenterminals, Benutzer, Protokoll, Updates |
+| **Hilfe** | Anleitung (diese Seite) |
 | **Gefahrenzone** | System zurücksetzen (rot) |
 
-Unten in der Leiste öffnet **Einstellungen** ein kleines Menü mit **Allgemeine Einstellungen** und **Kasse öffnen**.
+Unten in der Leiste sitzen der Schalter **Nachtansicht / Tagansicht** und **Einstellungen**. Einstellungen öffnet ein kleines Menü mit **Allgemeine Einstellungen** (nur Admins) und **Kasse öffnen**.
 
 ![Einstellungsmenü in der Seitenleiste](screenshots/22-menue-einstellungen.png)
 
 Auf Smartphone und Tablet ist das Menü eingeklappt. Du öffnest es über das **☰-Symbol** rechts oben.
 
-<p>
-  <img src="screenshots/23-mobil-bestellungen.png" alt="Mobile Ansicht" width="260">
-  &nbsp;
-  <img src="screenshots/24-mobil-menue.png" alt="Mobiles Menü" width="260">
-</p>
+![Mobile Ansicht](screenshots/23-mobil-bestellungen.png)
+
+![Mobiles Menü](screenshots/24-mobil-menue.png)
+
+### 2.3 Übersicht (Dashboard)
+
+<!-- seite: admin.dashboard -->
+
+Nach der Anmeldung landest du auf der **Übersicht**. Sie aktualisiert sich alle 30 Sekunden von selbst. Oben führen **Tagesübersicht** und **Kasse öffnen** direkt weiter.
+
+![Übersicht](screenshots/02-uebersicht.png)
+
+**Kennzahlen des Tages:**
+
+- **Umsatz heute** mit Trend gegenüber gestern zur gleichen Uhrzeit
+- **Zahlungen** (Anzahl und Ø Beleg), **Offen** (offene Bestellungen und Betrag)
+- **Tische belegt** (ohne stationäre Kassen), **Bestellungen heute**, **Stornos heute**
+- **Tagesabschluss** – „✓ Abgeschlossen um …“ oder „Noch offen“
+
+Eingelöste Bons/Gutscheine zählen nicht zum Umsatz, sie werden bei den Zahlungsarten mit „nicht im Umsatz enthalten“ gekennzeichnet.
+
+**Diagramme:** Umsatz nach Stunde, Letzte 7 Tage, Zahlungsarten und Top-Produkte (mit Link zur Statistik).
+
+**Betrieb:** Geräte online (in den letzten 5 Minuten gemeldet), Geräte, die auf Freigabe warten, Druckjobs in der Warteschlange und fehlgeschlagene Drucke heute.
+
+> ⚠️ **Achtung – „Kartenzahlung prüfen“:** Erscheint diese rote Zeile, wurde bei SumUp abgebucht, die Zahlung konnte aber nicht verbucht werden. Prüfe die Zahlung mit der angezeigten Transaktions-ID im SumUp-Dashboard und erstatte sie dort oder kassiere die Bestellung anders ab.
+
+**Serverauslastung:** Rechnername, Versionen, Laufzeit, CPU, Arbeitsspeicher und Speicherplatz mit Ampel (**Erhöht** ab 70 %, **Kritisch** ab 90 %), Datenbank, Warteschlange, fehlgeschlagene Jobs und der Zustand der **Live-Updates (Reverb)**.
 
 ---
 
-## 2. Ersteinrichtung – empfohlene Reihenfolge
+## 3. Ersteinrichtung – empfohlene Reihenfolge
 
 Viele Einträge bauen aufeinander auf: Ein Produkt braucht eine Kategorie, eine Kategorie braucht eine Gruppe und legt fest, auf welchem Drucker und an welchem Arbeitsplatz gedruckt wird. Richte das System daher in dieser Reihenfolge ein:
 
-| # | Schritt | Menü | Warum zuerst? |
-|---|---|---|---|
-| 1 | Drucker anlegen und Testdruck | Technik → Drucker | Wird in den Kategorien ausgewählt |
-| 2 | Arbeitsplätze anlegen (z. B. Schank, Küche, Grill) | Technik → Arbeitsplätze | Ohne Arbeitsplatz wird **nichts gedruckt** |
-| 3 | Produktgruppen anlegen (z. B. Getränke, Speisen) | Produktgruppen | Oberste Ebene der Speisekarte |
-| 4 | Kategorien anlegen, Drucker und Arbeitsplatz zuordnen | Kategorien | Steuert den Bondruck |
-| 5 | Produkte mit Preis, Druckmodus und Bestand anlegen | Produkte | – |
-| 6 | Tische anlegen | Tische | – |
-| 7 | Belegdruck und ggf. Self Ordering einstellen | Einstellungen | – |
-| 8 | QR-Tischkarten erzeugen und drucken (nur bei Self Ordering) | Tische | – |
-| 9 | Kassengeräte öffnen und freigeben | Technik → Geräte | – |
+| # | Schritt | Menü |
+|---|---|---|
+| 1 | Weitere Benutzer anlegen (Admins, Mitarbeiter) | Technik → Benutzer |
+| 2 | Drucker anlegen und **Testdruck** | Technik → Drucker |
+| 3 | Arbeitsplätze anlegen (z. B. Schank, Küche, Grill) – ohne Arbeitsplatz wird **nichts gedruckt** | Technik → Arbeitsplätze |
+| 4 | Produktgruppen anlegen (z. B. Getränke, Speisen) | Produktgruppen |
+| 5 | Kategorien anlegen, Drucker und Arbeitsplatz zuordnen | Kategorien |
+| 6 | Produkte mit Preis, Druckmodus und Bestand anlegen | Produkte |
+| 7 | Tische und stationäre Kassen anlegen, Drucker je Kasse wählen | Tische |
+| 8 | Belegdrucker, Belegtext, Zahlungsarten und ggf. Self Ordering einstellen | Einstellungen |
+| 9 | SumUp verbinden und Kartenterminals koppeln (nur bei Kartenzahlung) | Technik → Kartenterminals |
+| 10 | QR-Tischkarten erzeugen und drucken (nur bei Self Ordering) | Tische |
+| 11 | Kassengeräte und Küchenmonitore einrichten und **freigeben** | Technik → Geräte |
 
 ---
 
-## 3. Speisekarte
+## 4. Speisekarte
 
 Die Speisekarte hat drei Ebenen:
 
@@ -100,101 +144,100 @@ Produktgruppe   (z. B. Getränke)
      └─ Produkt (z. B. Märzen 0,5l) → Preis, Druckmodus, Bestand
 ```
 
-### 3.1 Produktgruppen
+### 4.1 Produktgruppen
 
-**Menü:** Produktgruppen
+<!-- seite: admin.product-groups -->
 
-Produktgruppen sind die oberste Ebene, meist „Getränke“ und „Speisen“. Die Reihenfolge wird auch in der Gäste-Bestellseite (Self Ordering) verwendet.
+Produktgruppen sind die oberste Ebene, meist „Getränke“ und „Speisen“. Ihre Reihenfolge gilt auch in der Kasse und auf der Gäste-Bestellseite.
 
 ![Produktgruppen](screenshots/05-produktgruppen.png)
-
-**So legst du eine Gruppe an:**
 
 1. Namen eingeben (z. B. „Speisen“).
 2. **Speichern** klicken.
 
-**Bearbeiten:** **Bearbeiten** lädt den Namen ins Formular oben. Ändere ihn und klicke auf **Speichern**.
+- **Bearbeiten** lädt den Namen ins Formular oben.
+- **Reihenfolge ändern:** Zeile am Griff **⠿** an die gewünschte Position ziehen – wird sofort gespeichert.
+- **Löschen** geht nur, wenn der Gruppe keine Kategorien mehr zugeordnet sind. Es erfolgt **keine Sicherheitsabfrage**.
 
-**Reihenfolge ändern:** Ziehe eine Zeile am Griff **⠿** an die gewünschte Position. Die Reihenfolge wird sofort gespeichert.
+### 4.2 Kategorien
 
-**Löschen:** Das geht nur, wenn der Gruppe keine Kategorien mehr zugeordnet sind. Es erfolgt **keine Sicherheitsabfrage**.
+<!-- seite: admin.product-categories -->
 
-### 3.2 Kategorien
-
-**Menü:** Kategorien (Seitentitel „Produktkategorien“)
-
-Die Kategorie bestimmt, **wo** ein Produkt gedruckt und zubereitet wird.
+Die Kategorie (Seitentitel „Produktkategorien“) bestimmt, **wo** ein Produkt gedruckt und zubereitet wird.
 
 ![Produktkategorien](screenshots/06-kategorien.png)
 
 | Feld | Pflicht | Bedeutung |
 |---|---|---|
 | Gruppe | ja | Zugehörige Produktgruppe |
-| Drucker | nein | Bondrucker, auf dem die Bestellbons gedruckt werden |
+| Drucker | nein | Bondrucker für die Bestellbons |
 | Arbeitsplatz | nein* | Station in Küche/Schank (z. B. Grill) |
 | Name | ja | z. B. „Bier“, „Vom Grill“ |
 
-> **Wichtig – Arbeitsplatz nicht vergessen:** Bons werden **pro Arbeitsplatz** erstellt. Eine Kategorie **ohne Arbeitsplatz** erzeugt keinen Bon und erscheint nicht am Küchenmonitor – auch wenn ein Drucker ausgewählt ist. Hat sie einen Arbeitsplatz, aber keinen Drucker, erscheint die Bestellung nur am Küchenmonitor.
+> **Wichtig – Arbeitsplatz nicht vergessen:** Bons werden **pro Arbeitsplatz** erstellt. Eine Kategorie **ohne Arbeitsplatz** erzeugt keinen Bon und erscheint nicht am Küchenmonitor – auch wenn ein Drucker ausgewählt ist. Hat sie einen Arbeitsplatz, aber keinen Drucker, wird die Bestellung nur am Küchenmonitor angezeigt.
 
-Mit **Filter nach Gruppe** blendest du nur die Kategorien einer Gruppe ein. Die Reihenfolge änderst du wie bei den Gruppen über den Griff **⠿**. Löschen ist nur möglich, wenn der Kategorie keine Produkte zugeordnet sind.
+Mit **Filter nach Gruppe** blendest du nur die Kategorien einer Gruppe ein. Die Reihenfolge änderst du über den Griff **⠿**. Löschen (ohne Sicherheitsabfrage) ist nur möglich, wenn der Kategorie keine Produkte zugeordnet sind.
 
-### 3.3 Produkte
+### 4.3 Produkte
 
-**Menü:** Produkte
+<!-- seite: admin.products -->
 
 ![Produkte](screenshots/07-produkte.png)
 
 **So legst du ein Produkt an:**
 
 1. **Name** eingeben.
-2. **Kategorie** wählen.
+2. **Kategorie** wählen (angezeigt als „Gruppe → Kategorie“).
 3. **Preis (€)** eingeben (Bruttopreis, z. B. `4.60`).
 4. **Druckmodus** wählen:
    - **Sammelbon** – alle Stück eines Produkts auf einem Bon (Standard).
-   - **Einzelbons** – ein eigener Bon pro Stück (praktisch z. B. für Grillhendl, wenn jede Portion einzeln ausgegeben wird).
+   - **Einzelbons** – ein eigener Bon pro Stück (z. B. für Grillhendl, wenn jede Portion einzeln ausgegeben wird).
    - **Nicht drucken** – es wird kein Bon erzeugt (z. B. Kaffee, den der Kellner selbst macht).
-5. **Bestand** eingeben:
-   - `-1` = **unbegrenzt** (Standard).
-   - Eine Zahl, z. B. `40`, wird bei jeder Bestellung heruntergezählt. Bei `0` ist das Produkt ausverkauft.
+5. **Bestand** eingeben: `-1` = **unbegrenzt** (Standard), sonst die verfügbare Stückzahl. Sie wird bei jeder Bestellung heruntergezählt, bei `0` ist das Produkt ausverkauft.
 6. **Aktiv** angehakt lassen, damit das Produkt in der Kasse erscheint.
 7. **Produkt speichern** klicken.
 
-**Liste:** Die Tabelle zeigt pro Produkt Gruppe, Kategorie, den (von der Kategorie geerbten) Drucker und Arbeitsplatz, Preis, Druckmodus, Bestand und Status. Oben rechts filterst du nach Kategorie oder suchst nach dem Namen.
+**Liste:** Pro Produkt stehen Gruppe, Kategorie, der (von der Kategorie geerbte) Drucker und Arbeitsplatz, Preis, Druckmodus, Bestand und Status. Oben filterst du nach Kategorie oder suchst nach dem Namen. Mit dem Griff **⠿** änderst du die Reihenfolge in der Kasse – das wirkt auf die gerade angezeigte (gefilterte) Liste.
 
-**Aktiv/Inaktiv:** Ein Klick auf den Status-Button schaltet um. Inaktive Produkte verschwinden aus Kasse und Self-Order-Seite, bleiben aber in allen Auswertungen erhalten.
+- **Aktiv/Inaktiv:** Ein Klick auf den Status-Button schaltet um. Inaktive Produkte verschwinden aus Kasse und Self-Order-Seite, bleiben aber in allen Auswertungen erhalten.
+- **Von Küche gesperrt:** Dieses Kennzeichen erscheint, wenn die Küche den Artikel am Küchenmonitor gesperrt hat (siehe [Artikel sperren](#67-artikel-sperren-und-bestand-andern)).
+- Anlegen, Ändern, Löschen und Umschalten werden mit alten und neuen Werten im [Protokoll](#87-protokoll) festgehalten.
 
-> **Bestand und Reservierung:** Sobald ein Produkt in einem Warenkorb liegt (Kellner, Stationärkasse oder Gast), wird es reserviert. Abgebucht wird erst beim Bonieren bzw. nach erfolgreicher Online-Zahlung. Nicht abgeschlossene Reservierungen verfallen nach 15 Minuten.
+> **Bestand und Reservierung:** Sobald ein Produkt in einem Warenkorb liegt (Kellner, Stationärkasse oder Gast), wird es reserviert. Abgebucht wird erst beim Bonieren bzw. nach erfolgreicher Online-Zahlung. Nicht abgeschlossene Reservierungen verfallen nach 15 Minuten, während einer Self-Order-Zahlung nach 60 Minuten.
 
 > ⚠️ **Produkte nicht löschen, sondern deaktivieren!** **Löschen** hat keine Sicherheitsabfrage und entfernt das Produkt **aus allen bisherigen Bestellungen**. Dadurch ändern sich Bestellhistorie und Statistiken rückwirkend. Setze Produkte, die nicht mehr verkauft werden, einfach auf **Inaktiv**.
 
 ---
 
-## 4. Tische und QR-Codes
+## 5. Tische und QR-Codes
 
-**Menü:** Tische (Seitentitel „Tischverwaltung“)
+<!-- seite: admin.tables -->
+
+Die Tischverwaltung enthält die Tische für die Kellner-Kasse und die **stationären Kassen**.
 
 ![Tischverwaltung](screenshots/03-tische.png)
 
-### Tisch anlegen
+### 5.1 Tisch anlegen
 
 | Feld | Pflicht | Bedeutung |
 |---|---|---|
 | Tischnummer | ja | Freitext, max. 20 Zeichen (z. B. `12`, `T3`, `Bar`) |
 | Bezeichnung | nein | z. B. „Terrasse“ |
-| Stationäre Kasse | nein | Tisch dient als fest installierte Kasse (z. B. Schankverkauf) |
+| Stationäre Kasse | nein | Der Tisch dient als fest installierte Kasse (z. B. Schankverkauf) |
 
-Klicke auf **Tisch anlegen**. Neue Tische sind sofort in der Kasse wählbar, Self Ordering ist für sie automatisch aktiviert. Nachträglich umbenennen lässt sich ein Tisch derzeit nicht – im Zweifel löschen und neu anlegen.
+Klicke auf **Tisch anlegen**. Neue Tische sind sofort in der Kasse wählbar, Self Ordering ist für sie automatisch aktiviert. Ist Self Ordering in den Einstellungen eingeschaltet, wird auch gleich der QR-Code erzeugt. Nachträglich umbenennen lässt sich ein Tisch nicht – im Zweifel löschen und neu anlegen.
 
-### Spalten und Schalter in der Liste
+### 5.2 Spalten und Schalter in der Liste
 
 - **Status** – „Frei“ oder „Belegt“ (nur Anzeige).
 - **Self Ordering** – Schalter **Self Order aktiv / aus** für diesen Tisch, darunter „QR vorhanden“ bzw. „QR fehlt“.
-- **Stationäre Kasse** – Schalter **Stationär aktiv / aus**. Wenn aktiv, öffnet der Link **Kasse öffnen** die stationäre Kasse dieses Tisches in einem neuen Tab. Bestellungen einer stationären Kasse werden immer auf dem eigens dafür konfigurierten Drucker gedruckt.
-- **Aktion** – **Löschen** (mit Sicherheitsabfrage) und **QR erzeugen / QR anzeigen**.
+- **Stationäre Kasse** – Schalter **Stationär aktiv / aus**. Wenn aktiv, öffnet **Kasse öffnen** die stationäre Kasse dieses Tisches in einem neuen Tab.
+- **Drucker (Bons & Belege)** – nur bei stationären Kassen: Hier kommen die Bestellbons **und** die Zahlungsbelege dieser Kasse heraus. **Standard** verwendet den Standard-Drucker aus den [Einstellungen](#91-drucker).
+- **Aktion** – **Löschen** (mit Rückfrage „Tisch wirklich löschen?“) und **QR erzeugen / QR anzeigen**.
 
-> ⚠️ **Beim Löschen eines Tisches werden alle Bestellungen dieses Tisches mitgelöscht** – samt Positionen und Zahlungen. Lösche Tische daher nur vor dem Betrieb oder im Zuge eines System-Resets.
+> ⚠️ **Achtung: Beim Löschen eines Tisches werden alle Bestellungen dieses Tisches mitgelöscht** – samt Positionen und Zahlungen. Lösche Tische daher nur vor dem Betrieb oder im Zuge eines System-Resets.
 
-### QR-Codes für Self Ordering
+### 5.3 QR-Codes für Self Ordering
 
 Mit **QR erzeugen** bzw. **QR anzeigen** öffnet sich das QR-Fenster des Tisches:
 
@@ -205,36 +248,156 @@ Mit **QR erzeugen** bzw. **QR anzeigen** öffnet sich das QR-Fenster des Tisches
 | **Link testen** | Öffnet die Gäste-Bestellseite des Tisches in einem neuen Tab |
 | **PDF-Tischkarte herunterladen** | Tischaufsteller im Format A6 mit Überschrift, Tischnummer und QR-Code |
 | **QR als PNG herunterladen** | Dieselbe Karte als Bilddatei (300 dpi), z. B. für eigene Layouts |
-| **QR-Code neu erzeugen** | Erzeugt einen neuen Code. **Der alte Code funktioniert danach nicht mehr** – die Tischkarte muss neu gedruckt werden. |
+| **QR-Code neu erzeugen** | Erzeugt nach Rückfrage einen neuen Code. **Der alte Code funktioniert danach nicht mehr** – die Tischkarte muss neu gedruckt werden. |
 
-Ein QR-Code bleibt dauerhaft gültig, solange er nicht neu erzeugt wird. Über **Alle QR-Tischkarten als PDF** (oberhalb der Tabelle) lädst du die Karten aller Tische mit aktivem Self Ordering und vorhandenem QR-Code in einer Datei herunter. Tische ohne QR-Code werden dabei übersprungen – öffne bei diesen vorher einmal **QR erzeugen**.
+Ein QR-Code bleibt dauerhaft gültig, solange er nicht neu erzeugt wird. Über **Alle QR-Tischkarten als PDF** (oberhalb der Tabelle) lädst du die Karten aller Tische mit aktivem Self Ordering und vorhandenem QR-Code in einer Datei herunter.
 
-Überschrift und Untertitel der Karten legst du unter [Einstellungen](#7-einstellungen) fest. Damit Gäste bestellen können, muss Self Ordering **sowohl in den Einstellungen als auch beim Tisch** aktiviert sein.
+Überschrift und Untertitel der Karten legst du in den [Einstellungen](#95-self-ordering) fest. Damit Gäste bestellen können, muss Self Ordering **sowohl in den Einstellungen als auch beim Tisch** aktiviert sein.
 
 ---
 
-## 5. Bestellungen und Auswertungen
+## 6. Kasse und Küche im Betrieb
 
-Die Seiten in diesem Bereich dienen der Kontrolle. Bestellungen, Zahlungen und Stornos selbst werden in der Kasse (POS) erfasst – nicht in der Adminoberfläche.
+### 6.1 Gerätefreigabe und Zugang
 
-### 5.1 Bestellungen
+Kasse und Küchenmonitor öffnen nur:
 
-**Menü:** Bestellungen → Bestellungen
+- angemeldete Benutzer (Admin oder Mitarbeiter),
+- die WolfCash-App auf einem freigegebenen Gerät,
+- Browser, die unter [Geräte](#84-gerate-und-wolfcash-app) **freigegeben** sind.
+
+Jedes andere Gerät sieht die Seite **„Gerät wartet auf Freigabe“** mit einem vierstelligen **Geräte-Code**. Es meldet sich dabei selbst unter Geräte an. Gib es dort frei (der Code steht neben dem Namen) – die Seite lädt danach von selbst weiter. Ein gesperrtes Gerät sieht „Zugriff gesperrt“; wird es mitten in der Arbeit gesperrt, wird es beim nächsten Klick abgewiesen.
+
+In der Kopfzeile von Kasse und Küchenmonitor stehen das Kennzeichen **Lokal** (Verbindung über das lokale Netz), der Tag/Nacht-Schalter und **Verlassen** (zurück ins Backoffice). In der App findest du im Menü **⋮** den Punkt **Kassensystem wechseln**. Bei Netzproblemen oder wenn der Server nicht erreichbar ist, blendet die Seite einen Hinweis ein.
+
+### 6.2 Kellner-Kasse
+
+<!-- seite: pos.index -->
+
+**Tisch wählen:** Unter **Tischauswahl** wechselst du zwischen **Nummer** (Ziffernblock, **OK**) und **Liste** (Tischkacheln: grün „Frei“, rot mit offenem Betrag). Stationäre Kassen erscheinen hier nicht.
+
+**Bestellen:**
+
+1. Über die Gruppen-Reiter und Kategorie-Chips die Produkte einblenden.
+2. Produkte antippen – sie landen im **Warenkorb**. Mit −/+ änderst du die Menge, im Feld **Notiz** hältst du Wünsche fest (z. B. „ohne Zwiebeln“).
+3. **Bonieren** schickt die Bestellung an Küche und Drucker.
+4. **Abrechnen** öffnet die [Abrechnung](#65-abrechnen).
+
+Produkte zeigen **Ausverkauft**, **Gesperrt** (von der Küche) oder bei weniger als 20 Stück den Restbestand. Die Anzeige aktualisiert sich laufend. Unter **Bereits boniert** stehen die schon bestellten Positionen dieses Tisches. Am Handy öffnest du den Warenkorb über die Leiste „N Artikel im Warenkorb“.
+
+> **Hinweis:** Ist der heutige Tag bereits [abgeschlossen](#74-tagesubersicht-und-tagesabschluss), sind Bonieren, Bezahlen und Stornieren bis Mitternacht gesperrt.
+
+### 6.3 Stornieren an der Kasse
+
+Bei jeder bonierten Position am geöffneten Tisch gibt es **Stornieren**:
+
+1. Stornomenge mit −/+ wählen.
+2. Grund antippen (**Falsch boniert**, **Kunde storniert**, **Nicht verfügbar**, **Qualitätsproblem**) oder einen eigenen Grund eingeben.
+3. **Stornieren** bestätigen.
+
+Der Bestand wird zurückgebucht. Wird alles storniert, ist der Tisch wieder frei. Nachträgliche Stornos (auch bereits bezahlter Positionen) machst du im Backoffice in der [Bestellung im Detail](#72-bestellung-im-detail).
+
+### 6.4 Stationärkasse
+
+Die stationäre Kasse öffnest du unter **Tische → Kasse öffnen** (oder am Kassenbildschirm direkt). Sie hat keine Tischauswahl, nur das Produktraster.
+
+- **Bonieren · Bon drucken** druckt einen Bestellbon auf dem Drucker dieser Kasse (statt auf den Druckern der Arbeitsplätze).
+- **Bons einzeln drucken (1 Bon pro Stück)** gilt nur für den aktuellen Vorgang – praktisch für den Verkauf von Getränke- oder Essensbons.
+- **Abrechnen** wie bei der Kellner-Kasse. Die Zahlungsart **Bon** gibt es hier nicht, weil an der Stationärkasse Bons verkauft und nicht eingelöst werden.
+
+### 6.5 Abrechnen
+
+Oben stehen **Gesamt**, **Bezahlt**, **Offen** und **Auswahl**.
+
+- **Teilzahlung:** Unter **Offene Positionen** einzelne Positionen antippen – sie wandern nach **Zu bezahlen**. Die Buttons **Auswahl · …** kassieren nur diese, **Rest · …** den ganzen offenen Betrag.
+- **Rechnungsempfänger (optional):** Name/Firma, Adresse und UID-Nummer werden auf den Beleg gedruckt.
+- **Zahlungen:** bisherige Zahlungen des Tisches, je mit **🖨 Beleg**.
+
+| Zahlungsart | Button | Voraussetzung |
+|---|---|---|
+| **Bar** | Auswahl · Bar / Rest · Bar | immer verfügbar |
+| **Karte** | Auswahl · Karte / Rest · Karte | Kartenzahlung eingeschaltet, SumUp-Terminal gekoppelt |
+| **Tap to Pay** | Auswahl · Tap to Pay / Rest · Tap to Pay | WolfCash-App am Android-Handy, SumUp verbunden |
+| **Bon** | Auswahl · Bon / Rest · Bon | „Bon / Gutschein“ eingeschaltet, nicht an der Stationärkasse |
+
+**Kartenzahlung:** WolfCash schickt den Betrag an das Terminal dieses Geräts (oder an das einzige vorhandene) und zeigt „Bitte am Terminal … bezahlen“. Bei Tap to Pay hält der Gast Karte oder Handy an das Kassengerät. **Abbrechen** stoppt den Vorgang. Wird abgebrochen oder abgelehnt, erscheint „Es wurde nichts abgebucht.“ Wurde abgebucht, aber die Buchung schlägt fehl, erstattet WolfCash automatisch oder meldet die Zahlung in der Übersicht unter „Kartenzahlung prüfen“.
+
+**Bon/Gutschein:** Nach der Rückfrage den Papierbon einbehalten. Eingelöste Bons zählen nicht noch einmal zum Umsatz.
+
+Nach vollständiger Zahlung erscheint **Zahlung erfolgreich** mit **Zahlungsbeleg drucken** und **Zurück zur Kasse**.
+
+> **Hinweis:** **Zahlungsbeleg drucken** funktioniert nur, wenn in den Einstellungen **Manueller Belegdruck** eingeschaltet und ein Belegdrucker gewählt ist. Sonst erscheint „Zahlung gebucht, aber der Beleg wurde nicht gedruckt …“.
+
+### 6.6 Küchenmonitor
+
+<!-- seite: production.index -->
+
+Der Küchenmonitor (`/production`) zeigt die Bons zum Abarbeiten. Oben filterst du nach **Arbeitsplatz** (oder **Alle**). Ein grüner Punkt zeigt die Live-Verbindung; ohne sie aktualisiert der Monitor alle 15 Sekunden.
+
+- **Position antippen** = fertig, erneut antippen = zurücksetzen. Bei Einzelbons wird jedes Stück einzeln abgehakt.
+- **Gesamten Bon fertigstellen** markiert nach Rückfrage alle Positionen, **Bon abschließen** entfernt einen fertigen Bon.
+- Stornierte Mengen erscheinen als „STORNO …“.
+
+> **Wichtig – was erscheint am Monitor?** Nur Bons, die **nicht sofort gedruckt** werden: Der Drucker der Kategorie druckt „Erst wenn der gesamte Bon fertig ist“ oder „Sobald eine Position fertig ist“, oder es gibt keinen (aktiven) Drucker. Mit dem Fertigmelden wird dann gedruckt.
+
+**Druckprobleme:** Konnte ein Bon nicht gedruckt werden oder ist ein Cloud-Drucker offline, erscheint eine rote Leiste mit **Anzeigen** und ein Ton. Je Bon wählst du **Erneut drucken** oder **Am Monitor abarbeiten** (der Bon wird dann nicht mehr gedruckt, sondern hier angezeigt). **Später** schließt den Hinweis.
+
+Alle Aktionen am Monitor stehen im [Protokoll](#87-protokoll). Wie ein eigener Küchenmonitor-Bildschirm eingerichtet wird, steht unter [Geräte](#84-gerate-und-wolfcash-app).
+
+### 6.7 Artikel sperren und Bestand ändern
+
+<!-- seite: production.articles -->
+
+Über **Artikel** im Küchenmonitor (das Badge zeigt die Zahl gesperrter Artikel) steuert die Küche selbst, was verkauft werden kann:
+
+- **Sperren** / **Freigeben** – gesperrte Artikel sind sofort an allen Kassen als „Gesperrt“ markiert und nicht bestellbar.
+- **Bestand** mit −/+ oder direkt eingeben; **∞** bzw. leeres Feld = unbegrenzt.
+- Status je Artikel: „Gesperrt seit …“, „Unbegrenzt“, „Ausverkauft“ oder „Noch N frei“.
+
+Sperren werden beim **Tagesabschluss** automatisch aufgehoben. Jede Änderung steht im Protokoll.
+
+### 6.8 Nachrichten an Kassen und Küche
+
+<!-- seite: admin.messages -->
+
+Unter **Bestellungen → Nachrichten** schicken Admins und Mitarbeiter kurze Nachrichten an die Geräte, z. B. „Tisch 12 wartet auf die Rechnung“.
+
+1. **Nachricht** eingeben (max. 500 Zeichen).
+2. **Empfänger** wählen: **Alle**, einen **Bereich** („Service (Kassen und App)“ oder „Küche/Bar (Arbeitsplatz-Monitore)“) oder **Einzelne Geräte**.
+3. **Senden**.
+
+Die Nachricht erscheint sofort als Popup in der geöffneten Kasse bzw. am Küchenmonitor (mit Vibration) und muss dort mit **Gelesen** bestätigt werden. Geräte ohne offene Kasse sehen sie beim nächsten Öffnen – bis 12 Stunden nach dem Senden. Unter **Gesendet** siehst du die letzten 30 Nachrichten und welche Geräte sie gelesen haben.
+
+### 6.9 Self Ordering für Gäste
+
+Gäste scannen den QR-Code auf der Tischkarte und bestellen auf ihrem Handy:
+
+1. Produkte über die Reiter auswählen, bei Bedarf eine Notiz je Position.
+2. Unter **Deine Bestellung** prüfen und zur Bezahlung wechseln.
+3. Auf der SumUp-Zahlungsseite online bezahlen.
+4. Die Statusseite zeigt „Zahlung wird geprüft“, dann **Bestellung übermittelt**. Mit **Weitere Bestellung aufgeben** geht es zurück zur Karte.
+
+Erst nach bestätigter Zahlung entstehen Bestellung, Bons und Zahlung. Die Bestellung erscheint als bezahlte **Self Order** (Zahlungsart Karte) und wird automatisch gedruckt bzw. am Monitor angezeigt. Nicht bezahlte Bestellungen verfallen.
+
+> **Hinweis:** Self Ordering braucht eine SumUp-Verbindung (siehe [Kartenterminals](#85-kartenterminals-und-sumup)) und eine öffentlich per HTTPS erreichbare Adresse.
+
+---
+
+## 7. Bestellungen und Auswertungen
+
+Die Seiten in diesem Bereich dienen der Kontrolle. Bestellungen und Zahlungen werden in der Kasse erfasst.
+
+### 7.1 Bestellungen
+
+<!-- seite: admin.orders -->
 
 ![Bestellübersicht](screenshots/08-bestellungen.png)
 
-**Filter:**
+**Filter:** **Zeitraum** (Heute, Gestern, Diese Woche, Dieser Monat, Alle), **Status** (Offen, Boniert, Bezahlt, Storniert) und **Tisch**. **Filter zurücksetzen** stellt alles zurück.
 
-- **Zeitraum** – Heute (Standard), Gestern, Diese Woche, Dieser Monat, Alle.
-- **Status** – Offen, Boniert, Bezahlt, Storniert.
-- **Tisch**.
-- **Filter zurücksetzen** stellt alles auf den Standard zurück.
+**Kennzahlen oben:** Anzahl Bestellungen sowie die Summen *Ursprünglich*, *Storniert* und *Bezahlt*.
 
-**Kennzahlen oben:** Anzahl Bestellungen sowie Summen der Beträge *Ursprünglich*, *Storniert* und *Bezahlt*.
-
-> Die Summen beziehen sich nur auf die aktuell angezeigte Seite (25 Bestellungen). Für Tagessummen verwende die [Tagesübersicht](#54-tagesübersicht-und-tagesabschluss).
-
-**Begriffe:**
+> **Hinweis:** Die Summen beziehen sich nur auf die aktuell angezeigte Seite (25 Bestellungen). Für Tagessummen verwende die [Tagesübersicht](#74-tagesubersicht-und-tagesabschluss).
 
 | Begriff | Bedeutung |
 |---|---|
@@ -243,197 +406,275 @@ Die Seiten in diesem Bereich dienen der Kontrolle. Bestellungen, Zahlungen und S
 | Verrechenbar | Ursprünglich minus Storniert – das, was der Gast zahlen muss |
 | Bezahlt | Tatsächlich kassierter Betrag |
 
-Bestellungen von Gästen über den QR-Code tragen das Kennzeichen **Self Order**. Mit **Details** öffnest du eine Bestellung.
+Je Bestellung steht, mit welchem **Gerät** boniert wurde. Bestellungen von Gästen tragen das Kennzeichen **Self Order**. **Details** öffnet eine Bestellung.
 
-### 5.2 Bestellung im Detail
+### 7.2 Bestellung im Detail
 
 ![Bestelldetails](screenshots/09-bestellung-details.png)
 
-Die Detailseite zeigt:
-
 - **Kennzahlen** – Ursprünglich, Storniert, Verrechenbar, Bezahlt, Offen.
-- **Positionen** – jede Position mit bonierter, stornierter und verrechenbarer Menge. Bei stornierten Positionen gibt es eine **Stornohistorie** mit Menge, Zeitpunkt, Grund und Mitarbeiter.
-- **Zahlungen** – Zahlungsart (Barzahlung, Kartenzahlung, Gutschein, Rechnung, Auf Haus), Belegstatus und der Button **Beleg drucken**.
-- **Druckjobs** – welche Bons an welchen Drucker/Arbeitsplatz gingen und ob sie gedruckt wurden.
-- **Druckausgaben** – einzelne Belegausdrucke (Zahlungsbeleg, Belegkopie, Storno, Produktion).
+- **Positionen** – bonierte, stornierte und verrechenbare Menge, Uhrzeit und Herkunft (Gerät oder Benutzer). Bei Stornos gibt es eine **Stornohistorie** mit Menge, Zeitpunkt, Grund und Mitarbeiter.
+- **Zahlungen** – Zahlungsart (Barzahlung, Kartenzahlung, Bon/Gutschein), Gerät bzw. Benutzer, Belegstatus, Zahl der Nachdrucke und **Beleg drucken**.
+- **Druckjobs** und **Druckausgaben** – welche Bons und Belege wohin gingen und ob sie gedruckt wurden.
 
-**Beleg nachdrucken:** Klicke bei der Zahlung auf **Beleg drucken** und bestätige die Rückfrage. Nachdrucke werden als **Belegkopie** gekennzeichnet. Der Button ist ausgegraut, wenn der manuelle Belegdruck in den Einstellungen deaktiviert ist oder für ältere Zahlungen kein Beleg gespeichert wurde.
+**Beleg nachdrucken:** **Beleg drucken** klicken und die Rückfrage bestätigen. Nachdrucke werden als **Belegkopie** gekennzeichnet. Der Button ist ausgegraut, wenn der manuelle Belegdruck ausgeschaltet ist oder für ältere Zahlungen kein Beleg gespeichert wurde.
 
-**Position nachträglich stornieren:** Bei jeder Position mit offener Menge gibt es den Button **Stornieren**. Menge und Grund eingeben und bestätigen – der Bestand wird zurückgebucht und die Bestellsumme neu berechnet. Ein Stornobon für die Küche wird nur gedruckt, wenn das Häkchen gesetzt ist.
+**Position nachträglich stornieren:** Bei jeder Position mit offener Menge gibt es **Stornieren**. Stornomenge und Stornogrund eingeben und bestätigen – der Bestand wird zurückgebucht und die Summe neu berechnet. **Stornobon an die Küche drucken** nur anhaken, wenn die Position noch nicht zubereitet wurde.
 
-Ist die Position bereits bezahlt, wird die Zahlung um den stornierten Betrag reduziert. Ein anschließend gedruckter Beleg zeigt nur noch die verbleibenden Positionen, den korrigierten Gesamtbetrag und das Korrekturdatum. Den Betrag gibst du dem Gast selbst zurück (bei Kartenzahlung über das Kartenterminal). Wurde die Zahlung an einem bereits abgeschlossenen Tag gemacht, ist kein Storno mehr möglich.
+Ist die Position bereits bezahlt, wird die Zahlung um den stornierten Betrag reduziert. Ein danach gedruckter Beleg zeigt die verbleibenden Positionen, den korrigierten Betrag und das Korrekturdatum. Den Betrag gibst du dem Gast selbst zurück – bei Kartenzahlung über SumUp. Zahlungen eines bereits abgeschlossenen Tages lassen sich nicht mehr stornieren.
 
-### 5.3 Stornos
+### 7.3 Stornos
 
-**Menü:** Bestellungen → Stornos
+<!-- seite: admin.cancellations -->
 
 ![Stornos](screenshots/10-stornos.png)
 
-Hier findest du alle stornierten Positionen und Teilmengen. Du kannst nach **Zeitraum**, **Tisch**, **Produkt** und **Mitarbeiter** filtern oder im Feld **Suche** nach Produkt oder Stornogrund suchen. Die Kennzahlen (Stornovorgänge, stornierte Stück, stornierter Wert) gelten für **alle** gefilterten Stornos. Über **Bestellung** springst du zur zugehörigen Bestellung.
+Alle stornierten Positionen und Teilmengen. Filter: **Zeitraum**, **Tisch**, **Produkt**, **Mitarbeiter** und **Suche** (Produkt oder Grund). Die Kennzahlen (Stornovorgänge, stornierte Stück, stornierter Wert) gelten für **alle** gefilterten Stornos. Über **Bestellung** springst du zur zugehörigen Bestellung.
 
-### 5.4 Tagesübersicht und Tagesabschluss
+### 7.4 Tagesübersicht und Tagesabschluss
 
-**Menü:** Bestellungen → Tagesübersicht
+<!-- seite: admin.daily-summary -->
 
 ![Tagesübersicht eines offenen Tages](screenshots/11-tagesuebersicht.png)
 
-**Tag wählen:** Mit **←** und **→** blätterst du tageweise, über das Datumsfeld springst du zu einem bestimmten Tag, **Heute** kehrt zum aktuellen Tag zurück.
+**Tag wählen:** Mit **←** und **→** tageweise blättern, über das Datumsfeld springen, **Heute** kehrt zum aktuellen Tag zurück.
 
-**Kennzahlen:**
+**Kennzahlen:** Verrechenbarer Umsatz, Bezahlt, Noch offen, Storniert, Bar, Karte, Anzahl Zahlungen, Ursprünglicher Wert, **Bons eingelöst – nicht im Umsatz**, Bestellungen gesamt/bezahlt/offen, Vollstornos, Stornovorgänge und stornierte Stück. Darunter stehen die **offenen Bestellungen** und der **Zahlungsverlauf**.
 
-- Verrechenbarer Umsatz, Bezahlt, Noch offen, Storniert.
-- Bar, Karte, Anzahl Zahlungen, Ursprünglicher Wert.
-- Bestellungen gesamt / bezahlt / offen, Vollstornos, Stornovorgänge, stornierte Stück.
+**Nach Gerät:** Die Tabelle zeigt je Gerät, was boniert und was kassiert wurde („Ohne Gerät“ = z. B. Self Order). Ein Klick auf eine Zeile – oder der Filter **Gerät** – zeigt nur die Werte dieses Geräts: Zahlungen = mit diesem Gerät kassiert, Umsatz und Stornos = mit diesem Gerät boniert. Praktisch für die Abrechnung mit einzelnen Kellnern.
 
-Darunter stehen die **offenen Bestellungen** (anklickbar) und der **Zahlungsverlauf** des Tages.
+**PDF exportieren** lädt die Tagesübersicht als PDF herunter.
 
-#### Tagesabschluss durchführen
+**Tagesabschluss durchführen** (auch Mitarbeiter dürfen das):
 
-Der Tagesabschluss speichert alle Tageswerte **dauerhaft und unveränderlich** als Snapshot.
+1. Alle **offenen Bestellungen** in der Kasse abkassieren. Solange etwas offen ist, ist der Button gesperrt („Es sind noch N Bestellungen offen.“).
+2. Gerätefilter aufheben – abgeschlossen wird immer der ganze Tag.
+3. **Tagesabschluss durchführen** klicken und die Rückfrage bestätigen.
 
-1. Prüfe unter **Offene Bestellungen**, ob noch etwas offen ist, und kassiere diese Bestellungen in der Kasse ab. Solange offene Bestellungen existieren, ist der Button gesperrt („Es sind noch N Bestellungen offen.“).
-2. Klicke auf **Tagesabschluss durchführen**.
-3. Bestätige die Rückfrage „… wirklich abschließen? Dieser Vorgang kann nicht rückgängig gemacht werden.“
-
-Nach dem Abschluss zeigt die Seite **✓ Geschäftstag abgeschlossen** mit Abschlussnummer, Zeitpunkt und Benutzer:
+Der Abschluss speichert alle Tageswerte **dauerhaft und unveränderlich** und hebt die Artikel-Sperren der Küche auf. Danach zeigt die Seite **✓ Geschäftstag abgeschlossen** mit Nummer, Zeitpunkt und Benutzer.
 
 ![Abgeschlossener Tag](screenshots/12-tagesuebersicht-abgeschlossen.png)
 
-> ⚠️ **Heutigen Tag erst nach Betriebsende abschließen!** Nach dem Abschluss des *aktuellen* Tages sind bis Mitternacht **keine weiteren Bestellungen, Zahlungen oder Stornos** mehr möglich – auch nicht über Self Ordering. Ein Abschluss kann nicht rückgängig gemacht werden. Zukünftige Tage lassen sich nicht abschließen.
+> ⚠️ **Achtung: Heutigen Tag erst nach Betriebsende abschließen!** Danach sind bis Mitternacht **keine weiteren Bestellungen, Zahlungen oder Stornos** möglich – auch nicht über Self Ordering. Ein Abschluss kann nicht rückgängig gemacht werden. Zukünftige Tage lassen sich nicht abschließen.
 
-### 5.5 Tagesabschlüsse (Historie)
+### 7.5 Tagesabschlüsse
 
-**Menü:** Bestellungen → Tagesabschlüsse
+<!-- seite: admin.daily-closings -->
 
 ![Tagesabschlüsse](screenshots/13-tagesabschluesse.png)
 
-Liste aller abgeschlossenen Geschäftstage mit Bestellungen, Bezahlt, Bar, Karte, Storniert und dem abschließenden Mitarbeiter. Über **Jahr** filterst du nach Jahr. Die Kennzahlen oben summieren alle angezeigten Abschlüsse – praktisch z. B. für die Gesamtabrechnung einer Veranstaltung.
+Liste aller abgeschlossenen Geschäftstage mit Bestellungen, Bezahlt, Bar, Karte, Storniert und dem abschließenden Benutzer. Über **Jahr** filterst du nach Jahr. Die Kennzahlen oben summieren alle angezeigten Abschlüsse – z. B. für die Gesamtabrechnung einer Veranstaltung.
 
-**Details** öffnet den gespeicherten Snapshot mit allen Bestellungen, Zahlungen und Stornos dieses Tages:
+**Details** öffnet den gespeicherten Abschluss mit allen Bestellungen, Zahlungen und Stornos dieses Tages. Seine Werte werden nie neu berechnet, auch wenn sich später Produktnamen oder Preise ändern.
 
 ![Tagesabschluss im Detail](screenshots/14-tagesabschluss-details.png)
 
-Die Werte eines Abschlusses werden nie neu berechnet – auch dann nicht, wenn sich später Stammdaten (z. B. Produktnamen) ändern.
+### 7.6 Verkaufsstatistik
 
-### 5.6 Verkaufsstatistik
-
-**Menü:** Bestellungen → Verkaufsstatistik (Seitentitel „Produktauswertung“)
+<!-- seite: admin.product-reports -->
 
 ![Produktauswertung](screenshots/15-verkaufsstatistik.png)
 
-Zeigt pro Produkt die bestellte, verkaufte und stornierte Menge, den Durchschnittspreis, den Stornowert und den Umsatz – mit Gesamtzeile.
+Die Produktauswertung zeigt pro Produkt die bestellte, verkaufte und stornierte Menge, den Durchschnittspreis, den Stornowert und den Umsatz – mit Gesamtzeile und den Kennzahlen Verkaufte Produkte, Verkaufte Stück, Verrechenbarer Umsatz und Storniert.
 
-- **Zeitraum** – Heute, Gestern, Diese Woche, Dieser Monat, Dieses Jahr oder **Benutzerdefiniert** (mit Von/Bis-Datum).
-- **Kategorie** und **Produktsuche** schränken die Liste ein.
-- Die Spalten **Produkt**, **Verkauft**, **Storniert**, **Stornowert** und **Umsatz** lassen sich per Klick sortieren (↑/↓).
-
-> **Bekannter Fehler (Stand dieser Anleitung):** Unter dem Kategorienamen wird statt des Gruppennamens ein technischer Datensatz angezeigt (siehe Screenshot). Der Filter **Produktgruppe** funktioniert derzeit nicht zuverlässig – bitte stattdessen nach **Kategorie** filtern.
+- **Zeitraum** – Heute, Gestern, Diese Woche, Dieser Monat, Dieses Jahr oder **Benutzerdefiniert** (Von/Bis).
+- **Produktgruppe**, **Kategorie** und **Produktsuche** schränken die Liste ein.
+- Die Spalten **Produkt**, **Verkauft**, **Storniert**, **Stornowert** und **Umsatz** lassen sich per Klick sortieren.
+- **PDF exportieren** lädt die aktuelle Auswertung als PDF herunter.
 
 ---
 
-## 6. Technik
+## 8. Technik
 
-### 6.1 Drucker
+### 8.1 Drucker
 
-**Menü:** Technik → Drucker
+<!-- seite: admin.printers -->
 
 ![Drucker](screenshots/16-drucker.png)
 
-#### Drucker im Netzwerk suchen
+**Drucker im Netzwerk suchen:**
 
-1. Unter **Drucker im Netzwerk suchen** den **IP-Bereich** prüfen. Er ist mit dem Netz des Servers vorbelegt, z. B. `192.168.1.0/24`.
+1. Den **IP-Bereich (CIDR)** prüfen – er ist mit dem Netz des Servers vorbelegt, z. B. `192.168.1.0/24`.
 2. **Scan starten** klicken. Ein Fortschrittsbalken zeigt den Stand.
-3. Gefundene Bondrucker (Port 9100) werden aufgelistet. **Übernehmen** trägt IP und Port ins Formular ein. Bereits angelegte Drucker sind als „Bereits angelegt“ markiert.
+3. Gefundene Bondrucker (Port 9100) erscheinen in der Liste. **Übernehmen** trägt sie ins Formular ein; schon angelegte sind als „Bereits angelegt“ markiert.
 
-#### Drucker anlegen oder bearbeiten
+**Drucker anlegen oder bearbeiten:**
 
 | Feld | Bedeutung |
 |---|---|
 | Name | z. B. „Küchendrucker“ |
-| IP-Adresse | IP des Bondruckers im Netzwerk |
-| Druckzeitpunkt | Wann der Bon gedruckt wird (siehe unten) |
+| Anschluss | **Netzwerk** (der Server sendet an die IP-Adresse), **Star CloudPRNT** oder **Epson Server Direct Print** (der Drucker holt seine Bons selbst ab) |
+| IP-Adresse | nur bei Netzwerk |
+| Druckzeitpunkt | wann der Bon gedruckt wird (siehe unten) |
 
 **Druckzeitpunkt:**
 
-- **Sofort beim Bonieren** – der Bon wird gedruckt, sobald der Kellner die Bestellung abschickt (Standard, üblich für Schank und Bar).
-- **Erst wenn der gesamte Bon fertig ist** – gedruckt wird, wenn am Küchenmonitor der ganze Bon als fertig markiert wurde (z. B. als Ausgabebon).
+- **Sofort beim Bonieren** – üblich für Schank und Bar (Standard).
+- **Erst wenn der gesamte Bon fertig ist** – gedruckt wird, wenn am Küchenmonitor der ganze Bon fertig ist (z. B. als Ausgabebon).
 - **Sobald eine Position fertig ist** – gedruckt wird je Position, sobald sie am Küchenmonitor fertig ist.
 
-Nach **Speichern** erscheint der Drucker in der Liste. Dort stehen folgende Aktionen zur Verfügung:
+**Cloud-Drucker** (CloudPRNT/Server Direct Print) müssen nicht im selben Netz wie der Server sein – ideal, wenn der Server in der Cloud läuft. In der Liste stehen ihre geheime **Abruf-URL** (mit **Kopieren**, im Drucker eintragen), Online/Offline, wartende Bons und wann sie sich zuletzt gemeldet haben.
 
-- **Status** – schaltet den Drucker aktiv/inaktiv.
-- **Bearbeiten**.
-- **🖨 Testdruck** – sendet sofort eine Testseite und meldet Erfolg oder Fehler.
-- **Löschen** – nur möglich, wenn keine Kategorie den Drucker verwendet und er noch nie gedruckt hat.
+**Aktionen in der Liste:** **Status** (aktiv/inaktiv), **Bearbeiten**, **🖨 Testdruck** (bei Cloud-Druckern wird die Testseite zum Abholen bereitgelegt) und **Löschen** (ohne Rückfrage; nicht möglich, solange eine Kategorie den Drucker verwendet oder er schon gedruckt hat – dann auf inaktiv stellen).
 
-> Mache nach dem Anlegen immer einen **Testdruck**. Schlägt er fehl, prüfe IP-Adresse, Netzwerkkabel/WLAN und ob der Drucker eingeschaltet ist.
+> **Tipp:** Mache nach dem Anlegen immer einen **Testdruck**. Schlägt er fehl, prüfe IP-Adresse, Netzwerkkabel/WLAN und ob der Drucker eingeschaltet ist.
 
-### 6.2 Arbeitsplätze
+### 8.2 Arbeitsplätze
 
-**Menü:** Technik → Arbeitsplätze (Seitentitel „Produktionsstationen“)
+<!-- seite: admin.production-stations -->
 
 ![Arbeitsplätze](screenshots/17-arbeitsplaetze.png)
 
-Arbeitsplätze sind die Stationen, an denen Bestellungen zubereitet werden, z. B. *Schank*, *Küche*, *Grill*, *Kaltküche*. Namen eingeben und **Speichern** klicken.
+Arbeitsplätze (Seitentitel „Produktionsstationen“) sind die Stationen, an denen zubereitet wird, z. B. *Schank*, *Küche*, *Grill*. Namen eingeben und **Speichern** klicken; **Bearbeiten** ändert den Namen.
 
-- Arbeitsplätze werden in den [Kategorien](#32-kategorien) zugeordnet.
-- Am **Küchenmonitor** (`/production`) erscheinen sie als Filter. Dort markiert das Küchenpersonal Positionen oder ganze Bons als fertig.
-- Löschen ist nur möglich, wenn keine Kategorie den Arbeitsplatz verwendet.
+- Sie werden in den [Kategorien](#42-kategorien) zugeordnet.
+- Am [Küchenmonitor](#66-kuchenmonitor) erscheinen sie als Filter.
+- Löschen (ohne Rückfrage) ist nur möglich, wenn keine Kategorie den Arbeitsplatz verwendet.
 
-### 6.3 Druckjobs
+### 8.3 Druckjobs
 
-**Menü:** Technik → Druckjobs
+<!-- seite: admin.print-jobs -->
 
 ![Druckjobs](screenshots/18-druckjobs.png)
 
-Hier siehst du alle Bon- und Belegdrucke mit Zeit, Tisch, Drucker, Typ und Status:
+Alle Bon- und Belegdrucke mit Zeit, Tisch, Drucker, Typ (Zahlungsbeleg, Selbstbedienung, Produktion), Inhalt und Status. **Eine Zeile anklicken** zeigt die Bon-Vorschau, alle Ausdrucke (automatisch, manuell, Belegkopie, Stornobon, Produktionsbon) und die Rohdaten.
 
 | Status | Bedeutung |
 |---|---|
 | Ausstehend | Wartet auf den Druck (bzw. auf „fertig“ am Küchenmonitor) |
 | Druckt… | Wird gerade gesendet |
 | Gedruckt | Erfolgreich gedruckt |
-| Fehler | Druck fehlgeschlagen – die Fehlermeldung steht unter dem Status |
+| Fehler | Druck fehlgeschlagen – die Fehlermeldung steht darunter |
 
 **Aktionen:**
 
-- **Erneut** – stellt einen fehlgeschlagenen Job erneut in die Warteschlange (z. B. nachdem Papier nachgelegt wurde).
-- **Gedruckt** – markiert einen Job als erledigt, ohne zu drucken (z. B. wenn der Bon handschriftlich weitergegeben wurde).
+- **Erneut** – stellt einen Job erneut in die Warteschlange (z. B. nachdem Papier nachgelegt wurde). Monitor-Bons warten dabei weiter auf die Fertigmeldung.
+- **Gedruckt** – markiert einen Job als erledigt, ohne zu drucken.
 - **Fehler** – markiert einen hängenden Job manuell als fehlgeschlagen.
 
-### 6.4 Geräte
+### 8.4 Geräte und WolfCash-App
 
-**Menü:** Technik → Geräte (Seitentitel „Geräteverwaltung“)
+<!-- seite: admin.devices -->
 
 ![Geräteverwaltung](screenshots/19-geraete.png)
 
-Jedes Tablet oder Handy, das die Kasse öffnet, meldet sich hier automatisch an und erscheint mit Status **Wartet**. Manuell anlegen kann man Geräte nicht.
+Jedes Tablet, Handy oder jeder Browser, der Kasse oder Küchenmonitor öffnet, meldet sich hier an und erscheint mit Status **Wartet**. Neben dem Namen steht der vierstellige **Geräte-Code**, den auch das Gerät selbst anzeigt.
 
 | Aktion | Wirkung |
 |---|---|
-| **Freigeben** | Gerät darf die Kasse benutzen. Die WolfCash-App erhält erst jetzt ihren Zugangsschlüssel. |
+| **Freigeben** | Gerät darf Kasse und Küchenmonitor benutzen. Die WolfCash-App erhält erst jetzt ihren Zugang. |
 | **Sperren** | Gerät wird blockiert (z. B. bei Verlust eines Handys) |
-| **Umbenennen** | Sprechenden Namen vergeben, z. B. „Kellner-Handy 1“ (mit Enter oder **Speichern** bestätigen) |
+| **Umbenennen** | Sprechenden Namen vergeben, z. B. „Kellner-Handy 1“ (Enter oder **Speichern**) |
 
-**Neues Gerät einrichten:**
+**WolfCash-App einrichten:**
 
-1. Am Gerät die Kasse im Browser öffnen (`/pos`) oder die WolfCash-App starten.
-2. In der Adminoberfläche unter **Geräte** das neue Gerät mit Status **Wartet** suchen.
+1. Den QR-Code im Abschnitt **WolfCash-App einrichten** mit der Handykamera oder in der App scannen.
+2. Die App verbindet sich mit diesem Server und erscheint hier mit Status **Wartet**.
 3. **Umbenennen**, dann **Freigeben**.
 
-> Geräte lassen sich derzeit nicht löschen – nicht mehr benötigte Geräte bitte **sperren**.
+**Browser einrichten:** Am Gerät die Kasse (`/pos`) öffnen, den angezeigten Geräte-Code hier suchen und freigeben.
+
+**Küchenmonitor einrichten:** Ein eigener Küchenmonitor (All-in-One-Gerät mit Touchscreen) zeigt nach dem Einschalten direkt die Bons seines [Arbeitsplatzes](#82-arbeitsplatze). Die Technik richtet ihn mit dem Installationsskript `deploy/install-kuechenmonitor.sh` ein. Dabei meldet sich das Gerät hier als **Küchenmonitor** *Gerätename* **·** *Code* an (z. B. „Küchenmonitor kds-grill · 3F9A“):
+
+1. Unter **Geräte** den Küchenmonitor mit Status **Wartet** suchen. Der Code muss mit dem Code übereinstimmen, der am Gerät angezeigt wird.
+2. **Freigeben** – das Skript läuft danach von selbst weiter und fragt nach dem Arbeitsplatz.
+
+> **Hinweis:** Den Arbeitsplatz eines Küchenmonitors ändert die Technik am Gerät mit `sudo wolfcash-kds-setup --station`. Wird ein Küchenmonitor **gesperrt**, zeigt er keine Bons mehr.
+
+**Kassenbildschirm:** Ein fest installiertes Kassengerät (Vollbild-Browser mit Bildschirmtastatur) richtet die Technik mit `deploy/install.sh --kiosk` ein. Es wird dabei automatisch als „Kasse (Bildschirm)“ angelegt und freigegeben.
+
+Freigaben, Sperren und Umbenennungen stehen im Protokoll. Geräte lassen sich nicht löschen – nicht mehr benötigte Geräte bitte **sperren**.
+
+### 8.5 Kartenterminals und SumUp
+
+<!-- seite: admin.card-readers -->
+
+Hier verbindest du WolfCash mit SumUp, koppelst SumUp-Solo-Terminals und ordnest sie den Kassengeräten zu. Gibt es nur ein Terminal, verwenden es alle Geräte. Die vollständige Schritt-für-Schritt-Einrichtung im SumUp-Portal steht in der Datei `docs/admin/SUMUP-EINRICHTUNG.md`.
+
+**SumUp-Zugangsdaten:** Händlercode, API-Key, Affiliate App-ID, Affiliate Key, OAuth Client-ID und OAuth Client-Secret. Neben jedem Feld steht die Herkunft: „im Admin gesetzt“ (mit **zurücksetzen**), „aus .env“ oder „fehlt“. Geheime Werte werden nur maskiert angezeigt – leer lassen behält den gespeicherten Wert. Beim Speichern eines neuen API-Keys oder Händlercodes prüft WolfCash die Daten direkt bei SumUp.
+
+**Terminal koppeln:**
+
+1. Am Solo-Terminal abmelden, dann **Verbindungen → API → Verbinden** wählen. Das Terminal zeigt einen Pairing-Code (5 Minuten gültig).
+2. **Pairing-Code** und einen **Namen** (z. B. „Bar“) eintragen und **Koppeln** klicken.
+3. In der Liste das **Kassengerät** wählen, das dieses Terminal verwendet. Ein Gerät hat höchstens ein Terminal.
+
+Mit **Status prüfen** siehst du, ob das Terminal online ist und wie voll der Akku ist. **Entfernen** löscht die Kopplung nach Rückfrage.
+
+**Tap to Pay am Handy** (Android 11 oder neuer mit NFC, WolfCash-App): **Mit SumUp verbinden** klicken, mit dem SumUp-Hauptkonto anmelden und bestätigen. Danach steht **Verbunden** mit dem Händlercode. **Trennen** hebt die Verbindung nach Rückfrage auf – Tap to Pay ist dann auf keinem Gerät mehr möglich.
+
+> **Wichtig:** Ein anderer Händlercode trennt die bestehende Tap-to-Pay-Verbindung. Kartenzahlungen lassen sich in den [Einstellungen](#94-zahlungsarten) unter **Zahlungsarten** ein- und ausschalten.
+
+### 8.6 Benutzer
+
+<!-- seite: admin.users -->
+
+**+ Benutzer anlegen** öffnet das Formular:
+
+| Feld | Bedeutung |
+|---|---|
+| Name | Anzeigename, erscheint im Protokoll und bei Stornos |
+| E-Mail (Anmeldename) | muss eindeutig sein |
+| Rolle | **Admin** oder **Mitarbeiter** (siehe [Rollen und Rechte](#12-rollen-und-rechte)) |
+| Passwort / Passwort wiederholen | mindestens 8 Zeichen; beim Bearbeiten leer lassen = Passwort bleibt |
+
+**Bearbeiten** ändert Name, E-Mail, Rolle oder Passwort. **Löschen** fragt nach – die Person kann sich danach nicht mehr anmelden, ihre offenen Sitzungen werden sofort beendet. Bestellungen, Zahlungen und Stornos bleiben erhalten, im Protokoll bleibt der Name sichtbar.
+
+Schutzregeln: Du kannst dich nicht selbst löschen und dir die Admin-Rolle nicht selbst entziehen. Es muss immer mindestens ein Admin bleiben. Dein eigener Eintrag ist mit **Du** markiert.
+
+### 8.7 Protokoll
+
+<!-- seite: admin.activity-log -->
+
+Das Protokoll zeigt, wer wann was getan hat. Es wird automatisch geführt und kann nicht verändert werden.
+
+**Filter:** **Zeitraum**, **Ereignis**, **Benutzer**, **Gerät** und **Suche** (Text, Benutzer, Gerät). **Filter zurücksetzen** stellt alles zurück. Ein Klick auf einen Eintrag zeigt Details wie Objekt, IP-Adresse und bei Änderungen die alten und neuen Werte.
+
+| Bereich | Ereignisse |
+|---|---|
+| Betrieb | Bonierung, Storno, Zahlung, Kartenzahlung erstattet, Tagesabschluss |
+| Küche | Position fertig, Position zurückgesetzt, Bon abgeschlossen, Druck wiederholt, Bon ohne Druck übernommen, Artikel gesperrt/Bestand |
+| Speisekarte | Produkt angelegt, geändert, gelöscht |
+| Geräte und Karten | Gerät freigegeben, gesperrt, umbenannt; Kartenterminal gekoppelt, entfernt; SumUp verbunden, getrennt |
+| Verwaltung | Einstellungen, Benutzer angelegt/geändert/gelöscht, Nachricht gesendet, Software-Update, System-Reset |
+| Anmeldung | Anmeldung, Anmeldung fehlgeschlagen, Abmeldung |
+
+Rot markiert sind Eingriffe (z. B. Storno, Sperre, fehlgeschlagene Anmeldung), grün Geldflüsse. Gelöscht werden Einträge nur über [System zurücksetzen](#10-system-zurucksetzen), Bereich **Protokoll**.
+
+### 8.8 Updates
+
+<!-- seite: admin.updates -->
+
+Neue WolfCash-Versionen werden automatisch geladen. Die Prüfung läuft jede Nacht um 03:00 Uhr.
+
+- **Status** zeigt z. B. „WolfCash ist aktuell“, „Neue Version verfügbar: …“ oder „Letzter Lauf fehlgeschlagen“. Darunter: installierte und neueste Version, zuletzt geprüft/installiert und die Liste der Änderungen.
+- **Jetzt prüfen** sucht sofort nach einer neuen Version.
+- **… installieren** spielt die neue Version nach Rückfrage ein. Die Kasse ist dabei ein bis zwei Minuten nicht erreichbar; alle offenen Geräte zeigen solange einen Lade-Hinweis und laden danach selbst neu.
+- **Automatik:** **Nach Updates suchen** (Standard: ein) und **Updates automatisch installieren** (Standard: aus).
+- **Protokoll des letzten Laufs** zeigt die technische Ausgabe zum Aufklappen.
+
+> ⚠️ **Achtung:** Automatisches Installieren nur einschalten, wenn um 03:00 Uhr nicht kassiert wird. Während eines Festes Updates besser erst nach Betriebsende installieren.
 
 ---
 
-## 7. Einstellungen
+## 9. Einstellungen
 
-**Menü:** Einstellungen (unten links) → Allgemeine Einstellungen
+<!-- seite: admin.settings -->
+
+**Menü:** Einstellungen (unten links) → Allgemeine Einstellungen. Änderungen werden erst mit **Einstellungen speichern** wirksam und im Protokoll festgehalten. Ganz unten führt **Zur Datenbereinigung** zu [System zurücksetzen](#10-system-zurucksetzen).
 
 ![Einstellungen](screenshots/20-einstellungen.png)
 
-### Schriftgröße am Bon
+### 9.1 Drucker
 
-Tischnummer und Produkte auf Produktions-, Storno- und Selbstbedienungsbons lassen sich getrennt vergrößern. Die Vorschau daneben zeigt das Ergebnis schon vor dem Speichern. Zahlungsbelege bleiben unverändert.
+| Einstellung | Bedeutung |
+|---|---|
+| **Drucker für Zahlungsbelege** | Hier werden die Zahlungsbelege der Kellner-Kassen gedruckt |
+| **Standard-Bon-Drucker der stationären Kassen** | Gilt für alle stationären Kassen ohne eigenen Drucker. Unter **Tische** kann jede Kasse einen eigenen Drucker bekommen – dort kommen dann auch ihre Zahlungsbelege heraus. |
+
+### 9.2 Schriftgröße am Bon
+
+Tischnummer und Produkte auf Produktions-, Storno- und Selbstbedienungsbons lassen sich getrennt vergrößern. Die Vorschau zeigt das Ergebnis schon vor dem Speichern. Zahlungsbelege bleiben unverändert.
 
 | Größe | Zeichen pro Zeile |
 |---|---|
@@ -442,114 +683,142 @@ Tischnummer und Produkte auf Produktions-, Storno- und Selbstbedienungsbons lass
 | **Doppelt groß** | 16 |
 | **Dreifach groß** | 10 |
 
-Längere Texte werden bei „Doppelt“ und „Dreifach groß“ automatisch umgebrochen.
+### 9.3 Zahlungsbelege
 
-### Zahlungsbelege
-
-| Schalter | Wirkung | Standard |
+| Einstellung | Wirkung | Standard |
 |---|---|---|
-| **Automatischer Belegdruck** | Druckt nach jeder Zahlung automatisch einen Beleg | ein |
-| **Manueller Belegdruck** | Erlaubt das spätere Drucken über **Beleg drucken** in den Bestelldetails | ein |
+| **Automatischer Belegdruck** | druckt nach jeder Zahlung automatisch einen Beleg | ein |
+| **Manueller Belegdruck** | erlaubt **Beleg drucken** an der Kasse und in den Bestelldetails | ein |
+| **Überschrift auf dem Zahlungsbeleg** | max. 32 Zeichen, leer = „Zahlungsbeleg“ | – |
+| **Vortext** | max. 300 Zeichen, z. B. Veranstaltung, Adresse, UID; Zeilenumbrüche werden übernommen | – |
 
-Empfehlung für Vereinsfeste: automatischen Belegdruck **aus**, manuellen Belegdruck **ein** – so wird nur auf Wunsch des Gastes gedruckt.
+Die Belegvorschau zeigt das Ergebnis. Empfehlung für Vereinsfeste: automatischen Belegdruck **aus**, manuellen Belegdruck **ein** – so wird nur auf Wunsch des Gastes gedruckt.
 
-### Self Ordering
+### 9.4 Zahlungsarten
+
+Barzahlung ist immer verfügbar.
+
+| Einstellung | Wirkung | Standard |
+|---|---|---|
+| **Kartenzahlung** | zeigt beim Abrechnen die Buttons für Karte und Tap to Pay | ein |
+| **Bon / Gutschein** | Kellner können an der Stationärkasse gekaufte Bons als Zahlung annehmen. Eingelöste Bons zählen nicht noch einmal zum Umsatz. | ein |
+
+### 9.5 Self Ordering
 
 | Einstellung | Bedeutung |
 |---|---|
-| **Self Ordering aktivieren** | Schaltet die Bestellung per QR-Code für das gesamte System ein oder aus (Standard: aus) |
+| **Self Ordering aktivieren** | Bestellung per QR-Code für das ganze System ein/aus (Standard: aus) |
 | **Überschrift auf der QR-Tischkarte** | max. 80 Zeichen, Standard „Direkt bestellen“ |
 | **Untertitel auf der QR-Tischkarte** | max. 120 Zeichen, Standard „Scannen · Bestellen · Bezahlen“ |
 
-Gäste bestellen und bezahlen über die QR-Seite direkt online per Karte (Stripe). Die Bestellung erscheint danach als bezahlte **Self Order** in der Kasse, und die Bons werden automatisch gedruckt.
-
-Änderungen werden erst mit **Einstellungen speichern** wirksam.
+Beim Speichern mit aktivem Self Ordering werden fehlende QR-Codes automatisch erzeugt („Für N Tische wurden QR-Codes erzeugt.“).
 
 ---
 
-## 8. System zurücksetzen
+## 10. System zurücksetzen
 
-**Menü:** Gefahrenzone → System zurücksetzen
+<!-- seite: admin.system-reset -->
 
 ![System zurücksetzen](screenshots/21-system-zuruecksetzen.png)
 
 Dieser Bereich ist für das Ende einer Veranstaltung gedacht oder wenn das System an einen anderen Verein weitergegeben wird.
 
-> ⚠️ **Gelöschte Daten sind endgültig weg.** Exportiere vorher die Daten und prüfe, ob Aufbewahrungspflichten bestehen (z. B. für Tagesabschlüsse).
-
-**Auswählbare Bereiche:**
+> ⚠️ **Achtung: Gelöschte Daten sind endgültig weg.** Exportiere vorher die Daten und prüfe, ob Aufbewahrungspflichten bestehen (z. B. für Tagesabschlüsse).
 
 | Bereich | Was wird gelöscht |
 |---|---|
-| Umsätze & Bestellungen | Bestellungen, Positionen, Stornos, Zahlungen, Self-Order-Bestellungen, Druckaufträge, **Tagesabschlüsse** und **alle QR-Codes** |
+| Umsätze & Bestellungen | Bestellungen, Positionen, Stornos, Zahlungen, Kartenzahlungen, Self-Order-Bestellungen, Druckaufträge, Nachrichten, **Tagesabschlüsse** und **alle QR-Codes** |
 | Tische | Alle Tische |
 | Produkte & Speisekarte | Produkte, Kategorien, Produktgruppen |
-| Drucker & Arbeitsplätze | Drucker und Arbeitsplätze |
-| Geräte | Alle registrierten Geräte |
-| Einstellungen | Alle Einstellungen auf Standardwerte |
+| Drucker & Arbeitsplätze | Drucker und Arbeitsplätze, auch die Druckerauswahl in den Einstellungen |
+| Geräte | Alle registrierten Geräte – sie müssen danach neu freigegeben werden |
+| Einstellungen | Alle Einstellungen auf Standardwerte (auch die Update-Automatik) |
+| Protokoll | Alle Protokolleinträge; der Reset selbst wird als erster neuer Eintrag festgehalten |
 
-Neben jedem Bereich wird angezeigt, wie viele Einträge betroffen sind. Wählst du *Tische*, *Produkte* oder *Drucker*, wird *Umsätze & Bestellungen* automatisch mit ausgewählt. **Benutzerkonten werden nie gelöscht.**
-
-Die fortlaufenden Nummern der gelöschten Bereiche werden ebenfalls zurückgesetzt – nach einem Reset von *Umsätze & Bestellungen* beginnt die nächste Bestellung wieder bei **#1**.
+Neben jedem Bereich steht, wie viele Einträge betroffen sind. Wählst du *Tische*, *Produkte* oder *Drucker*, wird *Umsätze & Bestellungen* automatisch mit einbezogen. **Nie gelöscht werden** Benutzerkonten, SumUp-Zugangsdaten und -Verbindung sowie gekoppelte Kartenterminals. Die fortlaufenden Nummern beginnen wieder bei **#1**.
 
 **Ablauf:**
 
-1. Bereiche anhaken (oder **Alle auswählen**).
-2. **Daten exportieren** klicken – lädt eine JSON-Datei mit den ausgewählten Daten herunter. Bitte gut aufbewahren; ein Wiederherstellen über die Oberfläche ist nicht möglich.
+1. Bereiche anhaken (oder **Alle auswählen** / **Alle abwählen**).
+2. **Daten exportieren** – lädt eine JSON-Datei mit den ausgewählten Daten herunter. Gut aufbewahren; ein Wiederherstellen über die Oberfläche ist nicht möglich.
 3. Im Bestätigungsfeld exakt `LÖSCHEN` eintippen.
 4. **Ausgewählte Daten endgültig löschen** klicken und die Rückfrage bestätigen.
 
-> Auch wenn nur *Umsätze & Bestellungen* zurückgesetzt wird, werden alle QR-Codes ungültig. Die Tischkarten müssen danach neu erzeugt und gedruckt werden.
+> **Hinweis:** Auch wenn nur *Umsätze & Bestellungen* zurückgesetzt wird, werden alle QR-Codes ungültig. Die Tischkarten müssen danach neu erzeugt und gedruckt werden.
 
 ---
 
-## 9. Täglicher Ablauf – Checkliste
+## 11. Automatische Abläufe im Hintergrund
+
+Diese Vorgänge laufen ohne Zutun:
+
+| Ablauf | Wann |
+|---|---|
+| Hängende Druckaufträge erneut anstoßen (älter als 2 Minuten) | alle 30 Sekunden |
+| Abgelaufene Warenkorb-Reservierungen freigeben | jede Minute |
+| Offene SumUp-Kartenzahlungen und Self-Order-Zahlungen abgleichen, abschließen oder nach Ablauf abbrechen bzw. erstatten | jede Minute |
+| Einmal-Anmeldecodes der App löschen | täglich |
+| Nach Software-Updates suchen (ggf. installieren) | täglich 03:00 Uhr |
+| Artikel-Sperren der Küche aufheben | beim Tagesabschluss |
+
+**Live-Updates:** Bestand und Sperren, Küchenmonitor, Nachrichten und der Update-Hinweis werden sofort an alle Geräte übertragen (Reverb). Fällt das aus, aktualisieren sich die Seiten selbst: Kasse alle 10 s, Küchenmonitor alle 15 s, Übersicht alle 30 s, Nachrichten spätestens nach 60 s.
+
+---
+
+## 12. Täglicher Ablauf – Checkliste
 
 **Vor Betriebsbeginn**
 
-- [ ] Drucker eingeschaltet, Papier eingelegt – bei Bedarf **Testdruck** unter *Drucker*
-- [ ] Neue Kassengeräte unter *Geräte* freigegeben
-- [ ] Ausverkaufte oder neue Produkte unter *Produkte* aktiviert/deaktiviert, Bestände gesetzt
-- [ ] Self Ordering in den *Einstellungen* ein- bzw. ausgeschaltet
+- Drucker eingeschaltet, Papier eingelegt – bei Bedarf **Testdruck** unter *Drucker*
+- Kartenterminals geladen, unter *Kartenterminals* **Status prüfen**
+- Neue Kassengeräte unter *Geräte* freigegeben
+- Ausverkaufte oder neue Produkte aktiviert/deaktiviert, Bestände gesetzt
+- Self Ordering in den *Einstellungen* ein- bzw. ausgeschaltet
 
 **Während des Betriebs**
 
-- [ ] Gelegentlich *Druckjobs* auf **Fehler** prüfen und mit **Erneut** nachdrucken
-- [ ] Bei Rückfragen die Bestellung unter *Bestellungen → Details* öffnen
+- Die *Übersicht* im Blick behalten: offene Bestellungen, fehlgeschlagene Drucke, „Kartenzahlung prüfen“
+- *Druckjobs* mit **Fehler** über **Erneut** nachdrucken
+- Ausverkauftes am Küchenmonitor unter **Artikel** sperren
+- Hinweise an Kellner und Küche über *Nachrichten* schicken
 
 **Nach Betriebsende**
 
-- [ ] *Tagesübersicht*: alle **offenen Bestellungen** in der Kasse abkassieren
-- [ ] Barbestand mit dem Wert **Bar** abgleichen
-- [ ] **Tagesabschluss durchführen**
+- *Tagesübersicht*: alle **offenen Bestellungen** abkassieren
+- Barbestand mit dem Wert **Bar** abgleichen, bei Bedarf **Nach Gerät** je Kellner
+- **Tagesabschluss durchführen**, ggf. **PDF exportieren**
 
 ---
 
-## 10. Wichtige Hinweise und bekannte Einschränkungen
+## 13. Wichtige Hinweise und bekannte Einschränkungen
 
 - **Löschen ohne Rückfrage:** Produktgruppen, Kategorien, Produkte, Drucker und Arbeitsplätze werden ohne Sicherheitsabfrage gelöscht.
 - **Produkt löschen verändert die Historie:** Die Bestellpositionen des Produkts werden mitgelöscht. Besser **Inaktiv** setzen.
-- **Tisch löschen löscht dessen Bestellungen.**
+- **Tisch löschen löscht dessen Bestellungen.** Tische lassen sich nicht umbenennen.
+- **Geräte** lassen sich nicht löschen, nur sperren.
 - **Tagesabschluss sperrt den aktuellen Tag** bis Mitternacht.
-- **Keine Registrierkassen-Signatur (RKSV):** WolfCash erstellt derzeit keine signierten Belege und keinen RKSV-Nullbeleg. Der Tagesabschluss ist ein interner Bericht. Kläre mit deinem Steuerberater, ob das für deinen Einsatz ausreicht.
-- **Benutzerverwaltung:** Es gibt keine Rollen, keine Benutzerverwaltung in der Oberfläche, kein Abmelden und kein „Passwort vergessen“.
-- **Kasse und Küchenmonitor ohne Anmeldung:** `/pos` und `/production` sind ohne Login erreichbar, und die Gerätefreigabe wird im Browser derzeit nicht erzwungen. Betreibe das System daher nur in einem geschützten Netzwerk.
+- **Storno einer Kartenzahlung:** Der Betrag wird nicht automatisch an die Karte erstattet – bitte über SumUp zurückzahlen.
+- **Keine Registrierkassen-Signatur (RKSV):** WolfCash erstellt keine signierten Belege und keinen RKSV-Nullbeleg. Der Tagesabschluss ist ein interner Bericht. Kläre mit deinem Steuerberater, ob das für deinen Einsatz ausreicht.
+- **Anmeldung:** Kein Abmelde-Button, kein „Passwort vergessen“, keine Zwei-Faktor-Anmeldung.
 - **Bestellübersicht:** Die Summen oben gelten nur für die aktuelle Seite.
-- **Verkaufsstatistik:** Der Filter *Produktgruppe* ist fehlerhaft (siehe [5.6](#56-verkaufsstatistik)).
-- **Datumsanzeige:** Wochentage und Monatsnamen erscheinen teils auf Englisch (z. B. „Friday“).
 
 ---
 
-## 11. Anhang: Technische Voraussetzungen
+## 14. Anhang: Technische Voraussetzungen
 
-*Für Techniker/Betreiber des Servers.*
+*Für Techniker und Betreiber des Servers.*
 
-**Hintergrundprozesse** – müssen dauerhaft laufen, sonst wird nicht gedruckt:
+**Installation:** `deploy/install.sh` richtet alle Dienste als systemd-Dienste ein. Mit `--kiosk` wird zusätzlich ein Kassenbildschirm eingerichtet, `deploy/install-kuechenmonitor.sh` richtet einen Küchenmonitor ein.
 
-```bash
-php artisan schedule:work   # Druckverarbeitung (alle 5 s), Freigabe von Reservierungen
-php artisan queue:work      # Druckersuche und Druckaufträge
-```
+**Dienste** – müssen dauerhaft laufen, sonst wird nicht gedruckt bzw. nichts live übertragen:
+
+| Dienst | Aufgabe |
+|---|---|
+| `kassensystem-scheduler` (`schedule:work`) | zeitgesteuerte Abläufe (Kapitel 11) |
+| `wolfcash-print-worker` (`queue:work --queue=printing`) | Druckaufträge und Druckersuche |
+| `kassensystem-worker` (`queue:work --queue=broadcasts,default`) | Live-Übertragung und sonstige Aufträge |
+| `kassensystem-reverb` (`reverb:start`) | Echtzeit-Verbindung zu den Geräten |
+| `wolfcash-update-check.timer` / `wolfcash-update.path` | nächtliche Update-Prüfung und Updates aus dem Admin |
 
 **Wichtige `.env`-Einstellungen**
 
@@ -557,20 +826,31 @@ php artisan queue:work      # Druckersuche und Druckaufträge
 |---|---|
 | `APP_URL` | Öffentliche Adresse des Systems |
 | `PRINT_DRIVER` | `escpos_network` für echte Drucker; `simulation` druckt nichts (Test) |
-| `PRINT_RECEIPT_PRINTER_ID` | ID des Druckers für Zahlungsbelege (muss aktiv sein) |
-| `PRINT_STATIONARY_PRINTER_ID` | ID des Druckers für Bestellungen von stationären Kassen |
+| `PRINT_RECEIPT_PRINTER_ID`, `PRINT_STATIONARY_PRINTER_ID` | nur noch Rückfall – die Drucker werden in den Einstellungen gewählt |
 | `PRINT_NETWORK_TIMEOUT` | Timeout für Netzwerkdrucker in Sekunden (Standard 5) |
 | `SELF_ORDER_BASE_URL` | Adresse in den QR-Codes – muss öffentlich per HTTPS erreichbar sein |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Zugangsdaten für die Online-Zahlung beim Self Ordering |
-| `MOBILE_WEB_URL` | Basisadresse für die Anmeldung der WolfCash-App |
+| `SUMUP_*` | SumUp-Zugangsdaten (können auch im Admin gepflegt werden, das hat Vorrang) |
+| `SUMUP_WEBHOOK_BASE_URL` | öffentliche Adresse für SumUp-Webhook und OAuth-Rücksprung, falls abweichend von `APP_URL` |
+| `MOBILE_WEB_URL` | Basisadresse für die Anmeldung der WolfCash-App (Standard: `APP_URL`) |
+| `WOLFCASH_SERVER_ID`, `WOLFCASH_SERVER_SECRET_KEY`, `WOLFCASH_SERVER_NAME` | Server-Identität für den Einrichtungs-QR der App |
+| `WOLFCASH_DEMO_MODE` | Demo-Modus: neue Geräte werden automatisch freigegeben, Einrichtungs-QR öffentlich unter `/demo` |
 
-Die Drucker-ID steht in der Datenbank-Tabelle `printers` (Spalte `id`).
+Nach Änderungen an der `.env`: `php artisan config:cache`.
 
-**Stripe:** Im Stripe-Dashboard einen Webhook auf `https://<adresse>/stripe/webhook` einrichten, mit den Ereignissen `checkout.session.completed`, `checkout.session.async_payment_succeeded` und `checkout.session.async_payment_failed`.
+**SumUp:** Webhook `https://<adresse>/api/sumup/webhook`, OAuth-Redirect `https://<adresse>/sumup/oauth/callback`. Details in `docs/admin/SUMUP-EINRICHTUNG.md`.
 
-**Admin-Benutzer anlegen:**
+**Nützliche Befehle**
+
+| Befehl | Zweck |
+|---|---|
+| `php artisan wolfcash:server-identity` | Server-Identität für den App-QR erzeugen (`--force`, `--avahi`) |
+| `php artisan wolfcash:change-domain` | Adresse des Systems ändern |
+| `php artisan wolfcash:kiosk-device` | Gerät für einen Kassenbildschirm anlegen und freigeben |
+| `php artisan print:process` | hängende Druckaufträge sofort anstoßen |
+
+**Ersten Admin anlegen** (weitere Benutzer dann unter *Technik → Benutzer*):
 
 ```bash
 php artisan tinker
->>> App\Models\User::create(['name' => 'Max Muster', 'email' => 'max@verein.at', 'password' => 'SicheresPasswort']);
+>>> App\Models\User::create(['name' => 'Max Muster', 'email' => 'max@verein.at', 'password' => 'SicheresPasswort', 'role' => 'admin']);
 ```

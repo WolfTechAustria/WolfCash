@@ -216,6 +216,14 @@ Route::middleware('auth')->group(function () {
         Route::get('/messages', \App\Livewire\Admin\StaffMessages\Index::class)
             ->name('admin.messages');
 
+        // Anleitung und Dokumentation (aus docs/admin/ADMIN-ANLEITUNG.md)
+        Route::get('/anleitung', \App\Livewire\Admin\Manual\Index::class)
+            ->name('admin.manual');
+
+        Route::get('/anleitung/bilder/{image}', \App\Http\Controllers\Admin\ManualImageController::class)
+            ->where('image', '[A-Za-z0-9_-]+\.png')
+            ->name('admin.manual.image');
+
         /*
         |--------------------------------------------------------------------------
         | Konfiguration (nur Admins)

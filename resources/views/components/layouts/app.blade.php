@@ -74,6 +74,12 @@
             ],
         ],
         [
+            'title' => 'Hilfe',
+            'items' => [
+                ['route' => 'admin.manual', 'label' => 'Anleitung', 'icon' => 'book-open'],
+            ],
+        ],
+        [
             'title' => 'Gefahrenzone',
             'items' => [
                 ['route' => 'admin.system-reset', 'label' => 'System zurücksetzen', 'icon' => 'exclamation-triangle', 'danger' => true, 'admin' => true],
