@@ -296,7 +296,7 @@
                                 </span>
 
                                 <span class="text-xs font-semibold uppercase tracking-wide text-occupied">
-                                    Ausverkauft
+                                    {{ $product->isBlocked() ? 'Gesperrt' : 'Ausverkauft' }}
                                 </span>
                             </div>
 

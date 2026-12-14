@@ -10,11 +10,14 @@
             \App\Models\ActivityLog::DEVICE_BLOCKED,
             \App\Models\ActivityLog::PRODUCT_DELETED,
             \App\Models\ActivityLog::SYSTEM_RESET,
-            \App\Models\ActivityLog::LOGIN_FAILED =>
+            \App\Models\ActivityLog::LOGIN_FAILED,
+            \App\Models\ActivityLog::PRODUCTION_ITEM_REOPENED,
+            \App\Models\ActivityLog::PRODUCTION_PRINT_TAKEN_OVER =>
                 'bg-occupied/15 text-occupied',
 
             \App\Models\ActivityLog::PAYMENT_CREATED,
-            \App\Models\ActivityLog::DAILY_CLOSING_CREATED =>
+            \App\Models\ActivityLog::DAILY_CLOSING_CREATED,
+            \App\Models\ActivityLog::PRODUCTION_JOB_COMPLETED =>
                 'bg-free/15 text-free',
 
             \App\Models\ActivityLog::ORDER_BOOKED =>
