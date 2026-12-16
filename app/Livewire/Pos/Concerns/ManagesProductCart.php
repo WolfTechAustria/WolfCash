@@ -62,8 +62,24 @@ trait ManagesProductCart
             return;
         }
 
-        if (! isset($this->cart[$productId])) {
-            $this->cart[$productId] = [
+        /*
+         * Weitere Stück landen in der Zeile ohne Notiz; aufgeteilte
+         * Zeilen mit eigener Notiz bleiben unverändert.
+         */
+        $lineKey = null;
+
+        foreach ($this->cart as $key => $line) {
+            if ((int) $line['id'] === $productId && trim((string) ($line['note'] ?? '')) === '') {
+                $lineKey = (string) $key;
+
+                break;
+            }
+        }
+
+        if ($lineKey === null) {
+            $lineKey = $this->newLineKey();
+
+            $this->cart[$lineKey] = [
                 'id' => $product->id,
                 'name' => $product->name,
                 'price' => $product->price,
@@ -72,62 +88,138 @@ trait ManagesProductCart
             ];
         }
 
-        $this->setCartQuantity(
-            $productId,
-            (int) $this->cart[$productId]['quantity'] + 1
+        $this->setLineQuantity(
+            $lineKey,
+            (int) $this->cart[$lineKey]['quantity'] + 1
         );
 
         // Nur bei tatsächlich reservierter Menge; die Kellner-Kasse ignoriert das Event bewusst.
-        if (isset($this->cart[$productId])) {
+        if (isset($this->cart[$lineKey])) {
             $this->dispatch('cart-item-added');
         }
     }
 
-    public function removeProduct(int $productId): void
+    public function removeProduct(string $lineKey): void
     {
-        if (! isset($this->cart[$productId])) {
+        if (! isset($this->cart[$lineKey])) {
             return;
         }
 
-        $this->setCartQuantity(
-            $productId,
-            (int) $this->cart[$productId]['quantity'] - 1
+        $this->setLineQuantity(
+            $lineKey,
+            (int) $this->cart[$lineKey]['quantity'] - 1
         );
     }
 
-    public function increaseProduct(int $productId): void
+    public function increaseProduct(string $lineKey): void
     {
-        if (! isset($this->cart[$productId])) {
+        if (! isset($this->cart[$lineKey])) {
             return;
         }
 
-        $this->setCartQuantity(
-            $productId,
-            (int) $this->cart[$productId]['quantity'] + 1
+        $this->setLineQuantity(
+            $lineKey,
+            (int) $this->cart[$lineKey]['quantity'] + 1
         );
     }
 
     /**
-     * Reserviert die gewünschte Menge und übernimmt die tatsächlich
-     * verfügbare Menge in den Warenkorb.
+     * Direkt eingegebene Menge; 0 bzw. leer entfernt die Position.
      */
-    protected function setCartQuantity(int $productId, int $quantity): void
+    public function setProductQuantity(string $lineKey, mixed $quantity): void
+    {
+        if (! isset($this->cart[$lineKey])) {
+            return;
+        }
+
+        $requested = is_numeric($quantity)
+            ? min(999, max(0, (int) $quantity))
+            : 0;
+
+        $name = $this->cart[$lineKey]['name'];
+
+        $this->setLineQuantity($lineKey, $requested);
+
+        $granted = (int) ($this->cart[$lineKey]['quantity'] ?? 0);
+
+        if ($granted < $requested) {
+            $this->addError(
+                'cart',
+                $granted > 0
+                    ? "Nur noch {$granted} × {$name} verfügbar."
+                    : "{$name} ist nicht mehr verfügbar."
+            );
+        }
+    }
+
+    /**
+     * Trennt 1 Stück als eigene Zeile mit eigener Notiz ab
+     * (z. B. 1 von 12 Schnitzel „ohne Ketchup“). Die Gesamtmenge
+     * und damit die Reservierung bleiben gleich.
+     */
+    public function splitLine(string $lineKey): void
+    {
+        $line = $this->cart[$lineKey] ?? null;
+
+        if (! $line || (int) $line['quantity'] < 2) {
+            return;
+        }
+
+        $cart = [];
+
+        foreach ($this->cart as $key => $item) {
+            if ((string) $key !== $lineKey) {
+                $cart[$key] = $item;
+
+                continue;
+            }
+
+            $cart[$key] = [...$item, 'quantity' => (int) $item['quantity'] - 1];
+            $cart[$this->newLineKey()] = [...$item, 'quantity' => 1, 'note' => ''];
+        }
+
+        $this->cart = $cart;
+    }
+
+    /**
+     * Reserviert die Gesamtmenge des Produkts über alle Zeilen und
+     * übernimmt die tatsächlich verfügbare Menge in diese Zeile.
+     */
+    protected function setLineQuantity(string $lineKey, int $quantity): void
     {
         $stock = app(StockService::class);
+        $productId = (int) $this->cart[$lineKey]['id'];
+
+        $others = 0;
+
+        foreach ($this->cart as $key => $line) {
+            if ((string) $key !== $lineKey && (int) $line['id'] === $productId) {
+                $others += (int) $line['quantity'];
+            }
+        }
 
         $granted = $stock->reserve(
             $this->cartHolder(),
             $productId,
-            $quantity
-        );
+            $others + max(0, $quantity)
+        ) - $others;
 
         if ($granted <= 0) {
-            unset($this->cart[$productId]);
+            unset($this->cart[$lineKey]);
         } else {
-            $this->cart[$productId]['quantity'] = $granted;
+            $this->cart[$lineKey]['quantity'] = $granted;
         }
 
         $stock->touch($this->cartHolder());
+    }
+
+    protected function newLineKey(): string
+    {
+        do {
+            $key = 'l'.Str::lower(Str::random(8));
+        } while (isset($this->cart[$key]));
+
+        return $key;
     }
 
     /**

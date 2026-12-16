@@ -516,10 +516,10 @@
                         Warenkorb
                     </h3>
 
-                    @forelse($cart as $item)
+                    @forelse($cart as $lineKey => $item)
 
                         <div
-                            wire:key="cart-item-{{ $item['id'] }}"
+                            wire:key="cart-item-{{ $lineKey }}"
                             class="mb-3 rounded-xl border border-line p-3"
                         >
                             <div class="flex items-start justify-between gap-3">
@@ -545,20 +545,30 @@
 
                                     <button
                                         type="button"
-                                        wire:click="removeProduct({{ $item['id'] }})"
+                                        wire:click="removeProduct('{{ $lineKey }}')"
                                         class="flex h-9 w-9 items-center justify-center rounded-full bg-surface-2 text-lg leading-none transition active:scale-95"
                                         aria-label="Menge reduzieren"
                                     >
                                         −
                                     </button>
 
-                                    <span class="w-5 text-center font-display font-semibold tabular-nums">
-                                        {{ $item['quantity'] }}
-                                    </span>
+                                    <input
+                                        type="text"
+                                        inputmode="numeric"
+                                        pattern="[0-9]*"
+                                        maxlength="3"
+                                        value="{{ $item['quantity'] }}"
+                                        wire:key="cart-qty-{{ $lineKey }}-{{ $item['quantity'] }}"
+                                        wire:change="setProductQuantity('{{ $lineKey }}', $event.target.value)"
+                                        x-on:focus="$el.select()"
+                                        x-on:keydown.enter.prevent="$el.blur()"
+                                        aria-label="Menge"
+                                        class="w-12 rounded-lg border border-line bg-surface py-1 text-center font-display font-semibold tabular-nums focus:border-accent focus:outline-none"
+                                    >
 
                                     <button
                                         type="button"
-                                        wire:click="increaseProduct({{ $item['id'] }})"
+                                        wire:click="increaseProduct('{{ $lineKey }}')"
                                         class="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-lg leading-none text-accent-ink transition active:scale-95"
                                         aria-label="Menge erhöhen"
                                     >
@@ -571,10 +581,21 @@
 
                             <input
                                 type="text"
-                                wire:model="cart.{{ $item['id'] }}.note"
+                                wire:model="cart.{{ $lineKey }}.note"
                                 placeholder="Notiz, z. B. ohne Zwiebeln"
                                 class="mt-2 w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm placeholder:text-dim/70 focus:border-accent focus:outline-none"
                             >
+
+                            @if((int) $item['quantity'] > 1)
+                                <button
+                                    type="button"
+                                    wire:click="splitLine('{{ $lineKey }}')"
+                                    class="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-xs font-medium text-accent transition active:scale-95"
+                                >
+                                    Aufteilen
+                                    <span class="text-dim">– 1 Stück mit eigener Notiz</span>
+                                </button>
+                            @endif
 
                         </div>
 

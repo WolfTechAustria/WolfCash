@@ -197,14 +197,22 @@ class ProductionTicketRenderer
                 ];
             }
 
-            $groupedByArticle[$key]['quantity'] += max(
+            $quantity = max(
                 1,
                 (int) ($item['quantity'] ?? 1)
             );
 
+            $groupedByArticle[$key]['quantity'] += $quantity;
+
+            /*
+             * Notiz mit ihrer Teilmenge merken, damit z. B. bei
+             * 12 Schnitzel erkennbar bleibt, dass nur 1 ohne Ketchup ist.
+             */
             if (! empty($item['note'])) {
-                $groupedByArticle[$key]['notes'][] =
-                    $item['note'];
+                $groupedByArticle[$key]['notes'][] = [
+                    'quantity' => $quantity,
+                    'text' => $item['note'],
+                ];
             }
         }
 
@@ -219,7 +227,7 @@ class ProductionTicketRenderer
     }
 
     /**
-     * @param array{name: string, quantity: int, notes: array<int, string>} $article
+     * @param array{name: string, quantity: int, notes: array<int, array{quantity: int, text: string}>} $article
      */
     private function renderStationaryArticleTicket(
         PrintJob $job,
@@ -235,7 +243,9 @@ class ProductionTicketRenderer
         ];
 
         foreach ($article['notes'] as $note) {
-            $lines[] = '  > '.$note;
+            $lines[] = $note['quantity'] < $article['quantity']
+                ? '  > '.$note['quantity'].'x '.$note['text']
+                : '  > '.$note['text'];
         }
 
         $lines[] = str_repeat('-', 32);

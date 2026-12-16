@@ -225,7 +225,7 @@ class StockReservationTest extends TestCase
             ->call('addProduct', $product->id)
             ->call('addProduct', $product->id);
 
-        $this->assertSame(2, $component->get('cart')[$product->id]['quantity']);
+        $this->assertSame(2, collect($component->get('cart'))->first()['quantity']);
         $this->assertSame(2, (int) ProductReservation::sum('quantity'));
 
         $component->call('backToTables');

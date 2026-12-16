@@ -279,7 +279,7 @@ In der Kopfzeile von Kasse und Küchenmonitor stehen das Kennzeichen **Lokal** (
 **Bestellen:**
 
 1. Über die Gruppen-Reiter und Kategorie-Chips die Produkte einblenden.
-2. Produkte antippen – sie landen im **Warenkorb**. Mit −/+ änderst du die Menge, im Feld **Notiz** hältst du Wünsche fest (z. B. „ohne Zwiebeln“).
+2. Produkte antippen – sie landen im **Warenkorb**. Mit −/+ änderst du die Menge – oder du tippst auf die Zahl und gibst die Menge direkt ein (0 entfernt die Position; ist weniger Bestand da, wird auf den Rest gekürzt). Im Feld **Notiz** hältst du Wünsche fest (z. B. „ohne Zwiebeln“). Gilt ein Wunsch nur für einen Teil der Menge (z. B. 1 von 12 Schnitzel „ohne Ketchup“), tippst du auf **Aufteilen**: 1 Stück wird als eigene Zeile mit eigener Notiz abgetrennt, die Menge dieser Zeile kannst du anpassen. Weitere Stück des Produkts landen in der Zeile ohne Notiz, und die Küche bekommt jede Zeile getrennt mit ihrer Notiz.
 3. **Bonieren** schickt die Bestellung an Küche und Drucker.
 4. **Abrechnen** öffnet die [Abrechnung](#65-abrechnen).
 
