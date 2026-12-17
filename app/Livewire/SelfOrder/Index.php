@@ -129,15 +129,11 @@ class Index extends Component
         $this->activeGroup =
             $firstGroup->id;
 
-        $this->activeCategory =
-            ProductCategory::query()
-                ->where(
-                    'product_group_id',
-                    $firstGroup->id
-                )
-                ->orderBy('sort_order')
-                ->orderBy('name')
-                ->value('id');
+        /*
+         * Wie in der Kellner-Kasse: "Alle" Kategorien der Gruppe
+         * sind der Default.
+         */
+        $this->activeCategory = null;
     }
 
     public function setGroup(
@@ -155,20 +151,18 @@ class Index extends Component
         $this->activeGroup =
             $groupId;
 
-        $this->activeCategory =
-            ProductCategory::query()
-                ->where(
-                    'product_group_id',
-                    $groupId
-                )
-                ->orderBy('sort_order')
-                ->orderBy('name')
-                ->value('id');
+        $this->activeCategory = null;
     }
 
     public function setCategory(
-        int $categoryId
+        ?int $categoryId
     ): void {
+        if ($categoryId === null) {
+            $this->activeCategory = null;
+
+            return;
+        }
+
         $category = ProductCategory::query()
             ->whereKey($categoryId)
             ->where(
@@ -202,13 +196,14 @@ class Index extends Component
         }
 
         /*
-         * Produkt muss zur aktuell dargestellten
-         * Kategorie gehören.
+         * Produkt muss zu den aktuell dargestellten Produkten
+         * gehören (gewählte Kategorie bzw. bei "Alle" die Gruppe).
          */
-        if (
-            (int) $product->product_category_id
-            !== (int) $this->activeCategory
-        ) {
+        if (! in_array(
+            (int) $product->product_category_id,
+            $this->visibleCategoryIds(),
+            true
+        )) {
             return;
         }
 
@@ -694,13 +689,38 @@ class Index extends Component
     }
 
 
+    /**
+     * Kategorien der aktuell angezeigten Produkte: die gewählte
+     * Kategorie oder bei "Alle" sämtliche der aktiven Gruppe.
+     *
+     * @return array<int, int>
+     */
+    private function visibleCategoryIds(): array
+    {
+        if ($this->activeCategory !== null) {
+            return [(int) $this->activeCategory];
+        }
+
+        if ($this->activeGroup === null) {
+            return [];
+        }
+
+        return ProductCategory::query()
+            ->where('product_group_id', $this->activeGroup)
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
+    }
+
     public function render()
     {
-        $products = $this->activeCategory
+        $categoryIds = $this->visibleCategoryIds();
+
+        $products = $categoryIds !== []
             ? Product::query()
-                ->where(
+                ->whereIn(
                     'product_category_id',
-                    $this->activeCategory
+                    $categoryIds
                 )
                 ->where(
                     'is_active',

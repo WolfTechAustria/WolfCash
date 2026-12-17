@@ -106,6 +106,20 @@
     <div
         class="scrollbar-none flex gap-2 overflow-x-auto px-4 pb-4"
     >
+        @if($categories->isNotEmpty())
+            <button
+                type="button"
+                wire:key="self-category-all"
+                wire:click="setCategory(null)"
+                class="shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition
+                    {{ is_null($activeCategory)
+                        ? 'border-accent text-accent'
+                        : 'border-line text-dim' }}"
+            >
+                Alle
+            </button>
+        @endif
+
         @foreach($categories as $category)
 
             <button

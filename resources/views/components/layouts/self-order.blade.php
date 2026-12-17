@@ -27,13 +27,14 @@
 
 <body class="min-h-screen bg-ink font-sans text-fg antialiased">
 
+{{-- Gleiche schlanke Kopfzeile wie bei den Kellnern. --}}
 <header
     class="sticky top-0 z-40 border-b border-line/70 bg-ink/95 backdrop-blur"
 >
     <div
-        class="mx-auto flex max-w-3xl items-center justify-between px-4 py-3"
+        class="mx-auto flex max-w-3xl items-center justify-between px-4 py-2.5"
     >
-        <x-brand />
+        <x-brand size="sm" class="mr-3" />
     </div>
 </header>
 
