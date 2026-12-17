@@ -237,7 +237,14 @@ class SystemResetService
              */
             if (in_array(self::CATEGORY_SALES, $categories, true)) {
                 DB::table('self_orders')->delete();
-                DB::table('table_order_sessions')->delete();
+
+                /*
+                 * Aktive QR-Codes gehören zum Tisch, nicht zum Umsatz:
+                 * gedruckte Tischkarten bleiben gültig. Nur bereits
+                 * ersetzte (inaktive) Codes werden aufgeräumt. Mit den
+                 * Tischen selbst fallen auch die aktiven per Kaskade weg.
+                 */
+                DB::table('table_order_sessions')->where('active', false)->delete();
                 DB::table('orders')->delete();
                 DB::table('daily_closings')->delete();
                 DB::table('staff_messages')->delete();

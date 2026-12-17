@@ -123,14 +123,24 @@ class SystemResetServiceTest extends TestCase
     {
         $seed = $this->seedEverything();
 
+        $replaced = TableOrderSession::create([
+            'table_id' => $seed['table']->id,
+            'token_hash' => hash('sha256', 'old-'.uniqid()),
+            'active' => false,
+        ]);
+
         app(SystemResetService::class)->reset(['sales']);
 
         $this->assertSame(0, DB::table('orders')->count());
         $this->assertSame(0, DB::table('payments')->count());
         $this->assertSame(0, DB::table('print_jobs')->count());
         $this->assertSame(0, DB::table('self_orders')->count());
-        $this->assertSame(0, DB::table('table_order_sessions')->count());
         $this->assertSame(0, DB::table('daily_closings')->count());
+
+        // Active QR codes stay valid, replaced ones are cleaned up.
+        $this->assertSame(1, DB::table('table_order_sessions')->count());
+        $this->assertSame(1, DB::table('table_order_sessions')->where('active', true)->count());
+        $this->assertFalse(DB::table('table_order_sessions')->where('id', $replaced->id)->exists());
 
         // untouched
         $this->assertSame(1, DB::table('tables')->count());

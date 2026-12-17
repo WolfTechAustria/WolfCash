@@ -744,7 +744,7 @@ Neben jedem Bereich steht, wie viele Einträge betroffen sind. Wählst du *Tisch
 3. Im Bestätigungsfeld exakt `LÖSCHEN` eintippen.
 4. **Ausgewählte Daten endgültig löschen** klicken und die Rückfrage bestätigen.
 
-> **Hinweis:** Auch wenn nur *Umsätze & Bestellungen* zurückgesetzt wird, werden alle QR-Codes ungültig. Die Tischkarten müssen danach neu erzeugt und gedruckt werden.
+> **Hinweis:** Beim Zurücksetzen von *Umsätze & Bestellungen* bleiben die QR-Codes der Tische gültig – gedruckte Tischkarten können weiter verwendet werden. Neue QR-Codes braucht es nur, wenn auch *Tische* gelöscht werden.
 
 ---
 
