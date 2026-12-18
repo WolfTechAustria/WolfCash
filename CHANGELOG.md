@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.4.2 (2026-12-18)
+
+Versionsverlauf im Admin unter Updates
+
+- Updates: Versionsverlauf aus CHANGELOG.md
+
 ## v2.4.1 (2026-12-18)
 
 QR-Codes bleiben beim Löschen der Umsätze gültig; Self-Order mit Filter „Alle“ und neuer Kopfzeile
