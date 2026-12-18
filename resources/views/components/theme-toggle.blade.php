@@ -1,5 +1,7 @@
 {{--
-    Tag/Nacht-Umschalter. Der Zustand steckt in der Klasse "dark" am
+    Tag/Nacht-Umschalter. Ohne eigene Wahl folgt die Ansicht der
+    Hell/Dunkel-Einstellung des Geräts (partials/theme-init). Der Zustand
+    steckt in der Klasse "dark" am
     <html>-Element und im Cookie "wolfcash_theme" (der Server rendert
     die nächste Seite damit gleich richtig). Das Verhalten hängt das
     Layout an alle Elemente mit [data-theme-toggle].

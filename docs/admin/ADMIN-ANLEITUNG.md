@@ -77,7 +77,7 @@ Die Menüleiste links ist in Bereiche gegliedert (Mitarbeiter sehen nur die Betr
 | **Hilfe** | Anleitung (diese Seite) |
 | **Gefahrenzone** | System zurücksetzen (rot) |
 
-Unten in der Leiste sitzen der Schalter **Nachtansicht / Tagansicht** und **Einstellungen**. Einstellungen öffnet ein kleines Menü mit **Allgemeine Einstellungen** (nur Admins) und **Kasse öffnen**.
+Unten in der Leiste sitzen der Schalter **Nachtansicht / Tagansicht** und **Einstellungen**. Ohne eigene Wahl richtet sich die Ansicht nach der Hell/Dunkel-Einstellung des Geräts bzw. Browsers und wechselt mit, wenn das Gerät z. B. abends umschaltet. Ein Tipp auf den Schalter legt die Ansicht für dieses Gerät fest; schaltest du wieder auf die Ansicht des Geräts zurück, folgt sie wieder automatisch der Geräteeinstellung. Einstellungen öffnet ein kleines Menü mit **Allgemeine Einstellungen** (nur Admins) und **Kasse öffnen**.
 
 ![Einstellungsmenü in der Seitenleiste](screenshots/22-menue-einstellungen.png)
 

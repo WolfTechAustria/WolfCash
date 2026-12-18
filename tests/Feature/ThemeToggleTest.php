@@ -40,6 +40,29 @@ class ThemeToggleTest extends TestCase
             ->assertSee('<meta name="theme-color" content="#faf7f0">', false);
     }
 
+    public function test_without_choice_page_follows_device_setting(): void
+    {
+        $html = $this->get(route('admin.settings'))->assertOk()->getContent();
+
+        // Wird im <head> vor dem ersten Zeichnen ausgeführt.
+        $head = substr($html, 0, strpos($html, '</head>'));
+        $this->assertStringContainsString("prefers-color-scheme: light", $head);
+        $this->assertStringContainsString('wolfcash_theme=(light|dark)', $head);
+
+        // Umschalter geht zur Geräteeinstellung zurück und geht mit ihr mit.
+        $this->assertStringContainsString("wolfcash_theme=; max-age=0", $html);
+        $this->assertStringContainsString("addEventListener?.('change'", $html);
+    }
+
+    public function test_device_gate_follows_device_setting(): void
+    {
+        auth()->logout();
+
+        $this->get(route('pos.index'))
+            ->assertForbidden()
+            ->assertSee('prefers-color-scheme: light', false);
+    }
+
     public function test_toggle_is_on_every_admin_page(): void
     {
         foreach (['admin.dashboard', 'admin.orders', 'admin.updates', 'admin.users'] as $route) {

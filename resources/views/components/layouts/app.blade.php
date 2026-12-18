@@ -13,6 +13,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover{{ $inMobileApp ? ', maximum-scale=1, user-scalable=no' : '' }}">
     <meta name="theme-color" content="{{ $lightTheme ? '#faf7f0' : '#17140f' }}">
+    @include('partials.theme-init')
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     @include('partials.upgrade-insecure-requests')
@@ -308,11 +309,17 @@
 
         const root = document.documentElement;
         const themeColor = document.querySelector('meta[name="theme-color"]');
+        const prefersLight = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
 
         const isDark = () => root.classList.contains('dark');
+        // Hell/Dunkel-Einstellung des Geräts (ohne Angabe: Nacht wie bisher).
+        const deviceDark = () => ! (prefersLight && prefersLight.matches);
+        // Eigene Wahl im Cookie – ohne Cookie folgt die Ansicht dem Gerät.
+        const chosen = () => (document.cookie.match(/(?:^|;\s*)wolfcash_theme=(light|dark)(?:;|$)/) || [])[1] || null;
 
         function sync() {
             const dark = isDark();
+            const auto = chosen() === null;
 
             document.querySelectorAll('[data-theme-toggle-icon]').forEach((el) => {
                 el.textContent = dark ? '🌙' : '☀️';
@@ -322,7 +329,8 @@
             });
             document.querySelectorAll('[data-theme-toggle]').forEach((el) => {
                 el.setAttribute('aria-pressed', dark ? 'false' : 'true');
-                el.title = dark ? 'Zur Tagansicht wechseln' : 'Zur Nachtansicht wechseln';
+                el.title = (dark ? 'Zur Tagansicht wechseln' : 'Zur Nachtansicht wechseln')
+                    + (auto ? ' (derzeit wie am Gerät eingestellt)' : '');
             });
             themeColor?.setAttribute('content', dark ? '#17140f' : '#faf7f0');
         }
@@ -333,9 +341,23 @@
             }
 
             root.classList.toggle('dark');
-            document.cookie = 'wolfcash_theme=' + (isDark() ? 'dark' : 'light')
-                + '; max-age=' + (60 * 60 * 24 * 365) + '; path=/; SameSite=Lax';
+
+            // Entspricht die Wahl wieder der Geräteeinstellung, folgt die
+            // Ansicht ab jetzt wieder dem Gerät (Cookie löschen).
+            document.cookie = isDark() === deviceDark()
+                ? 'wolfcash_theme=; max-age=0; path=/; SameSite=Lax'
+                : 'wolfcash_theme=' + (isDark() ? 'dark' : 'light')
+                    + '; max-age=' + (60 * 60 * 24 * 365) + '; path=/; SameSite=Lax';
             sync();
+        });
+
+        // Gerät schaltet um (z. B. automatisch abends): mitgehen, solange
+        // keine eigene Wahl getroffen wurde.
+        prefersLight?.addEventListener?.('change', () => {
+            if (chosen() === null) {
+                root.classList.toggle('dark', deviceDark());
+                sync();
+            }
         });
 
         sync();

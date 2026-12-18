@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#17140f">
+    <meta name="theme-color" content="{{ request()->cookie('wolfcash_theme', 'dark') === 'light' ? '#faf7f0' : '#17140f' }}">
+    @include('partials.theme-init')
     @include('partials.upgrade-insecure-requests')
 
     <title>WolfCash · Gerätefreigabe</title>
