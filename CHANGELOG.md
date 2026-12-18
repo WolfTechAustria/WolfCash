@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.4.3 (2026-12-18)
+
+Tag/Nacht-Ansicht richtet sich nach der Einstellung des Geräts
+
+- Tag/Nacht-Ansicht folgt der Geräteeinstellung
+
 ## v2.4.2 (2026-12-18)
 
 Versionsverlauf im Admin unter Updates
