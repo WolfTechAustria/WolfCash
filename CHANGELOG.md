@@ -1,0 +1,132 @@
+# Änderungsprotokoll
+
+Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
+Erscheint im Admin unter Updates → Versionsverlauf.
+
+## v2.4.1 (2026-12-18)
+
+QR-Codes bleiben beim Löschen der Umsätze gültig; Self-Order mit Filter „Alle“ und neuer Kopfzeile
+
+- Self-Order: Kopfzeile wie bei den Kellnern und Filter "Alle"
+- Reset: QR-Codes der Tische beim Löschen der Umsätze behalten
+
+## v2.4.0 (2026-12-16)
+
+Warenkorb: Menge direkt eingeben und Positionen mit eigener Notiz aufteilen
+
+- Warenkorb: Menge direkt eingeben und Positionen aufteilen
+
+## v2.3.1 (2026-12-14)
+
+Domain-Umstellung prüft auch die Live-Verbindung (Küchenmonitor und Kasse)
+
+- change-domain.sh: Live-Verbindung (WebSocket) nach der Umstellung prüfen
+
+## v2.3.0 (2026-12-14)
+
+Anleitung und Dokumentation aller Funktionen im Admin unter Hilfe → Anleitung
+
+- Anleitung und Dokumentation im Admin
+
+## v2.2.12 (2026-12-14)
+
+Eigene Küchenmonitore (All-in-One mit Touch) – Gerät freigeben unter Admin → Geräte, startet direkt auf seinem Arbeitsplatz
+
+- Installationsskript für Küchenmonitore
+
+## v2.2.11 (2026-12-14)
+
+Artikelseite der Küche ohne Seitennavigation (wie Küchenmonitor)
+
+- Artikelseite der Küche ohne Seitennavigation
+
+## v2.2.10 (2026-12-14)
+
+Küchenmonitor zeigt nur verzögerte Bons, Druckfehler-Popup, Artikel sperren und Bestand ändern (Küche → Artikel), Monitor-Aktionen im Protokoll
+
+- Küchenmonitor: Druckfehler, Artikelsperre und Protokoll
+
+## v2.2.9 (2026-12-14)
+
+Verbindungsanzeige bei Netz-/Serverausfall, Nachrichten an Kellner (Admin → Nachrichten)
+
+- Verbindungsanzeige und Nachrichten an Kellner
+
+## v2.2.8 (2026-12-14)
+
+SumUp-Redirect-URL immer absolut, Anleitung SumUp-Einrichtung
+
+- Anleitung: SumUp-Einrichtung (OAuth, Affiliate Key, Tap to Pay)
+- SumUp: absolute Redirect-URL auch bei leerer SUMUP_WEBHOOK_BASE_URL
+
+## v2.2.7 (2026-12-13)
+
+Beträge in der Abrechnung mit Dezimalkomma
+
+## v2.2.6 (2026-12-13)
+
+Zahlung ohne Belegdrucker, HTTPS hinter dem Proxy
+
+- Zahlung ohne Belegdrucker buchen, HTTPS-Adressen hinter dem Proxy
+- Domainwechsel: deploy/change-domain.sh und wolfcash:change-domain
+
+## v2.2.5 (2026-12-13)
+
+Demo-Modus für die Store-Prüfung
+
+## v2.2.4 (2026-12-13)
+
+Update-Ladebalken auf allen Geräten
+
+- Update-Ladebalken auf allen Geräten (Kassen, Küchenmonitor, App, Kiosk)
+
+## v2.2.3 (2026-12-13)
+
+Betriebsname aus der Installation in Kopfzeile, Login und Selbstbestellung (WolfCash bleibt als Zusatz), Hinweis „Lokal“ in der Kasse, Testknopf „Native testen“ entfernt
+
+- Remove the native bridge test button from the POS
+- Show the installation name next to WolfCash and mark local connections
+
+## v2.2.2 (2026-12-13)
+
+Update-Ladebalken und FRP-Token-Abfrage verbessert
+
+- Update-Overlay lädt nicht mehr mitten in die Installation neu
+
+## v2.2.1 (2026-12-13)
+
+WolfCash-App: Menüeintrag „Kassensystem wechseln“ öffnet wieder den QR-Scanner
+
+- Fix server switch menu item not reaching the app
+
+## v2.2.0 (2026-12-13)
+
+WolfCash-App: Einrichtung per QR-Code (Admin → Geräte), Kassensystem in der App wechseln, kein Zoomen und kein Verlassen-Button in der App
+
+- Offer switching the till server from the mobile app header
+- Show a setup QR code for the mobile app on the devices page
+- Hide leave button and disable zoom inside the mobile app
+- Installation: FRP-Token wird bei Anmeldefehler erneut abgefragt
+
+## v2.1.1 (2026-12-12)
+
+Installation: PHP-Prüfung meldete fälschlich "nicht verfügbar"
+
+- install.sh: fix "PHP 8.4 nicht verfügbar" with pipefail
+
+## v2.1.0 (2026-12-12)
+
+Kiosk-Modus für All-in-One-Kassen, Druck über Star CloudPRNT und Epson Server Direct Print
+
+- Kiosk mode for all-in-one tills (install.sh --kiosk)
+- Print via Star CloudPRNT and Epson Server Direct Print
+
+## v2.0.1 (2026-12-12)
+
+Ladeanzeige bei manuellem Update; Seite lädt automatisch neu, sobald die Kasse wieder erreichbar ist
+
+- Show loading overlay during manual update and reload when back
+
+## v2.0.0 (2026-12-12)
+
+Erste nummerierte Version: Server-Installation, Software-Updates im Admin, Tag/Nacht-Ansicht im Admin

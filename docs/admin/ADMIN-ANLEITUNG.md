@@ -651,6 +651,7 @@ Neue WolfCash-Versionen werden automatisch geladen. Die Prüfung läuft jede Nac
 - **Jetzt prüfen** sucht sofort nach einer neuen Version.
 - **… installieren** spielt die neue Version nach Rückfrage ein. Die Kasse ist dabei ein bis zwei Minuten nicht erreichbar; alle offenen Geräte zeigen solange einen Lade-Hinweis und laden danach selbst neu.
 - **Automatik:** **Nach Updates suchen** (Standard: ein) und **Updates automatisch installieren** (Standard: aus).
+- **Versionsverlauf** listet alle bisherigen Versionen mit Datum, Kurzbeschreibung und den einzelnen Änderungen; die laufende Version ist mit **installiert** markiert. Die fünf neuesten stehen offen, der Rest unter **Ältere Versionen**.
 - **Protokoll des letzten Laufs** zeigt die technische Ausgabe zum Aufklappen.
 
 > ⚠️ **Achtung:** Automatisches Installieren nur einschalten, wenn um 03:00 Uhr nicht kassiert wird. Während eines Festes Updates besser erst nach Betriebsende installieren.

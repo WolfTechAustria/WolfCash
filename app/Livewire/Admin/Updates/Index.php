@@ -7,6 +7,7 @@ use App\Livewire\Concerns\AdminOnly;
 use App\Models\ActivityLog;
 use App\Models\Setting;
 use App\Services\ActivityLogger;
+use App\Services\Changelog;
 use App\Services\UpdateManager;
 use Livewire\Component;
 use RuntimeException;
@@ -112,7 +113,7 @@ class Index extends Component
         );
     }
 
-    public function render(UpdateManager $updates)
+    public function render(UpdateManager $updates, Changelog $changelog)
     {
         return view('livewire.admin.updates.index', [
             'available' => $updates->isAvailable(),
@@ -120,6 +121,7 @@ class Index extends Component
             'pendingRequest' => $updates->pendingRequest(),
             'busy' => $updates->isBusy(),
             'log' => $updates->logTail(),
+            'changelog' => $changelog->entries(),
         ])->layout('components.layouts.app');
     }
 }

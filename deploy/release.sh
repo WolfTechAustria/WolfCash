@@ -18,7 +18,9 @@
 #    minor – neue Funktionen, bestehende Abläufe bleiben gleich
 #    major – große Umbauten, bei denen sich Bedienung oder Einrichtung ändert
 #
-#  Der Text erscheint im Admin bei "Neue Version" – kurz und für Kunden
+#  Ergänzt CHANGELOG.md (eigener Commit "Release vX.Y.Z" auf main) und
+#  taggt diesen Commit. Der Text erscheint im Admin bei "Neue Version" und
+#  im Versionsverlauf – kurz und für Kunden
 #  verständlich halten.
 # =============================================================================
 set -euo pipefail
@@ -78,6 +80,32 @@ fi
 
 read -r -p "$NEXT veröffentlichen? [j/N] " answer
 [[ "$answer" =~ ^[jJyY]$ ]] || { echo "Abgebrochen."; exit 1; }
+
+# Änderungsprotokoll ergänzen (Admin → Updates → Versionsverlauf):
+# neuer Eintrag vor dem bisher neuesten, als eigener Commit auf main.
+CHANGELOG="CHANGELOG.md"
+ENTRY="$(mktemp)"
+{
+    echo "## $NEXT ($(date +%Y-%m-%d))"
+    echo
+    echo "$TEXT"
+    if [[ -n "$LAST" ]]; then
+        echo
+        git log --no-merges --format='- %s' "$LAST..HEAD"
+    fi
+    echo
+} >"$ENTRY"
+if [[ -f "$CHANGELOG" ]] && grep -q '^## ' "$CHANGELOG"; then
+    awk -v entry="$ENTRY" '!done && /^## / { while ((getline line < entry) > 0) print line; done = 1 } { print }' \
+        "$CHANGELOG" >"$CHANGELOG.tmp"
+else
+    { [[ -f "$CHANGELOG" ]] && cat "$CHANGELOG" || printf '# Änderungsprotokoll\n'; echo; cat "$ENTRY"; } >"$CHANGELOG.tmp"
+fi
+mv "$CHANGELOG.tmp" "$CHANGELOG"
+rm -f "$ENTRY"
+git add "$CHANGELOG"
+git commit -q -m "Release $NEXT" -m "$TEXT"
+git push -q origin "$BRANCH" || die "Push von $BRANCH fehlgeschlagen – Commit \"Release $NEXT\" liegt nur lokal."
 
 git tag -a "$NEXT" -m "$TEXT"
 git push -q origin "refs/tags/$NEXT"

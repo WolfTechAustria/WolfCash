@@ -5,6 +5,12 @@
     $result = $status['result'];
     $short = fn (?array $commit) => $commit ? substr($commit['sha'], 0, 7) : '–';
 
+    // Die "Release vX.Y.Z"-Commits (nur CHANGELOG.md) sind keine eigene Änderung.
+    $pendingCommits = array_values(array_filter(
+        $status['pending_commits'],
+        fn (array $commit) => ! preg_match('/^Release v\d+\.\d+\.\d+$/', (string) $commit['subject']),
+    ));
+
     // Installierte Version: Release-Nummer; ein Zwischenstand danach
     // (Entwicklungsserver auf einem Branch) bekommt "+N Änderungen".
     $installed = $status['current_version'] ?? $short($status['current']);
@@ -185,11 +191,11 @@
                 </ul>
             </div>
 
-            @if($status['pending_commits'] !== [])
+            @if($pendingCommits !== [])
                 <details class="mt-3 text-sm">
-                    <summary class="cursor-pointer text-dim">Einzelne Änderungen ({{ count($status['pending_commits']) }})</summary>
+                    <summary class="cursor-pointer text-dim">Einzelne Änderungen ({{ count($pendingCommits) }})</summary>
                     <ul class="mt-2 divide-y divide-line rounded-xl border border-line">
-                        @foreach($status['pending_commits'] as $commit)
+                        @foreach($pendingCommits as $commit)
                             <li class="flex gap-3 px-3 py-2">
                                 <span class="font-mono text-xs text-dim">{{ substr($commit['sha'], 0, 7) }}</span>
                                 <span>{{ $commit['subject'] }}</span>
@@ -241,6 +247,65 @@
             </label>
         </div>
     </section>
+
+    {{-- Versionsverlauf (CHANGELOG.md, von deploy/release.sh gepflegt) --}}
+    @if($changelog !== [])
+        @php
+            $formatDay = function (?string $date) {
+                try {
+                    return $date ? \Illuminate\Support\Carbon::parse($date)->format('d.m.Y') : null;
+                } catch (\Throwable) {
+                    return null;
+                }
+            };
+            $recent = array_slice($changelog, 0, 5);
+            $older = array_slice($changelog, 5);
+        @endphp
+
+        <section class="mb-5 rounded-2xl border border-line bg-surface p-5">
+            <h2 class="font-display text-lg font-semibold">Versionsverlauf</h2>
+            <p class="mt-1 text-sm text-dim">Was sich in den bisherigen Versionen geändert hat.</p>
+
+            @foreach([$recent, $older] as $group)
+                @continue($group === [])
+
+                @if($loop->last && $loop->index > 0)
+                    <details class="mt-3 text-sm">
+                        <summary class="cursor-pointer text-dim">Ältere Versionen ({{ count($group) }})</summary>
+                @endif
+
+                <ul class="mt-3 divide-y divide-line rounded-xl border border-line text-sm">
+                    @foreach($group as $entry)
+                        <li class="px-3 py-3" wire:key="changelog-{{ $entry['version'] }}">
+                            <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                                <span class="font-semibold">{{ $entry['version'] }}</span>
+                                @if($formatDay($entry['date']))
+                                    <span class="text-xs text-dim">{{ $formatDay($entry['date']) }}</span>
+                                @endif
+                                @if($entry['version'] === $status['current_version'])
+                                    <span class="rounded-full bg-free-soft px-2 py-0.5 text-xs font-semibold text-free">installiert</span>
+                                @endif
+                            </div>
+                            @if($entry['summary'] !== '')
+                                <p class="mt-1">{{ $entry['summary'] }}</p>
+                            @endif
+                            @if($entry['changes'] !== [])
+                                <ul class="mt-1.5 space-y-1 text-dim">
+                                    @foreach($entry['changes'] as $change)
+                                        <li class="flex gap-2"><span aria-hidden="true">–</span><span>{{ $change }}</span></li>
+                                    @endforeach
+                                </ul>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+
+                @if($loop->last && $loop->index > 0)
+                    </details>
+                @endif
+            @endforeach
+        </section>
+    @endif
 
     @if($log !== '')
         <details class="rounded-2xl border border-line bg-surface p-5" @if($busy) open @endif>
