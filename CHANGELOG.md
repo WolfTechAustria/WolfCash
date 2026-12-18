@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.4.4 (2026-12-18)
+
+Tische: Self-Order-Bestellungen zeigen den Tisch nicht mehr fälschlich als belegt
+
+- Tische: bezahlte Self-Orders zeigen den Tisch nicht mehr als belegt
+
 ## v2.4.3 (2026-12-18)
 
 Tag/Nacht-Ansicht richtet sich nach der Einstellung des Geräts
