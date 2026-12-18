@@ -220,8 +220,8 @@
                     <td class="px-4 py-3 font-display font-semibold">{{ $table->number }}</td>
                     <td class="px-4 py-3">{{ $table->name }}</td>
                     <td class="px-4 py-3">
-                            <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ $table->status === 'occupied' ? 'bg-occupied/15 text-occupied' : 'bg-free/15 text-free' }}">
-                                {{ $table->status === 'occupied' ? 'Belegt' : 'Frei' }}
+                            <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ $table->open_order_exists ? 'bg-occupied/15 text-occupied' : 'bg-free/15 text-free' }}">
+                                {{ $table->open_order_exists ? 'Belegt' : 'Frei' }}
                             </span>
                     </td>
                     <td class="px-4 py-3">

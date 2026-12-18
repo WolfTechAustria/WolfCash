@@ -182,6 +182,8 @@ class Index extends Component
         return view('livewire.admin.tables.index', [
             'tables' => Table::query()
                 ->with('activeTableOrderSession')
+                // Belegt = offene Tischrechnung, wie in der Kasse und der Übersicht.
+                ->withExists('openOrder')
                 ->orderBy('number')
                 ->get(),
 

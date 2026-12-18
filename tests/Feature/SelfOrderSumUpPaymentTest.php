@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Admin\Tables\Index as AdminTables;
 use App\Livewire\SelfOrder\PaymentStatus;
 use App\Models\Order;
 use App\Models\Payment;
@@ -14,6 +15,7 @@ use App\Models\SelfOrderItem;
 use App\Models\Setting;
 use App\Models\Table;
 use App\Models\TableOrderSession;
+use App\Models\User;
 use App\Services\SelfOrderPaymentService;
 use App\Services\StockService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -126,6 +128,38 @@ class SelfOrderSumUpPaymentTest extends TestCase
         $this->assertSame(Payment::CARD, $payment->payment_method);
         $this->assertEquals(9.0, (float) $payment->amount);
         $this->assertSame(Order::STATUS_PAID, $payment->order->status);
+    }
+
+    public function test_paid_self_order_does_not_occupy_table(): void
+    {
+        $this->service()->createCheckout($this->selfOrder);
+        $this->sumUp->payHostedCheckout('chk_1');
+        $this->service()->sync($this->selfOrder->fresh());
+
+        $this->assertSame(SelfOrder::STATUS_SUBMITTED, $this->selfOrder->fresh()->status);
+
+        $table = Table::sole();
+        $this->assertNotSame('occupied', $table->status);
+        $this->assertNull($table->openOrder);
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]));
+
+        Livewire::test(AdminTables::class)
+            ->assertSee('Frei')
+            ->assertDontSee('Belegt');
+    }
+
+    public function test_admin_tables_shows_occupied_only_with_open_table_bill(): void
+    {
+        $table = Table::sole();
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_ADMIN]));
+
+        // Altbestand: Status hängt noch auf "belegt", ohne offene Rechnung.
+        $table->update(['status' => 'occupied']);
+        Livewire::test(AdminTables::class)->assertSee('Frei')->assertDontSee('Belegt');
+
+        Order::create(['table_id' => $table->id, 'status' => Order::STATUS_OPEN, 'source' => Order::SOURCE_POS, 'total' => 0]);
+        Livewire::test(AdminTables::class)->assertSee('Belegt');
     }
 
     public function test_unpaid_checkout_keeps_waiting(): void

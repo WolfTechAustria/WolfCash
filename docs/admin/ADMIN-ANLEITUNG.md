@@ -229,7 +229,7 @@ Klicke auf **Tisch anlegen**. Neue Tische sind sofort in der Kasse wählbar, Sel
 
 ### 5.2 Spalten und Schalter in der Liste
 
-- **Status** – „Frei“ oder „Belegt“ (nur Anzeige).
+- **Status** – „Belegt“, solange der Tisch eine offene Rechnung hat, sonst „Frei“ (nur Anzeige). Bezahlte Self-Order-Bestellungen belegen den Tisch nicht.
 - **Self Ordering** – Schalter **Self Order aktiv / aus** für diesen Tisch, darunter „QR vorhanden“ bzw. „QR fehlt“.
 - **Stationäre Kasse** – Schalter **Stationär aktiv / aus**. Wenn aktiv, öffnet **Kasse öffnen** die stationäre Kasse dieses Tisches in einem neuen Tab.
 - **Drucker (Bons & Belege)** – nur bei stationären Kassen: Hier kommen die Bestellbons **und** die Zahlungsbelege dieser Kasse heraus. **Standard** verwendet den Standard-Drucker aus den [Einstellungen](#91-drucker).

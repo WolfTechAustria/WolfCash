@@ -160,9 +160,15 @@ class OrderService
                 $this->logBooking($table, $order, $createdItems, $source, $userId);
             }
 
-            $table->update([
-                'status' => 'occupied',
-            ]);
+            /*
+             * SelfOrders sind schon bezahlt und werden gleich danach
+             * abgeschlossen – sie belegen den Tisch nicht.
+             */
+            if (! $forceNewOrder) {
+                $table->update([
+                    'status' => 'occupied',
+                ]);
+            }
 
             /*
              * Produktionsbon auch bei bereits bezahlten
