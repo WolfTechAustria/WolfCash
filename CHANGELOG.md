@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.4.9 (2026-12-19)
+
+Tap to Pay: Hinweise zur Einrichtung mit dem Live-Konto von SumUp (Sandbox wird nicht unterstützt)
+
+- Tap to Pay: Hinweis, dass nur das Live-Konto funktioniert; iPhone im Admin erwähnt
+
 ## v2.4.8 (2026-12-19)
 
 Tap to Pay: Die Kasse zeigt an, warum Tap to Pay gerade nicht verfügbar ist, und kann es erneut prüfen
