@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.4.11 (2026-12-19)
+
+Abgebrochene Kartenzahlung: Popup mit großem rotem X, das bestätigt werden muss
+
+- Abgebrochene Kartenzahlung: Popup mit großem rotem X, muss bestätigt werden
+
 ## v2.4.10 (2026-12-19)
 
 Kartenzahlung als Popup (läuft, erfolgreich, nicht abgeschlossen); Nachrichten erscheinen in der App sofort nach dem Zurückkehren
