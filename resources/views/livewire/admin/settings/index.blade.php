@@ -620,6 +620,11 @@
 
     </form>
 
+    {{-- Eigene Komponente mit eigenem Speichern (Passwort verschlüsselt) --}}
+    <div class="mt-5">
+        <livewire:admin.settings.mail-settings-form />
+    </div>
+
     <div class="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-occupied/30 bg-surface p-4">
         <p class="text-sm text-dim">
             Veranstaltung beendet oder das Gerät wird weitergegeben?

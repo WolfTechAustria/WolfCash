@@ -26,6 +26,8 @@ class ActivityLog extends Model
 
     public const DAILY_CLOSING_CREATED = 'daily_closing.created';
 
+    public const DAILY_CLOSING_SENT = 'daily_closing.sent';
+
     public const DEVICE_APPROVED = 'device.approved';
 
     public const DEVICE_BLOCKED = 'device.blocked';
@@ -70,6 +72,8 @@ class ActivityLog extends Model
 
     public const UPDATE_REQUESTED = 'system.update_requested';
 
+    public const FAILED_JOBS_HANDLED = 'system.failed_jobs';
+
     public const STAFF_MESSAGE_SENT = 'staff_message.sent';
 
     public const LOGIN = 'auth.login';
@@ -91,6 +95,7 @@ class ActivityLog extends Model
             self::PAYMENT_CREATED => 'Zahlung',
             self::CARD_PAYMENT_REFUNDED => 'Kartenzahlung erstattet',
             self::DAILY_CLOSING_CREATED => 'Tagesabschluss',
+            self::DAILY_CLOSING_SENT => 'Tagesabschluss versendet',
             self::DEVICE_APPROVED => 'Gerät freigegeben',
             self::DEVICE_BLOCKED => 'Gerät gesperrt',
             self::DEVICE_RENAMED => 'Gerät umbenannt',
@@ -113,6 +118,7 @@ class ActivityLog extends Model
             self::USER_DELETED => 'Benutzer gelöscht',
             self::SYSTEM_RESET => 'System-Reset',
             self::UPDATE_REQUESTED => 'Software-Update',
+            self::FAILED_JOBS_HANDLED => 'Fehlgeschlagene Jobs',
             self::STAFF_MESSAGE_SENT => 'Nachricht gesendet',
             self::LOGIN => 'Anmeldung',
             self::LOGIN_FAILED => 'Anmeldung fehlgeschlagen',

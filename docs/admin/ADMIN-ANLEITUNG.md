@@ -110,7 +110,7 @@ Eingelöste Bons/Gutscheine zählen nicht zum Umsatz, sie werden bei den Zahlung
 
 > ⚠️ **Achtung – „Kartenzahlung prüfen“:** Erscheint diese rote Zeile, wurde bei SumUp abgebucht, die Zahlung konnte aber nicht verbucht werden. Prüfe die Zahlung mit der angezeigten Transaktions-ID im SumUp-Dashboard und erstatte sie dort oder kassiere die Bestellung anders ab.
 
-**Serverauslastung:** Rechnername, Versionen, Laufzeit, CPU, Arbeitsspeicher und Speicherplatz mit Ampel (**Erhöht** ab 70 %, **Kritisch** ab 90 %), Datenbank, Warteschlange, fehlgeschlagene Jobs und der Zustand der **Live-Updates (Reverb)**.
+**Serverauslastung:** Rechnername, Versionen, Laufzeit, CPU, Arbeitsspeicher und Speicherplatz mit Ampel (**Erhöht** ab 70 %, **Kritisch** ab 90 %), Datenbank, Warteschlange, fehlgeschlagene Jobs und der Zustand der **Live-Updates (Reverb)**. Gibt es fehlgeschlagene Jobs, öffnen Admins mit einem Klick auf die Kachel **Fehlgeschlagene Jobs** die Liste (siehe [8.9 Fehlgeschlagene Jobs](#89-fehlgeschlagene-jobs)).
 
 ---
 
@@ -451,7 +451,7 @@ Alle stornierten Positionen und Teilmengen. Filter: **Zeitraum**, **Tisch**, **P
 2. Gerätefilter aufheben – abgeschlossen wird immer der ganze Tag.
 3. **Tagesabschluss durchführen** klicken und die Rückfrage bestätigen.
 
-Der Abschluss speichert alle Tageswerte **dauerhaft und unveränderlich** und hebt die Artikel-Sperren der Küche auf. Danach zeigt die Seite **✓ Geschäftstag abgeschlossen** mit Nummer, Zeitpunkt und Benutzer.
+Der Abschluss speichert alle Tageswerte **dauerhaft und unveränderlich** und hebt die Artikel-Sperren der Küche auf. Danach zeigt die Seite **✓ Geschäftstag abgeschlossen** mit Nummer, Zeitpunkt und Benutzer sowie den Knöpfen **PDF herunterladen** und **Per E-Mail senden** (siehe [7.5 Tagesabschlüsse](#75-tagesabschlusse)).
 
 ![Abgeschlossener Tag](screenshots/12-tagesuebersicht-abgeschlossen.png)
 
@@ -466,6 +466,13 @@ Der Abschluss speichert alle Tageswerte **dauerhaft und unveränderlich** und he
 Liste aller abgeschlossenen Geschäftstage mit Bestellungen, Bezahlt, Bar, Karte, Storniert und dem abschließenden Benutzer. Über **Jahr** filterst du nach Jahr. Die Kennzahlen oben summieren alle angezeigten Abschlüsse – z. B. für die Gesamtabrechnung einer Veranstaltung.
 
 **Details** öffnet den gespeicherten Abschluss mit allen Bestellungen, Zahlungen und Stornos dieses Tages. Seine Werte werden nie neu berechnet, auch wenn sich später Produktnamen oder Preise ändern.
+
+**Abschluss weitergeben:** In den Details – und direkt nach dem Abschluss in der Tagesübersicht – stehen zwei Knöpfe:
+
+- **PDF herunterladen** – Kennzahlen, verkaufte Produkte, Zahlungen und Stornos des gespeicherten Abschlusses als PDF.
+- **Per E-Mail senden** – schickt dieses PDF an die eingetragenen Empfänger (vorbelegt aus [9.6 E-Mail](#96-e-mail), mehrere Adressen durch Komma getrennt). Der Versand steht im Protokoll.
+
+> **Hinweis:** An der Kasse mit Bildschirm (Kiosk) landet ein Download auf dem Gerät und ist dort nicht erreichbar – dort den Abschluss **per E-Mail senden**. Dafür muss ein Admin einmal den Mailserver unter **Einstellungen → E-Mail** eintragen; sonst erscheint „E-Mail ist noch nicht eingerichtet“.
 
 ![Tagesabschluss im Detail](screenshots/14-tagesabschluss-details.png)
 
@@ -634,11 +641,11 @@ Das Protokoll zeigt, wer wann was getan hat. Es wird automatisch geführt und ka
 
 | Bereich | Ereignisse |
 |---|---|
-| Betrieb | Bonierung, Storno, Zahlung, Kartenzahlung erstattet, Tagesabschluss |
+| Betrieb | Bonierung, Storno, Zahlung, Kartenzahlung erstattet, Tagesabschluss, Tagesabschluss versendet |
 | Küche | Position fertig, Position zurückgesetzt, Bon abgeschlossen, Druck wiederholt, Bon ohne Druck übernommen, Artikel gesperrt/Bestand |
 | Speisekarte | Produkt angelegt, geändert, gelöscht |
 | Geräte und Karten | Gerät freigegeben, gesperrt, umbenannt; Kartenterminal gekoppelt, entfernt; SumUp verbunden, getrennt |
-| Verwaltung | Einstellungen, Benutzer angelegt/geändert/gelöscht, Nachricht gesendet, Software-Update, System-Reset |
+| Verwaltung | Einstellungen, Benutzer angelegt/geändert/gelöscht, Nachricht gesendet, Software-Update, Fehlgeschlagene Jobs, System-Reset |
 | Anmeldung | Anmeldung, Anmeldung fehlgeschlagen, Abmeldung |
 
 Rot markiert sind Eingriffe (z. B. Storno, Sperre, fehlgeschlagene Anmeldung), grün Geldflüsse. Gelöscht werden Einträge nur über [System zurücksetzen](#10-system-zurucksetzen), Bereich **Protokoll**.
@@ -657,6 +664,20 @@ Neue WolfCash-Versionen werden automatisch geladen. Die Prüfung läuft jede Nac
 - **Protokoll des letzten Laufs** zeigt die technische Ausgabe zum Aufklappen.
 
 > ⚠️ **Achtung:** Automatisches Installieren nur einschalten, wenn um 03:00 Uhr nicht kassiert wird. Während eines Festes Updates besser erst nach Betriebsende installieren.
+
+### 8.9 Fehlgeschlagene Jobs
+
+<!-- seite: admin.failed-jobs -->
+
+Hintergrundaufgaben – z. B. Druck, Live-Updates an die Geräte oder der Abgleich von Online-Zahlungen –, die auch nach allen Versuchen nicht geklappt haben. Erreichbar über die Kachel **Fehlgeschlagene Jobs** in der [Übersicht](#23-ubersicht-dashboard) (nur Admins).
+
+- Jede Zeile zeigt den Job, die Warteschlange, den Zeitpunkt und die Fehlermeldung. Ein Klick darauf zeigt die **Details** (vollständige Meldung und technischer Verlauf).
+- **Erneut versuchen** stellt den Job wieder in die Warteschlange, **Löschen** entfernt ihn endgültig.
+- **Alle erneut versuchen** bzw. **Alle löschen** wirken auf die ganze Liste.
+
+Jede dieser Aktionen steht im Protokoll.
+
+> **Hinweis:** Fehlgeschlagene Live-Updates (z. B. während eines Neustarts) sind meist harmlos – die Seiten aktualisieren sich dann selbst. Fehlgeschlagene Drucke besser über [Druckjobs](#83-druckjobs) mit **Erneut** nachdrucken. Erst ansehen, dann löschen: Mit dem Löschen ist die Fehlermeldung weg.
 
 ---
 
@@ -716,6 +737,20 @@ Barzahlung ist immer verfügbar.
 
 Beim Speichern mit aktivem Self Ordering werden fehlende QR-Codes automatisch erzeugt („Für N Tische wurden QR-Codes erzeugt.“).
 
+### 9.6 E-Mail
+
+Mailserver für den Versand des Tagesabschlusses. Der Bereich hat einen eigenen Knopf **E-Mail-Einstellungen speichern**. Die Zugangsdaten (SMTP) bekommst du von deinem E-Mail-Anbieter.
+
+| Einstellung | Bedeutung |
+|---|---|
+| **SMTP-Server** | z. B. smtp.world4you.com |
+| **Verschlüsselung** / **Port** | **STARTTLS (Port 587)** oder **SSL/TLS (Port 465)** – wie vom Anbieter angegeben |
+| **Benutzername** / **Passwort** | Anmeldung am Mailserver. Das Passwort wird verschlüsselt gespeichert und nie wieder angezeigt; leer lassen behält das gespeicherte, **Gespeichertes Passwort entfernen** löscht es. |
+| **Absender-Adresse** / **Absender-Name** | Von wem die E-Mail kommt. Ohne Absender-Adresse wird nichts versendet. |
+| **Empfänger für den Tagesabschluss** | wird beim Versand vorgeschlagen und kann dort geändert werden |
+
+Oben rechts steht **Eingerichtet** bzw. **Nicht eingerichtet**. Ist der Mailserver eingerichtet, prüft **Test-Mail senden** den Versand sofort; ein Fehler (z. B. falsches Passwort) wird direkt angezeigt.
+
 ---
 
 ## 10. System zurücksetzen
@@ -735,7 +770,7 @@ Dieser Bereich ist für das Ende einer Veranstaltung gedacht oder wenn das Syste
 | Produkte & Speisekarte | Produkte, Kategorien, Produktgruppen |
 | Drucker & Arbeitsplätze | Drucker und Arbeitsplätze, auch die Druckerauswahl in den Einstellungen |
 | Geräte | Alle registrierten Geräte – sie müssen danach neu freigegeben werden |
-| Einstellungen | Alle Einstellungen auf Standardwerte (auch die Update-Automatik) |
+| Einstellungen | Alle Einstellungen auf Standardwerte (auch die Update-Automatik und der Mailserver) |
 | Protokoll | Alle Protokolleinträge; der Reset selbst wird als erster neuer Eintrag festgehalten |
 
 Neben jedem Bereich steht, wie viele Einträge betroffen sind. Wählst du *Tische*, *Produkte* oder *Drucker*, wird *Umsätze & Bestellungen* automatisch mit einbezogen. **Nie gelöscht werden** Benutzerkonten, SumUp-Zugangsdaten und -Verbindung sowie gekoppelte Kartenterminals. Die fortlaufenden Nummern beginnen wieder bei **#1**.

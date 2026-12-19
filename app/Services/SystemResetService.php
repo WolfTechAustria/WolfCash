@@ -287,9 +287,13 @@ class SystemResetService
             }
 
             if (in_array(self::CATEGORY_SETTINGS, $categories, true)) {
+                // Auch Schlüssel außerhalb von Setting::keys() (Updates, E-Mail)
+                // aus dem Cache nehmen, sonst gelten sie bis zu einer Stunde weiter.
+                $storedKeys = DB::table('settings')->pluck('key')->all();
+
                 DB::table('settings')->delete();
 
-                foreach (Setting::keys() as $key) {
+                foreach (array_unique([...Setting::keys(), ...$storedKeys]) as $key) {
                     Cache::forget('setting:'.$key);
                 }
             }

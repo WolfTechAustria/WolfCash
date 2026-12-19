@@ -59,6 +59,11 @@
 
     </div>
 
+    {{-- PDF und E-Mail (auch für die Kasse mit Bildschirm) --}}
+    <div class="mb-6">
+        <livewire:admin.daily-closings.actions :daily-closing-id="$dailyClosing->id" :key="'closing-actions-'.$dailyClosing->id" />
+    </div>
+
     {{-- Summen --}}
     <div class="mb-6 grid grid-cols-2 gap-2.5 lg:grid-cols-5">
 

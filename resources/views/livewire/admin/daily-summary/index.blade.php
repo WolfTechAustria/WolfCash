@@ -210,6 +210,11 @@
                     aus den aktuellen Bestellungsdaten neu berechnet.
                 </p>
 
+                {{-- Abschluss als PDF bzw. per E-Mail (Kasse mit Bildschirm: Download nicht erreichbar) --}}
+                <div class="mt-3">
+                    <livewire:admin.daily-closings.actions :daily-closing-id="$dailyClosing->id" :key="'closing-actions-'.$dailyClosing->id" />
+                </div>
+
             </div>
 
         {{-- Abschluss betrifft immer den ganzen Tag, nicht ein Gerät --}}

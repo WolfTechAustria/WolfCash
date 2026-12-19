@@ -26,6 +26,7 @@ use App\Livewire\Admin\ProductReports\Index as ProductReportsIndex;
 use App\Livewire\Admin\Settings\Index as SettingsIndex;
 use App\Livewire\Admin\SystemReset\Index as SystemResetIndex;
 use App\Livewire\Admin\Updates\Index as UpdatesIndex;
+use App\Livewire\Admin\FailedJobs\Index as FailedJobsIndex;
 use App\Livewire\Admin\Users\Index as UsersIndex;
 use App\Livewire\Admin\ActivityLog\Index as ActivityLogIndex;
 use App\Http\Controllers\MobileWebSessionController;
@@ -276,6 +277,10 @@ Route::middleware('auth')->group(function () {
             // Protokoll (Audit-Log)
             Route::get('/activity-log', ActivityLogIndex::class)
                 ->name('admin.activity-log');
+
+            // Fehlgeschlagene Hintergrund-Jobs (Badge in der Übersicht)
+            Route::get('/failed-jobs', FailedJobsIndex::class)
+                ->name('admin.failed-jobs');
 
             // Software-Updates
             Route::get('/updates', UpdatesIndex::class)

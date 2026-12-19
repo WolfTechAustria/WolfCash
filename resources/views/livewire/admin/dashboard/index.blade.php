@@ -396,7 +396,11 @@
                     'label' => 'Fehlgeschlagene Jobs',
                     'ok' => ! $queueFailed,
                     'value' => $queueFailed ?? '—',
-                    'detail' => $queueFailed ? 'php artisan queue:failed' : 'keine',
+                    'detail' => $queueFailed
+                        ? (auth()->user()?->isAdmin() ? 'Antippen für Details' : 'Admin informieren')
+                        : 'keine',
+                    // Admins öffnen die Liste (anzeigen, erneut versuchen, löschen).
+                    'href' => $queueFailed && auth()->user()?->isAdmin() ? route('admin.failed-jobs') : null,
                 ],
                 [
                     'label' => 'Live-Updates (Reverb)',
@@ -409,7 +413,11 @@
 
         <div class="mt-6 grid grid-cols-1 gap-3 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-4">
             @foreach($services as $service)
-                <div class="flex items-start gap-3 rounded-xl bg-ink-soft p-3">
+                @php $tag = empty($service['href']) ? 'div' : 'a'; @endphp
+                <{{ $tag }}
+                    @if(! empty($service['href'])) href="{{ $service['href'] }}" @endif
+                    class="flex items-start gap-3 rounded-xl bg-ink-soft p-3 {{ empty($service['href']) ? '' : 'transition hover:bg-surface-2' }}"
+                >
                     <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold
                         {{ $service['ok'] === null ? 'bg-surface-2 text-dim' : ($service['ok'] ? 'bg-free/20 text-free' : 'bg-occupied/20 text-occupied') }}">
                         {{ $service['ok'] === null ? '–' : ($service['ok'] ? '✓' : '!') }}
@@ -421,7 +429,7 @@
                             <p class="truncate text-xs text-dim">{{ $service['detail'] }}</p>
                         @endif
                     </div>
-                </div>
+                </{{ $tag }}>
             @endforeach
         </div>
     </section>
