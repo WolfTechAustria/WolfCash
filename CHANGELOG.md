@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.4.5 (2026-12-19)
+
+Druckjobs: Belege ohne Drucker heißen „Kein Drucker“ bzw. „Nicht gedruckt“ statt „Ausstehend“
+
+- Druckjobs: Belege ohne Drucker als "Kein Drucker" statt "Ausstehend"
+
 ## v2.4.4 (2026-12-18)
 
 Tische: Self-Order-Bestellungen zeigen den Tisch nicht mehr fälschlich als belegt
