@@ -1,5 +1,29 @@
 <div class="mx-auto max-w-3xl px-4 pb-10 pt-4 sm:px-6">
 
+    {{-- Kurzes Popup nach erfolgreicher Kartenzahlung --}}
+    <div
+        x-data="{ amount: null, timer: null }"
+        x-on:card-payment-succeeded.window="
+            amount = $event.detail.amount;
+            navigator.vibrate?.(150);
+            clearTimeout(timer);
+            timer = setTimeout(() => amount = null, 2500);
+        "
+        x-show="amount !== null"
+        style="display: none"
+        x-on:click="amount = null"
+        role="status"
+        class="fixed inset-0 z-[9980] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm"
+    >
+        <div class="w-full max-w-sm rounded-2xl border border-free/40 bg-surface p-6 text-center text-fg shadow-xl">
+            <span class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-free-soft text-free">
+                <flux:icon.check class="size-6" />
+            </span>
+            <p class="font-display text-lg font-semibold">Kartenzahlung erfolgreich</p>
+            <p class="mt-1 font-display text-3xl font-semibold tabular-nums text-free"><span x-text="amount"></span> €</p>
+        </div>
+    </div>
+
     @if(session('success'))
         <div class="mb-4 rounded-lg border border-free/40 bg-free-soft px-4 py-2.5 text-sm text-free">
             {{ session('success') }}
@@ -80,36 +104,70 @@
 
         @else
 
+            {{-- Hinweise zur Zahlung als Popup, damit sie niemand übersieht --}}
             @error('payment')
-            <div class="mb-4 rounded-lg bg-occupied-soft px-3 py-2 text-sm text-occupied">
-                {{ $message }}
-            </div>
+                <div
+                    role="alertdialog"
+                    aria-modal="true"
+                    aria-labelledby="payment-error-title"
+                    class="fixed inset-0 z-[9980] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm"
+                    x-init="navigator.vibrate?.([200, 100, 200])"
+                >
+                    <div class="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 text-fg shadow-xl">
+                        <div class="flex items-center gap-3">
+                            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-occupied-soft text-occupied">
+                                <flux:icon.exclamation-triangle class="size-5" />
+                            </span>
+                            <p id="payment-error-title" class="font-display text-lg font-semibold">Zahlung nicht abgeschlossen</p>
+                        </div>
+
+                        <p class="mt-4 break-words text-base">{{ $message }}</p>
+
+                        <button
+                            type="button"
+                            wire:click="dismissPaymentError"
+                            class="mt-6 w-full rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-accent-ink transition hover:opacity-90"
+                        >
+                            OK
+                        </button>
+                    </div>
+                </div>
             @enderror
 
             @if($pendingCardPayment = $this->pendingCardPayment)
                 {{-- Ergebnis vom SumUp-Terminal abholen, bis die Zahlung abgeschlossen ist --}}
                 <div
                     wire:poll.2s="pollCardPayment"
-                    class="mb-4 flex items-center justify-between gap-3 rounded-lg border border-accent/60 px-3 py-2.5 text-sm text-accent"
+                    role="alertdialog"
+                    aria-modal="true"
+                    aria-labelledby="card-payment-title"
+                    class="fixed inset-0 z-[9980] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm"
                 >
-                    <div>
-                        <p class="font-semibold">
-                            Kartenzahlung {{ number_format((float) $pendingCardPayment->amount, 2, ',', '.') }} € läuft
+                    <div class="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 text-center text-fg shadow-xl">
+                        <div class="mx-auto mb-5 h-10 w-10 animate-spin rounded-full border-4 border-line border-t-accent"></div>
+
+                        <p id="card-payment-title" class="font-display text-lg font-semibold">
+                            Kartenzahlung läuft
                         </p>
-                        <p class="mt-0.5 text-xs">
+                        <p class="mt-1 font-display text-3xl font-semibold tabular-nums text-accent">
+                            {{ number_format((float) $pendingCardPayment->amount, 2, ',', '.') }} €
+                        </p>
+                        <p class="mt-3 text-sm text-dim">
                             @if($pendingCardPayment->isTapToPay())
                                 Tap to Pay: Karte oder Handy des Gastes an dieses Gerät halten.
                             @else
                                 Bitte am Terminal „{{ $pendingCardPayment->cardReader?->name ?? 'SumUp' }}“ bezahlen.
                             @endif
                         </p>
+
+                        <button
+                            wire:click="cancelCardPayment"
+                            wire:loading.attr="disabled"
+                            class="mt-6 w-full rounded-xl border border-occupied/40 px-4 py-3 text-sm font-semibold text-occupied transition hover:bg-occupied/10 disabled:opacity-60"
+                        >
+                            Abbrechen
+                        </button>
                     </div>
-                    <button
-                        wire:click="cancelCardPayment"
-                        class="shrink-0 rounded-full border border-occupied/40 px-3 py-1 text-xs font-medium text-occupied transition hover:bg-occupied/10"
-                    >
-                        Abbrechen
-                    </button>
                 </div>
             @endif
 
