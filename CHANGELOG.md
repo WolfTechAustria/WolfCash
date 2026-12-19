@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.4.12 (2026-12-19)
+
+Zahlungs-Popups (z. B. „Zahlung abgebrochen“) bleiben stehen, bis OK getippt wird
+
+- Zahlungs-Popup bleibt bis OK stehen
+
 ## v2.4.11 (2026-12-19)
 
 Abgebrochene Kartenzahlung: Popup mit großem rotem X, das bestätigt werden muss
