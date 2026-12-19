@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.4.8 (2026-12-19)
+
+Tap to Pay: Die Kasse zeigt an, warum Tap to Pay gerade nicht verfügbar ist, und kann es erneut prüfen
+
+- Tap to Pay: Grund aus der App anzeigen und erneut prüfen
+
 ## v2.4.7 (2026-12-19)
 
 Automatische Datensicherung (Admin → Datensicherung) und neue Kacheln in der Übersicht: Zeitplaner, Queue-Worker, Drucker, Datensicherung, Code-Stand, Software
