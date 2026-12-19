@@ -106,7 +106,7 @@ Eingelöste Bons/Gutscheine zählen nicht zum Umsatz, sie werden bei den Zahlung
 
 **Diagramme:** Umsatz nach Stunde, Letzte 7 Tage, Zahlungsarten und Top-Produkte (mit Link zur Statistik).
 
-**Betrieb:** Geräte online (in den letzten 5 Minuten gemeldet), Geräte, die auf Freigabe warten, Druckjobs in der Warteschlange und fehlgeschlagene Drucke heute.
+**Betrieb:** Geräte online (in den letzten 5 Minuten gemeldet), Geräte, die auf Freigabe warten, Druckjobs in der Warteschlange (ohne Belege mit **Kein Drucker** bzw. **Nicht gedruckt**) und fehlgeschlagene Drucke heute.
 
 > ⚠️ **Achtung – „Kartenzahlung prüfen“:** Erscheint diese rote Zeile, wurde bei SumUp abgebucht, die Zahlung konnte aber nicht verbucht werden. Prüfe die Zahlung mit der angezeigten Transaktions-ID im SumUp-Dashboard und erstatte sie dort oder kassiere die Bestellung anders ab.
 
@@ -545,6 +545,8 @@ Alle Bon- und Belegdrucke mit Zeit, Tisch, Drucker, Typ (Zahlungsbeleg, Selbstbe
 | Druckt… | Wird gerade gesendet |
 | Gedruckt | Erfolgreich gedruckt |
 | Fehler | Druck fehlgeschlagen – die Fehlermeldung steht darunter |
+| Kein Drucker | Zahlungsbeleg, bei dem beim Kassieren kein aktiver Belegdrucker eingerichtet war. Der Beleg ist gespeichert und kann bei der Bestellung nachgedruckt werden. |
+| Nicht gedruckt | Zahlungsbeleg bei ausgeschaltetem automatischem Belegdruck – gespeichert, wird nur bei Bedarf gedruckt. |
 
 **Aktionen:**
 

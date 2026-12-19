@@ -481,6 +481,11 @@
         'Kein Beleg-Snapshot',
     ],
 
+    ! $originalOutput && $receiptJob->notPrintedReason() === \App\Models\PrintJob::NOT_PRINTED_PRINTER_MISSING => [
+        'text-occupied',
+        'Kein Drucker',
+    ],
+
     ! $originalOutput => [
         'text-dim',
         'Noch nicht gedruckt',
@@ -648,6 +653,15 @@
                                 'Ausstehend',
                             ],
                         };
+
+                        if ($notPrinted = $job->notPrintedLabel()) {
+                            $jobStatus = [
+                                $job->notPrintedReason() === \App\Models\PrintJob::NOT_PRINTED_PRINTER_MISSING
+                                    ? 'text-occupied'
+                                    : 'text-dim',
+                                $notPrinted[0],
+                            ];
+                        }
                     @endphp
 
                     <div
@@ -677,7 +691,7 @@
 
                             </div>
 
-                            <span class="text-sm font-medium {{ $jobStatus[0] }}">
+                            <span class="text-sm font-medium {{ $jobStatus[0] }}" @if($notPrinted) title="{{ $notPrinted[1] }}" @endif>
                                 {{ $jobStatus[1] }}
                             </span>
 

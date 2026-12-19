@@ -223,6 +223,15 @@ class Index extends Component
                 ->get(['id', 'order_id', 'amount', 'sumup_transaction_id', 'failure_message', 'created_at']),
             'print_jobs_waiting' => PrintJob::query()
                 ->whereIn('status', [PrintJob::STATUS_PENDING, PrintJob::STATUS_PRINTING])
+                /*
+                 * Belege, die nie automatisch gedruckt werden (kein Drucker
+                 * bzw. Belegdruck aus) und noch nicht nachgedruckt wurden,
+                 * warten auf nichts.
+                 */
+                ->whereNot(fn ($query) => $query
+                    ->where('type', PrintJob::TYPE_RECEIPT)
+                    ->where('ready_to_print', false)
+                    ->whereDoesntHave('outputs'))
                 ->count(),
             'print_jobs_failed_today' => PrintJob::query()
                 ->where('status', PrintJob::STATUS_FAILED)

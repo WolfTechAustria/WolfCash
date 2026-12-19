@@ -124,6 +124,57 @@ class PrintJob extends Model
         return $this->hasMany(PrintOutput::class);
     }
 
+    public const NOT_PRINTED_PRINTER_MISSING = 'printer_missing';
+
+    public const NOT_PRINTED_SUPPRESSED = 'suppressed';
+
+    /**
+     * Warum ein Zahlungsbeleg nie gedruckt wurde: beim Kassieren war kein
+     * aktiver Belegdrucker eingerichtet, oder der automatische Belegdruck
+     * ist aus. Solche Belege sind nicht "ausstehend" – ohne Nachdruck
+     * kommen sie nie aus dem Drucker. Null, sobald es einen Ausdruck gibt.
+     */
+    public function notPrintedReason(): ?string
+    {
+        if ($this->type !== self::TYPE_RECEIPT || $this->status !== self::STATUS_PENDING) {
+            return null;
+        }
+
+        $outputs = $this->relationLoaded('outputs')
+            ? $this->outputs->where('type', '!=', PrintOutput::TYPE_CANCELLATION)->isNotEmpty()
+            : $this->outputs()->where('type', '!=', PrintOutput::TYPE_CANCELLATION)->exists();
+
+        if ($outputs) {
+            return null;
+        }
+
+        return match (true) {
+            data_get($this->payload, 'automatic_print_failed') !== null => self::NOT_PRINTED_PRINTER_MISSING,
+            (bool) data_get($this->payload, 'automatic_print_suppressed') => self::NOT_PRINTED_SUPPRESSED,
+            default => null,
+        };
+    }
+
+    /**
+     * Beschriftung für notPrintedReason(): [Etikett, Erklärung].
+     *
+     * @return array{0: string, 1: string}|null
+     */
+    public function notPrintedLabel(): ?array
+    {
+        return match ($this->notPrintedReason()) {
+            self::NOT_PRINTED_PRINTER_MISSING => [
+                'Kein Drucker',
+                'Beim Kassieren war kein aktiver Belegdrucker eingerichtet. Beleg ist gespeichert und kann nachgedruckt werden.',
+            ],
+            self::NOT_PRINTED_SUPPRESSED => [
+                'Nicht gedruckt',
+                'Automatischer Belegdruck ist aus. Beleg ist gespeichert und kann bei Bedarf gedruckt werden.',
+            ],
+            default => null,
+        };
+    }
+
     /**
      * Status aus den Einzelausdrucken ableiten.
      *

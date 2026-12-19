@@ -47,6 +47,17 @@
                         default => ['bg-surface-2 text-dim', 'Ausstehend'],
                     };
 
+                    // Beleg ohne Drucker bzw. bei ausgeschaltetem Belegdruck: nicht "ausstehend".
+                    $notPrinted = $job->notPrintedLabel();
+                    if ($notPrinted) {
+                        $badge = [
+                            $job->notPrintedReason() === \App\Models\PrintJob::NOT_PRINTED_PRINTER_MISSING
+                                ? 'bg-occupied/15 text-occupied'
+                                : 'bg-surface-2 text-dim',
+                            $notPrinted[0],
+                        ];
+                    }
+
                     $outputStatus = fn (string $status) => match($status) {
                         'printed' => ['text-free', 'gedruckt'],
                         'failed' => ['text-occupied', 'Fehler'],
@@ -98,7 +109,10 @@
                         @endif
                     </td>
                     <td class="px-4 py-3">
-                        <span class="whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium {{ $badge[0] }}">{{ $badge[1] }}</span>
+                        <span class="whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium {{ $badge[0] }}" @if($notPrinted) title="{{ $notPrinted[1] }}" @endif>{{ $badge[1] }}</span>
+                        @if($notPrinted && $isOpen)
+                            <div class="mt-1 max-w-xs text-xs text-dim">{{ $notPrinted[1] }}</div>
+                        @endif
                         @if($showLastOutput)
                             @php $lastStatus = $outputStatus($lastOutput->status); @endphp
                             <div class="mt-1 whitespace-nowrap text-xs text-dim">
