@@ -684,7 +684,7 @@ class Checkout extends Component
         $this->pendingCardPaymentId = null;
 
         match ($cardPayment->status) {
-            CardPayment::STATUS_COMPLETED => $this->afterPayment($cardPayment->payment),
+            CardPayment::STATUS_COMPLETED => $this->cardPaymentSucceeded($cardPayment),
 
             CardPayment::STATUS_REFUNDED => $this->addError(
                 'payment',
@@ -706,6 +706,26 @@ class Checkout extends Component
         if ($cardPayment->status !== CardPayment::STATUS_COMPLETED) {
             $this->loadOrder();
         }
+    }
+
+    /** Fehler-Popup schließen. */
+    public function dismissPaymentError(): void
+    {
+        $this->resetErrorBag('payment');
+    }
+
+    /**
+     * Kurzes Erfolgs-Popup, damit der Kellner sieht, dass die
+     * Kartenzahlung durch ist, auch wenn noch Positionen offen sind.
+     */
+    private function cardPaymentSucceeded(CardPayment $cardPayment): void
+    {
+        $this->dispatch(
+            'card-payment-succeeded',
+            amount: number_format((float) $cardPayment->amount, 2, ',', '.'),
+        );
+
+        $this->afterPayment($cardPayment->payment);
     }
 
     public function cancelCardPayment(

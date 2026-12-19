@@ -138,7 +138,7 @@
             <div>
                 <h2 class="font-display text-lg font-semibold">Tap to Pay am Handy</h2>
                 <p class="mt-1 text-sm text-dim">
-                    Karten direkt mit dem Gerät annehmen (WolfCash-App am iPhone oder Android-Handy mit NFC; nur mit dem Live-Konto, nicht mit der Sandbox).
+                    Karten direkt mit dem Gerät annehmen (WolfCash-App am iPhone oder Android-Handy mit NFC).
                     Dafür wird das SumUp-Konto einmal verbunden; die Geräte bekommen nur
                     kurzlebige Zugriffe.
                 </p>

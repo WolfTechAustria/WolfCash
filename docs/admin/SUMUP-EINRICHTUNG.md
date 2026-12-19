@@ -9,7 +9,7 @@ Alle Einstellungen in WolfCash liegen unter **Admin → Kartenterminals**.
 ## Voraussetzungen
 
 - Ein SumUp-**Hauptkonto**. Mit Unterkonten (Mitarbeiterkonten) lehnt SumUp Tap to Pay ab.
-- Für Tap to Pay die Daten des **Live-Kontos** verwenden (Händlercode, API-Key, OAuth-App, Affiliate Key). Tap to Pay kennt keine Sandbox: Auch mit einem Sandbox-Konto bucht SumUp echt, und zwar auf das zugehörige Live-Konto. Die Kasse findet die Zahlung dann nicht und verbucht sie nicht. Testzahlungen deshalb mit kleinen Beträgen machen und danach in SumUp erstatten.
+- Alle SumUp-Daten (Händlercode, API-Key, OAuth-App, Verbindung) gehören zum **selben Konto**. Die App kassiert mit Tap to Pay nur auf dem Konto, das unter **Tap to Pay am Handy** verbunden ist, und die Kasse sucht die Zahlung genau dort. Testzahlungen mit echten Karten werden echt abgebucht: kleine Beträge verwenden und danach in SumUp erstatten.
 - WolfCash ist über eine öffentliche **HTTPS-Adresse** erreichbar (z. B. `https://kasse.example.at`). SumUp leitet nach der Anmeldung dorthin zurück und schickt Zahlungsmeldungen (Webhooks) dorthin.
 - In der `.env` des Servers ist `APP_URL` auf diese Adresse gesetzt. Läuft die Kasse unter einer anderen öffentlichen Adresse, `SUMUP_WEBHOOK_BASE_URL` setzen. Nach Änderungen an der `.env`: `php artisan config:cache`.
 
@@ -68,6 +68,6 @@ Die Verbindung gilt dauerhaft; WolfCash erneuert die Zugriffe selbst. Über **Tr
 | SumUp meldet „redirect_uri mismatch“ | Redirect-URL bei SumUp und in WolfCash zeichengenau vergleichen (https, Domain, kein `/` am Ende). |
 | SumUp meldet einen Scope-Fehler | Scope `payments` bei SumUp für die Anwendung freischalten lassen. |
 | „Das angemeldete SumUp-Konto (…) ist nicht das eingerichtete Konto (…)“ | Mit dem Konto anmelden, dessen Händlercode unter SumUp-Zugangsdaten eingetragen ist (dem Konto der Kartenterminals). |
-| „Kartenzahlung … läuft“ bleibt stehen, obwohl am iPhone „Zahlung erfolgreich“ kam | Sandbox-Daten hinterlegt: Die Zahlung liegt im Live-Konto. Händlercode und API-Key des Live-Kontos eintragen, neu verbinden, die Zahlung in SumUp erstatten. |
-| „SumUp am iPhone ist mit Konto … angemeldet, die Kasse mit …“ | Das SumUp-Konto am iPhone passt nicht zum verbundenen Konto, die App kassiert deshalb nicht. Meist sind Sandbox-Daten hinterlegt (siehe oben). |
+| „Kartenzahlung läuft“ bleibt stehen, obwohl am iPhone „Zahlung erfolgreich“ kam | Die Zahlung liegt auf einem anderen SumUp-Konto als dem verbundenen. Im SumUp-Dashboard nach dem Transaktionscode vom Beleg suchen; Händlercode, API-Key und Verbindung auf dieses Konto vereinheitlichen. Die Zahlung in SumUp erstatten. |
+| „SumUp am iPhone ist mit Konto … angemeldet, die Kasse mit …“ | Das SumUp-Konto am iPhone passt nicht zum verbundenen Konto, die App kassiert deshalb nicht. App ganz schließen und neu öffnen; bleibt die Meldung, die Verbindung trennen und mit dem richtigen Konto neu verbinden. |
 | Tap to Pay wird in der Kasse nicht angeboten | Verbindung, Affiliate Key und App-ID prüfen; iPhone-Modell und iOS-Version prüfen; Unterkonten werden nicht unterstützt. |

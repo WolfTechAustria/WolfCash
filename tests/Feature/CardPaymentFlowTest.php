@@ -94,7 +94,8 @@ class CardPaymentFlowTest extends TestCase
             ->call('startRemainingCardPayment')
             ->assertHasNoErrors()
             ->assertSet('pendingCardPaymentId', fn ($id) => $id !== null)
-            ->assertSee('Kartenzahlung 13,50 € läuft')
+            ->assertSee('Kartenzahlung läuft')
+            ->assertSee('13,50 €')
             ->assertSee('Terminal „Bar“');
 
         $cardPayment = $this->onlyCardPayment();
@@ -122,7 +123,8 @@ class CardPaymentFlowTest extends TestCase
             ->call('pollCardPayment')
             ->assertHasNoErrors()
             ->assertSet('paymentFinished', true)
-            ->assertSet('pendingCardPaymentId', null);
+            ->assertSet('pendingCardPaymentId', null)
+            ->assertDispatched('card-payment-succeeded', amount: '13,50');
 
         $payment = Payment::sole();
 
@@ -172,6 +174,19 @@ class CardPaymentFlowTest extends TestCase
             ->assertSet('paymentFinished', true);
 
         $this->assertSame(Payment::CASH, Payment::sole()->payment_method);
+    }
+
+    public function test_payment_error_is_shown_as_popup_until_dismissed(): void
+    {
+        $this->checkout()
+            // Tap to Pay ohne SumUp-Verbindung schlägt beim Start fehl.
+            ->call('startRemainingCardPayment', 'tap_to_pay')
+            ->assertHasErrors('payment')
+            ->assertSee('Zahlung nicht abgeschlossen')
+            ->assertSee('Tap to Pay ist am Server nicht eingerichtet')
+            ->call('dismissPaymentError')
+            ->assertHasNoErrors('payment')
+            ->assertDontSee('Zahlung nicht abgeschlossen');
     }
 
     public function test_cancel_terminates_checkout_at_terminal(): void
