@@ -1,12 +1,40 @@
 {{--
     Nachrichten-Popup für Kassen und Arbeitsplätze. Neue Nachrichten
     kommen über das Reverb-Signal sofort, sonst über das Nachfragen
-    alle 60 Sekunden.
+    alle 30 Sekunden.
+
+    Zusätzlich sofort nachfragen, wenn die Seite wieder sichtbar wird
+    oder die Echtzeit-Verbindung neu steht: iOS friert die App im
+    Hintergrund ein, Signale aus dieser Zeit gehen verloren.
 --}}
 <div
-    wire:poll.60s
-    x-data
-    x-init="window.Echo?.channel('floor').listen('.messages.sent', () => $wire.$refresh())"
+    wire:poll.30s
+    x-data="{
+        init() {
+            const refresh = () => this.$wire.$refresh();
+
+            const listen = (attempt = 0) => {
+                if (! window.Echo) {
+                    if (attempt < 20) setTimeout(() => listen(attempt + 1), 500);
+
+                    return;
+                }
+
+                window.Echo.channel('floor').listen('.messages.sent', refresh);
+                window.Echo.connector?.pusher?.connection?.bind('connected', refresh);
+            };
+
+            listen();
+
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') refresh();
+            });
+
+            window.addEventListener('pageshow', (event) => {
+                if (event.persisted) refresh();
+            });
+        },
+    }"
 >
     @if($message)
         <div
