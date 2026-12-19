@@ -3,6 +3,14 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.4.10 (2026-12-19)
+
+Kartenzahlung als Popup (läuft, erfolgreich, nicht abgeschlossen); Nachrichten erscheinen in der App sofort nach dem Zurückkehren
+
+- Nachrichten: sofort nachfragen, wenn die App wieder sichtbar ist
+- Test: Nachrichten erscheinen auch in der App-Session
+- Kartenzahlung als Popup: läuft, erfolgreich, nicht abgeschlossen
+
 ## v2.4.9 (2026-12-19)
 
 Tap to Pay: Hinweise zur Einrichtung mit dem Live-Konto von SumUp (Sandbox wird nicht unterstützt)
