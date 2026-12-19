@@ -197,6 +197,17 @@ class StaffMessagesTest extends TestCase
             ->assertSee('data-connection-monitor', false);
     }
 
+    public function test_app_session_sees_message_on_pos_page(): void
+    {
+        $device = $this->device('iPhone');
+        $this->message('Nachricht für die App');
+
+        $this->withSession(['mobile_device_id' => $device->id, 'mobile_device_uuid' => $device->uuid])
+            ->get(route('pos.index'))
+            ->assertOk()
+            ->assertSee('Nachricht für die App');
+    }
+
     public function test_admin_list_shows_readers(): void
     {
         $this->actingAs(User::factory()->create());
