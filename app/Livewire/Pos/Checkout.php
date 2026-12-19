@@ -58,6 +58,13 @@ class Checkout extends Component
      */
     public bool $cardPaymentCanceled = false;
 
+    /*
+     * Meldung fürs Zahlungs-Popup. Eigenes Feld statt nur Fehlerbeutel:
+     * Livewire leert den bei der nächsten Anfrage (z. B. Rückkehr aus
+     * dem SumUp-Fenster), das Popup soll aber bis „OK“ stehen bleiben.
+     */
+    public ?string $paymentErrorMessage = null;
+
     public string $invoiceRecipientName = '';
 
     public string $invoiceRecipientAddress = '';
@@ -189,10 +196,7 @@ class Checkout extends Component
         $this->sanitizeSelection();
 
         if ($this->selectedForPayment === []) {
-            $this->addError(
-                'payment',
-                'Bitte mindestens eine Position auswählen.'
-            );
+            $this->paymentError('Bitte mindestens eine Position auswählen.');
 
             return;
         }
@@ -205,10 +209,7 @@ class Checkout extends Component
         );
 
         if (! $payment) {
-            $this->addError(
-                'payment',
-                'Die Zahlung konnte nicht erstellt werden.'
-            );
+            $this->paymentError('Die Zahlung konnte nicht erstellt werden.');
 
             return;
         }
@@ -231,10 +232,7 @@ class Checkout extends Component
         );
 
         if (! $payment) {
-            $this->addError(
-                'payment',
-                'Es sind keine verrechenbaren Positionen mehr offen.'
-            );
+            $this->paymentError('Es sind keine verrechenbaren Positionen mehr offen.');
 
             return;
         }
@@ -451,10 +449,7 @@ class Checkout extends Component
             || ($method === Payment::VOUCHER && $this->voucherPaymentEnabled);
 
         if (! $allowed) {
-            $this->addError(
-                'payment',
-                'Diese Zahlungsart ist nicht verfügbar.'
-            );
+            $this->paymentError('Diese Zahlungsart ist nicht verfügbar.');
         }
 
         return $allowed;
@@ -466,10 +461,7 @@ class Checkout extends Component
             return true;
         }
 
-        $this->addError(
-            'payment',
-            'Kartenzahlung ist derzeit deaktiviert.'
-        );
+        $this->paymentError('Kartenzahlung ist derzeit deaktiviert.');
 
         return false;
     }
@@ -511,10 +503,7 @@ class Checkout extends Component
         $this->sanitizeSelection();
 
         if ($this->selectedForPayment === []) {
-            $this->addError(
-                'payment',
-                'Bitte mindestens eine Position auswählen.'
-            );
+            $this->paymentError('Bitte mindestens eine Position auswählen.');
 
             return;
         }
@@ -522,10 +511,7 @@ class Checkout extends Component
         $amount = $this->selectedTotal;
 
         if ($amount <= 0) {
-            $this->addError(
-                'payment',
-                'Der Zahlungsbetrag ist ungültig.'
-            );
+            $this->paymentError('Der Zahlungsbetrag ist ungültig.');
 
             return;
         }
@@ -550,10 +536,7 @@ class Checkout extends Component
         $amount = $this->openAmount;
 
         if ($amount <= 0) {
-            $this->addError(
-                'payment',
-                'Es sind keine offenen Positionen vorhanden.'
-            );
+            $this->paymentError('Es sind keine offenen Positionen vorhanden.');
 
             return;
         }
@@ -603,7 +586,7 @@ class Checkout extends Component
                     $this->invoiceRecipientPayload()
                 );
         } catch (CardPaymentException $exception) {
-            $this->addError('payment', $exception->getMessage());
+            $this->paymentError($exception->getMessage());
 
             return;
         }
@@ -692,15 +675,9 @@ class Checkout extends Component
         match ($cardPayment->status) {
             CardPayment::STATUS_COMPLETED => $this->cardPaymentSucceeded($cardPayment),
 
-            CardPayment::STATUS_REFUNDED => $this->addError(
-                'payment',
-                $cardPayment->failure_message
-            ),
+            CardPayment::STATUS_REFUNDED => $this->paymentError($cardPayment->failure_message ?? 'Die Kartenzahlung wurde erstattet.'),
 
-            CardPayment::STATUS_REQUIRES_ATTENTION => $this->addError(
-                'payment',
-                'Die Kartenzahlung wurde abgebucht, konnte aber nicht verbucht werden. Bitte Admin informieren (Übersicht im Admin).'
-            ),
+            CardPayment::STATUS_REQUIRES_ATTENTION => $this->paymentError('Die Kartenzahlung wurde abgebucht, konnte aber nicht verbucht werden. Bitte Admin informieren (Übersicht im Admin).'),
 
             default => $this->cardPaymentFailed($cardPayment),
         };
@@ -720,7 +697,15 @@ class Checkout extends Component
     {
         $this->resetErrorBag('payment');
 
+        $this->paymentErrorMessage = null;
         $this->cardPaymentCanceled = false;
+    }
+
+    private function paymentError(string $message): void
+    {
+        $this->paymentErrorMessage = $message;
+
+        $this->addError('payment', $message);
     }
 
     /**
@@ -741,8 +726,7 @@ class Checkout extends Component
     {
         $this->cardPaymentCanceled = true;
 
-        $this->addError(
-            'payment',
+        $this->paymentError(
             ($cardPayment->failure_message ?? 'Kartenzahlung abgebrochen.')
             .' Es wurde nichts abgebucht.'
         );

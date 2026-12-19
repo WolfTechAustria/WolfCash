@@ -105,7 +105,7 @@
         @else
 
             {{-- Hinweise zur Zahlung als Popup, damit sie niemand übersieht --}}
-            @error('payment')
+            @if($paymentErrorMessage)
                 <div
                     role="alertdialog"
                     aria-modal="true"
@@ -120,7 +120,7 @@
                             </span>
                             <p id="payment-error-title" class="font-display text-2xl font-semibold text-occupied">Zahlung abgebrochen</p>
 
-                            <p class="mt-3 break-words text-base">{{ $message }}</p>
+                            <p class="mt-3 break-words text-base">{{ $paymentErrorMessage }}</p>
                     @else
                         <div class="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 text-fg shadow-xl">
                             <div class="flex items-center gap-3">
@@ -130,7 +130,7 @@
                                 <p id="payment-error-title" class="font-display text-lg font-semibold">Zahlung nicht abgeschlossen</p>
                             </div>
 
-                            <p class="mt-4 break-words text-base">{{ $message }}</p>
+                            <p class="mt-4 break-words text-base">{{ $paymentErrorMessage }}</p>
                     @endif
 
                         <button
@@ -142,7 +142,7 @@
                         </button>
                     </div>
                 </div>
-            @enderror
+            @endif
 
             @if($pendingCardPayment = $this->pendingCardPayment)
                 {{-- Ergebnis vom SumUp-Terminal abholen, bis die Zahlung abgeschlossen ist --}}
