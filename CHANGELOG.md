@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.4.6 (2026-12-19)
+
+Fehlgeschlagene Jobs im Admin ansehen und löschen; Tagesabschluss als PDF herunterladen und per E-Mail senden (Einstellungen → E-Mail)
+
+- Fehlgeschlagene Jobs im Admin, Tagesabschluss als PDF und per E-Mail
+
 ## v2.4.5 (2026-12-19)
 
 Druckjobs: Belege ohne Drucker heißen „Kein Drucker“ bzw. „Nicht gedruckt“ statt „Ausstehend“
