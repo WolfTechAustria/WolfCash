@@ -299,6 +299,19 @@ class TapToPayTest extends TestCase
             ->assertSee('Auswahl · Tap to Pay');
     }
 
+    public function test_reason_from_app_is_shown_when_tap_to_pay_is_unavailable(): void
+    {
+        $this->connect();
+
+        $this->checkout()
+            ->call('nativeTapToPayStatus', false, 'SumUp-Anmeldung fehlgeschlagen.')
+            ->assertSee('Tap to Pay nicht verfügbar: SumUp-Anmeldung fehlgeschlagen.')
+            ->assertSee('Erneut prüfen')
+            ->call('nativeTapToPayStatus', true)
+            ->assertDontSee('Tap to Pay nicht verfügbar')
+            ->assertSee('Rest · Tap to Pay');
+    }
+
     public function test_start_sends_server_side_amount_to_app(): void
     {
         $this->connect();

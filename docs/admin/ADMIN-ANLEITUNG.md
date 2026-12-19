@@ -334,8 +334,10 @@ Oben stehen **Gesamt**, **Bezahlt**, **Offen** und **Auswahl**.
 |---|---|---|
 | **Bar** | Auswahl · Bar / Rest · Bar | immer verfügbar |
 | **Karte** | Auswahl · Karte / Rest · Karte | Kartenzahlung eingeschaltet, SumUp-Terminal gekoppelt |
-| **Tap to Pay** | Auswahl · Tap to Pay / Rest · Tap to Pay | WolfCash-App am Android-Handy, SumUp verbunden |
+| **Tap to Pay** | Auswahl · Tap to Pay / Rest · Tap to Pay | WolfCash-App am iPhone oder Android-Handy, SumUp verbunden |
 | **Bon** | Auswahl · Bon / Rest · Bon | „Bon / Gutschein“ eingeschaltet, nicht an der Stationärkasse |
+
+> **Hinweis:** Meldet die App, dass Tap to Pay gerade nicht geht, steht unter den Buttons **Tap to Pay nicht verfügbar:** mit dem Grund (z. B. SumUp-Anmeldung fehlgeschlagen). **Erneut prüfen** fragt die App noch einmal.
 
 **Kartenzahlung:** WolfCash schickt den Betrag an das Terminal dieses Geräts (oder an das einzige vorhandene) und zeigt „Bitte am Terminal … bezahlen“. Bei Tap to Pay hält der Gast Karte oder Handy an das Kassengerät. **Abbrechen** stoppt den Vorgang. Wird abgebrochen oder abgelehnt, erscheint „Es wurde nichts abgebucht.“ Wurde abgebucht, aber die Buchung schlägt fehl, erstattet WolfCash automatisch oder meldet die Zahlung in der Übersicht unter „Kartenzahlung prüfen“.
 
