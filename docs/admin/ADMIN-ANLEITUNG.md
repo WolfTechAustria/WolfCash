@@ -629,7 +629,7 @@ Hier verbindest du WolfCash mit SumUp, koppelst SumUp-Solo-Terminals und ordnest
 
 Mit **Status prüfen** siehst du, ob das Terminal online ist und wie voll der Akku ist. **Entfernen** löscht die Kopplung nach Rückfrage.
 
-**Tap to Pay am Handy** (Android 11 oder neuer mit NFC, WolfCash-App): **Mit SumUp verbinden** klicken, mit dem SumUp-Hauptkonto anmelden und bestätigen. Danach steht **Verbunden** mit dem Händlercode. **Trennen** hebt die Verbindung nach Rückfrage auf – Tap to Pay ist dann auf keinem Gerät mehr möglich.
+**Tap to Pay am Handy** (WolfCash-App am iPhone oder an einem Android-Handy ab Android 11 mit NFC; nur mit dem Live-Konto von SumUp, nicht mit der Sandbox): **Mit SumUp verbinden** klicken, mit dem SumUp-Hauptkonto anmelden und bestätigen. Danach steht **Verbunden** mit dem Händlercode. **Trennen** hebt die Verbindung nach Rückfrage auf – Tap to Pay ist dann auf keinem Gerät mehr möglich.
 
 > **Wichtig:** Ein anderer Händlercode trennt die bestehende Tap-to-Pay-Verbindung. Kartenzahlungen lassen sich in den [Einstellungen](#94-zahlungsarten) unter **Zahlungsarten** ein- und ausschalten.
 
