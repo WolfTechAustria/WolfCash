@@ -409,18 +409,106 @@
                     'detail' => $server['reverb'] ? $server['reverb']['host'].':'.$server['reverb']['port'] : '',
                 ],
             ];
+
+            $isAdmin = (bool) auth()->user()?->isAdmin();
+            $ago = fn (int $seconds): string => $seconds < 60 ? 'gerade eben' : 'vor '.$duration($seconds);
+
+            // Zeitplaner (schedule:run) – ohne ihn kein Druck-Fallback, SumUp-Abgleich, Backup
+            $schedulerAge = $server['scheduler']['age_seconds'];
+            $services[] = [
+                'label' => 'Zeitplaner',
+                'ok' => $schedulerAge !== null && $schedulerAge <= \App\Services\ServerMetrics::SCHEDULER_MAX_AGE,
+                'warn' => $schedulerAge === null,
+                'value' => $schedulerAge === null ? 'keine Rückmeldung' : ($schedulerAge <= \App\Services\ServerMetrics::SCHEDULER_MAX_AGE ? 'läuft' : 'steht'),
+                'detail' => $schedulerAge === null
+                    ? 'noch kein Lebenszeichen'
+                    : ($schedulerAge <= \App\Services\ServerMetrics::SCHEDULER_MAX_AGE ? 'zuletzt '.$ago($schedulerAge) : 'seit '.$duration($schedulerAge).' – Druck-Fallback, SumUp-Abgleich und Sicherung laufen nicht'),
+            ];
+
+            // Queue-Worker – arbeitet Druckjobs und Live-Updates ab (bei "sync" gibt es keinen)
+            $workerAge = $server['worker']['age_seconds'];
+            if ($server['queue']['driver'] !== 'sync') {
+                $services[] = [
+                    'label' => 'Queue-Worker',
+                    'ok' => $workerAge !== null && $workerAge <= \App\Services\ServerMetrics::WORKER_MAX_AGE,
+                    'warn' => $workerAge === null,
+                    'value' => $workerAge === null ? 'keine Rückmeldung' : ($workerAge <= \App\Services\ServerMetrics::WORKER_MAX_AGE ? 'läuft' : 'steht'),
+                    'detail' => $workerAge === null
+                        ? 'noch kein Lebenszeichen'
+                        : ($workerAge <= \App\Services\ServerMetrics::WORKER_MAX_AGE ? 'zuletzt '.$ago($workerAge) : 'seit '.$duration($workerAge).' – Druckjobs bleiben liegen'),
+                ];
+            }
+
+            if ($server['printers']) {
+                $printers = $server['printers'];
+                $services[] = [
+                    'label' => 'Drucker',
+                    'ok' => $printers['offline'] === [],
+                    'value' => $printers['reachable'].'/'.$printers['total'].' erreichbar',
+                    'detail' => $printers['offline'] === [] ? 'alle aktiven Drucker' : 'nicht erreichbar: '.implode(', ', $printers['offline']),
+                    'href' => $isAdmin ? route('admin.printers') : null,
+                ];
+            }
+
+            if ($server['backup']) {
+                $backup = $server['backup'];
+                $backupAt = $backup['last_success_at'];
+                $backupFailed = $backup['last_error'] && (! $backupAt || $backup['last_error_at']?->gt($backupAt));
+                $backupOld = ! $backupAt || $backupAt->lt(now()->subHours(\App\Services\ServerMetrics::BACKUP_MAX_AGE_HOURS));
+                $services[] = [
+                    'label' => 'Datensicherung',
+                    'ok' => ! $backupFailed && ! $backupOld,
+                    'warn' => ! $backupFailed && $backupOld,
+                    'value' => $backupFailed ? 'fehlgeschlagen' : ($backupAt ? $backupAt->diffForHumans() : 'noch keine'),
+                    'detail' => $backupFailed
+                        ? \Illuminate\Support\Str::limit($backup['last_error'], 80)
+                        : ($backupAt ? $backupAt->format('d.m.Y H:i').' · '.$backup['count'].' gespeichert' : 'läuft nachts um 04:00'),
+                    'href' => $isAdmin ? route('admin.backups') : null,
+                ];
+            }
+
+            if ($server['code']) {
+                $stale = $server['code']['stale'];
+                $services[] = [
+                    'label' => 'Code-Stand',
+                    'ok' => $stale === 0,
+                    'value' => $stale === 0 ? 'aktuell' : 'veraltet',
+                    'detail' => $stale === 0
+                        ? 'PHP lädt den installierten Code'
+                        : $stale.' geänderte Dateien noch nicht geladen'.($isAdmin ? ' – antippen zum Neuladen' : ' – Admin informieren'),
+                    'action' => $stale > 0 && $isAdmin ? 'reloadCode' : null,
+                ];
+            }
+
+            if ($server['update']) {
+                $update = $server['update'];
+                $services[] = [
+                    'label' => 'Software',
+                    'ok' => ! $update['available'],
+                    'warn' => $update['available'],
+                    'value' => $update['available'] ? ($update['latest'] ? 'v'.$update['latest'].' verfügbar' : 'Update verfügbar') : 'aktuell',
+                    'detail' => $update['current'] ? 'installiert: v'.$update['current'] : '',
+                    'href' => $isAdmin ? route('admin.updates') : null,
+                ];
+            }
         @endphp
 
         <div class="mt-6 grid grid-cols-1 gap-3 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-4">
             @foreach($services as $service)
-                @php $tag = empty($service['href']) ? 'div' : 'a'; @endphp
+                @php
+                    $tag = ! empty($service['action']) ? 'button' : (empty($service['href']) ? 'div' : 'a');
+                    $linked = $tag !== 'div';
+                    // Status: ok (grün), warn (gelb), Fehler (rot), unbekannt (grau)
+                    $status = ! empty($service['warn']) ? 'warn' : ($service['ok'] === null ? 'unknown' : ($service['ok'] ? 'ok' : 'error'));
+                @endphp
                 <{{ $tag }}
-                    @if(! empty($service['href'])) href="{{ $service['href'] }}" @endif
-                    class="flex items-start gap-3 rounded-xl bg-ink-soft p-3 {{ empty($service['href']) ? '' : 'transition hover:bg-surface-2' }}"
+                    @if($tag === 'a') href="{{ $service['href'] }}" @endif
+                    @if($tag === 'button') type="button" wire:click="{{ $service['action'] }}" @endif
+                    class="flex items-start gap-3 rounded-xl bg-ink-soft p-3 text-left {{ $linked ? 'transition hover:bg-surface-2' : '' }}"
                 >
                     <span class="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold
-                        {{ $service['ok'] === null ? 'bg-surface-2 text-dim' : ($service['ok'] ? 'bg-free/20 text-free' : 'bg-occupied/20 text-occupied') }}">
-                        {{ $service['ok'] === null ? '–' : ($service['ok'] ? '✓' : '!') }}
+                        {{ match ($status) { 'ok' => 'bg-free/20 text-free', 'warn' => 'bg-accent/15 text-accent', 'error' => 'bg-occupied/20 text-occupied', default => 'bg-surface-2 text-dim' } }}">
+                        {{ match ($status) { 'ok' => '✓', 'warn' => '!', 'error' => '!', default => '–' } }}
                     </span>
                     <div class="min-w-0">
                         <p class="text-xs text-dim">{{ $service['label'] }}</p>

@@ -27,6 +27,7 @@ use App\Livewire\Admin\Settings\Index as SettingsIndex;
 use App\Livewire\Admin\SystemReset\Index as SystemResetIndex;
 use App\Livewire\Admin\Updates\Index as UpdatesIndex;
 use App\Livewire\Admin\FailedJobs\Index as FailedJobsIndex;
+use App\Livewire\Admin\Backups\Index as BackupsIndex;
 use App\Livewire\Admin\Users\Index as UsersIndex;
 use App\Livewire\Admin\ActivityLog\Index as ActivityLogIndex;
 use App\Http\Controllers\MobileWebSessionController;
@@ -281,6 +282,10 @@ Route::middleware('auth')->group(function () {
             // Fehlgeschlagene Hintergrund-Jobs (Badge in der Übersicht)
             Route::get('/failed-jobs', FailedJobsIndex::class)
                 ->name('admin.failed-jobs');
+
+            // Datensicherung (nächtlich, manuell, Download)
+            Route::get('/backups', BackupsIndex::class)
+                ->name('admin.backups');
 
             // Software-Updates
             Route::get('/updates', UpdatesIndex::class)

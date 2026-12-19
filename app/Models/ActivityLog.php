@@ -74,6 +74,8 @@ class ActivityLog extends Model
 
     public const FAILED_JOBS_HANDLED = 'system.failed_jobs';
 
+    public const BACKUP_CREATED = 'system.backup';
+
     public const STAFF_MESSAGE_SENT = 'staff_message.sent';
 
     public const LOGIN = 'auth.login';
@@ -119,6 +121,7 @@ class ActivityLog extends Model
             self::SYSTEM_RESET => 'System-Reset',
             self::UPDATE_REQUESTED => 'Software-Update',
             self::FAILED_JOBS_HANDLED => 'Fehlgeschlagene Jobs',
+            self::BACKUP_CREATED => 'Datensicherung',
             self::STAFF_MESSAGE_SENT => 'Nachricht gesendet',
             self::LOGIN => 'Anmeldung',
             self::LOGIN_FAILED => 'Anmeldung fehlgeschlagen',

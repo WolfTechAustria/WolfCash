@@ -246,6 +246,20 @@ class Index extends Component
         ];
     }
 
+    /**
+     * Badge "Code-Stand": PHP-FPM soll geänderte Dateien neu laden.
+     * Läuft im FPM-Prozess und leert damit genau dessen OPcache – wie
+     * "systemctl reload php-fpm", nur ohne SSH.
+     */
+    public function reloadCode(): void
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
+        if (function_exists('opcache_reset')) {
+            @opcache_reset();
+        }
+    }
+
     public function render(ServerMetrics $serverMetrics)
     {
         return view('livewire.admin.dashboard.index', [

@@ -9,6 +9,8 @@ use App\Models\MobileSessionCode;
 use App\Services\CardPaymentService;
 use App\Services\SelfOrderPaymentService;
 use App\Services\StockService;
+use App\Services\ServerMetrics;
+use Illuminate\Support\Facades\Cache;
 
 Schedule::call(function (): void {
     MobileSessionCode::query()
@@ -48,4 +50,20 @@ Schedule::call(function (): void {
 })
     ->name('sumup:sync-pending')
     ->everyMinute()
+    ->withoutOverlapping();
+
+/*
+ * Lebenszeichen des Zeitplaners für das Badge "Zeitplaner" in der
+ * Übersicht: Bleibt es aus, laufen Druck-Fallback, SumUp-Abgleich und
+ * Datensicherung nicht (Cron/systemd-Timer für schedule:run fehlt).
+ */
+Schedule::call(fn () => Cache::forever(ServerMetrics::SCHEDULER_HEARTBEAT, now()->timestamp))
+    ->name('heartbeat:scheduler')
+    ->everyMinute();
+
+/*
+ * Nächtliche Datensicherung (nach dem Update-Check um 03:00).
+ */
+Schedule::command('wolfcash:backup')
+    ->dailyAt('04:00')
     ->withoutOverlapping();

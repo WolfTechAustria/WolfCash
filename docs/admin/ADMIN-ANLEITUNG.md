@@ -73,7 +73,7 @@ Die Menüleiste links ist in Bereiche gegliedert (Mitarbeiter sehen nur die Betr
 |---|---|
 | *(Stammdaten)* | Übersicht, Tische, Produkte, Produktgruppen, Kategorien |
 | **Bestellungen** | Bestellungen, Stornos, Tagesübersicht, Tagesabschlüsse, Verkaufsstatistik, Nachrichten |
-| **Technik** | Drucker, Arbeitsplätze, Druckjobs, Geräte, Kartenterminals, Benutzer, Protokoll, Updates |
+| **Technik** | Drucker, Arbeitsplätze, Druckjobs, Geräte, Kartenterminals, Benutzer, Protokoll, Datensicherung, Updates |
 | **Hilfe** | Anleitung (diese Seite) |
 | **Gefahrenzone** | System zurücksetzen (rot) |
 
@@ -110,7 +110,24 @@ Eingelöste Bons/Gutscheine zählen nicht zum Umsatz, sie werden bei den Zahlung
 
 > ⚠️ **Achtung – „Kartenzahlung prüfen“:** Erscheint diese rote Zeile, wurde bei SumUp abgebucht, die Zahlung konnte aber nicht verbucht werden. Prüfe die Zahlung mit der angezeigten Transaktions-ID im SumUp-Dashboard und erstatte sie dort oder kassiere die Bestellung anders ab.
 
-**Serverauslastung:** Rechnername, Versionen, Laufzeit, CPU, Arbeitsspeicher und Speicherplatz mit Ampel (**Erhöht** ab 70 %, **Kritisch** ab 90 %), Datenbank, Warteschlange, fehlgeschlagene Jobs und der Zustand der **Live-Updates (Reverb)**. Gibt es fehlgeschlagene Jobs, öffnen Admins mit einem Klick auf die Kachel **Fehlgeschlagene Jobs** die Liste (siehe [8.9 Fehlgeschlagene Jobs](#89-fehlgeschlagene-jobs)).
+**Serverauslastung:** Rechnername, Versionen, Laufzeit, CPU, Arbeitsspeicher und Speicherplatz mit Ampel (**Erhöht** ab 70 %, **Kritisch** ab 90 %).
+
+**Dienste:** Kacheln mit Ampel – grün ✓ läuft, gelb ! bitte ansehen, rot ! Störung. Kacheln mit Link öffnen für Admins per Klick die passende Seite.
+
+| Kachel | Zeigt |
+|---|---|
+| **Datenbank** | Antwortzeit, Datenbanktyp und Größe |
+| **Warteschlange** | wartende Hintergrundaufträge; rot, wenn der älteste länger als 2 Minuten wartet |
+| **Fehlgeschlagene Jobs** | Anzahl; Klick öffnet die Liste (siehe [8.9 Fehlgeschlagene Jobs](#89-fehlgeschlagene-jobs)) |
+| **Live-Updates (Reverb)** | ob die Echtzeit-Verbindung zu den Geräten erreichbar ist |
+| **Zeitplaner** | ob die zeitgesteuerten Abläufe (Kapitel 11) laufen; rot nach 3 Minuten ohne Lebenszeichen – dann gibt es keinen Druck-Fallback, keinen SumUp-Abgleich und keine Sicherung |
+| **Queue-Worker** | ob die Hintergrund-Worker laufen (Druck, Live-Updates); rot nach 2 Minuten ohne Lebenszeichen |
+| **Drucker** | wie viele aktive Drucker erreichbar sind und welche nicht (Netzwerkdrucker per Verbindungstest, Cloud-Drucker über ihre letzte Abfrage) |
+| **Datensicherung** | Zeitpunkt der letzten Sicherung; gelb, wenn sie älter als 26 Stunden ist, rot, wenn die letzte fehlgeschlagen ist (siehe [8.10 Datensicherung](#810-datensicherung)) |
+| **Code-Stand** | ob der Server den installierten Programmcode verwendet; bei **veraltet** lädt ein Klick (Admin) den Code neu |
+| **Software** | ob eine neue WolfCash-Version bereitsteht (siehe [8.8 Updates](#88-updates)) |
+
+> **Hinweis:** Direkt nach einem Update oder Neustart zeigen **Zeitplaner** und **Queue-Worker** bis zu einer Minute lang „keine Rückmeldung“ – das ist normal.
 
 ---
 
@@ -645,7 +662,7 @@ Das Protokoll zeigt, wer wann was getan hat. Es wird automatisch geführt und ka
 | Küche | Position fertig, Position zurückgesetzt, Bon abgeschlossen, Druck wiederholt, Bon ohne Druck übernommen, Artikel gesperrt/Bestand |
 | Speisekarte | Produkt angelegt, geändert, gelöscht |
 | Geräte und Karten | Gerät freigegeben, gesperrt, umbenannt; Kartenterminal gekoppelt, entfernt; SumUp verbunden, getrennt |
-| Verwaltung | Einstellungen, Benutzer angelegt/geändert/gelöscht, Nachricht gesendet, Software-Update, Fehlgeschlagene Jobs, System-Reset |
+| Verwaltung | Einstellungen, Benutzer angelegt/geändert/gelöscht, Nachricht gesendet, Software-Update, Fehlgeschlagene Jobs, Datensicherung, System-Reset |
 | Anmeldung | Anmeldung, Anmeldung fehlgeschlagen, Abmeldung |
 
 Rot markiert sind Eingriffe (z. B. Storno, Sperre, fehlgeschlagene Anmeldung), grün Geldflüsse. Gelöscht werden Einträge nur über [System zurücksetzen](#10-system-zurucksetzen), Bereich **Protokoll**.
@@ -678,6 +695,23 @@ Hintergrundaufgaben – z. B. Druck, Live-Updates an die Geräte oder der Abglei
 Jede dieser Aktionen steht im Protokoll.
 
 > **Hinweis:** Fehlgeschlagene Live-Updates (z. B. während eines Neustarts) sind meist harmlos – die Seiten aktualisieren sich dann selbst. Fehlgeschlagene Drucke besser über [Druckjobs](#83-druckjobs) mit **Erneut** nachdrucken. Erst ansehen, dann löschen: Mit dem Löschen ist die Fehlermeldung weg.
+
+### 8.10 Datensicherung
+
+<!-- seite: admin.backups -->
+
+Jede Nacht um 04:00 Uhr sichert WolfCash die komplette Datenbank (Bestellungen, Zahlungen, Tagesabschlüsse, Speisekarte, Einstellungen, Benutzer). Die letzten 14 Sicherungen bleiben auf dem Server, ältere werden automatisch gelöscht. Ob die Sicherung läuft, zeigt die Kachel **Datensicherung** in der [Übersicht](#23-ubersicht-dashboard).
+
+- **Jetzt sichern** legt sofort eine Sicherung an – z. B. vor einem Update oder vor [System zurücksetzen](#10-system-zurucksetzen).
+- **Herunterladen** speichert die Datei auf deinem Gerät.
+- **Per E-Mail senden** verschickt die Sicherung als Anhang (bis 10 MB, Mailserver unter [Einstellungen → E-Mail](#96-e-mail)).
+- **Löschen** entfernt eine Sicherung nach Rückfrage.
+
+Fehlgeschlagene Sicherungen werden oben rot mit der Fehlermeldung angezeigt. Alle Aktionen stehen im Protokoll.
+
+> ⚠️ **Achtung:** Die Sicherungen liegen auf demselben Server wie die Kasse. Fällt der Server oder seine Festplatte aus, sind auch sie weg. Lade nach jeder Veranstaltung eine Sicherung herunter oder schicke sie per E-Mail an eine sichere Adresse. Die Datei enthält alle Daten der Kasse – nur vertrauenswürdig weitergeben.
+
+> **Hinweis:** Wiederherstellen geht aus Sicherheitsgründen nur auf dem Server (Techniker). Die Kassendienste vorher stoppen, dann: `pg_restore --clean --if-exists --no-owner -h 127.0.0.1 -U <DB_USERNAME> -d <DB_DATABASE> wolfcash-….dump` (Werte aus der `.env`, Dateien unter `storage/app/backups`), danach die Dienste wieder starten.
 
 ---
 
@@ -773,11 +807,11 @@ Dieser Bereich ist für das Ende einer Veranstaltung gedacht oder wenn das Syste
 | Einstellungen | Alle Einstellungen auf Standardwerte (auch die Update-Automatik und der Mailserver) |
 | Protokoll | Alle Protokolleinträge; der Reset selbst wird als erster neuer Eintrag festgehalten |
 
-Neben jedem Bereich steht, wie viele Einträge betroffen sind. Wählst du *Tische*, *Produkte* oder *Drucker*, wird *Umsätze & Bestellungen* automatisch mit einbezogen. **Nie gelöscht werden** Benutzerkonten, SumUp-Zugangsdaten und -Verbindung sowie gekoppelte Kartenterminals. Die fortlaufenden Nummern beginnen wieder bei **#1**.
+Neben jedem Bereich steht, wie viele Einträge betroffen sind. Wählst du *Tische*, *Produkte* oder *Drucker*, wird *Umsätze & Bestellungen* automatisch mit einbezogen. **Nie gelöscht werden** Benutzerkonten, SumUp-Zugangsdaten und -Verbindung, gekoppelte Kartenterminals sowie die [Datensicherungen](#810-datensicherung). Die fortlaufenden Nummern beginnen wieder bei **#1**.
 
 **Ablauf:**
 
-1. Bereiche anhaken (oder **Alle auswählen** / **Alle abwählen**).
+1. Bereiche anhaken (oder **Alle auswählen** / **Alle abwählen**). Am besten vorher unter [Datensicherung](#810-datensicherung) **Jetzt sichern** drücken.
 2. **Daten exportieren** – lädt eine JSON-Datei mit den ausgewählten Daten herunter. Gut aufbewahren; ein Wiederherstellen über die Oberfläche ist nicht möglich.
 3. Im Bestätigungsfeld exakt `LÖSCHEN` eintippen.
 4. **Ausgewählte Daten endgültig löschen** klicken und die Rückfrage bestätigen.
@@ -797,6 +831,8 @@ Diese Vorgänge laufen ohne Zutun:
 | Offene SumUp-Kartenzahlungen und Self-Order-Zahlungen abgleichen, abschließen oder nach Ablauf abbrechen bzw. erstatten | jede Minute |
 | Einmal-Anmeldecodes der App löschen | täglich |
 | Nach Software-Updates suchen (ggf. installieren) | täglich 03:00 Uhr |
+| Datensicherung der Datenbank (die letzten 14 bleiben) | täglich 04:00 Uhr |
+| Lebenszeichen für die Kachel **Zeitplaner** | jede Minute |
 | Artikel-Sperren der Küche aufheben | beim Tagesabschluss |
 
 **Live-Updates:** Bestand und Sperren, Küchenmonitor, Nachrichten und der Update-Hinweis werden sofort an alle Geräte übertragen (Reverb). Fällt das aus, aktualisieren sich die Seiten selbst: Kasse alle 10 s, Küchenmonitor alle 15 s, Übersicht alle 30 s, Nachrichten spätestens nach 60 s.
@@ -825,6 +861,7 @@ Diese Vorgänge laufen ohne Zutun:
 - *Tagesübersicht*: alle **offenen Bestellungen** abkassieren
 - Barbestand mit dem Wert **Bar** abgleichen, bei Bedarf **Nach Gerät** je Kellner
 - **Tagesabschluss durchführen**, ggf. **PDF exportieren**
+- Nach der letzten Veranstaltung: unter *Datensicherung* **Jetzt sichern** und die Datei herunterladen oder per E-Mail senden
 
 ---
 

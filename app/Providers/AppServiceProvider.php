@@ -12,11 +12,14 @@ use App\Printing\PrinterRoutingTransport;
 use App\Printing\PrintTransport;
 use App\Printing\SimulationPrintTransport;
 use App\Services\ActivityLogger;
+use App\Services\ServerMetrics;
 use App\Services\SumUp\SumUpSettings;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
@@ -96,6 +99,20 @@ class AppServiceProvider extends ServiceProvider
                 "Abmeldung {$event->user->name}",
                 userId: $event->user->getAuthIdentifier(),
             );
+        });
+
+        /*
+         * Lebenszeichen der Queue-Worker für das Badge "Queue-Worker".
+         * Looping feuert bei jedem Durchlauf, auch im Leerlauf; höchstens
+         * alle 30 s in den Cache schreiben.
+         */
+        Queue::looping(function (): void {
+            static $last = 0;
+
+            if (time() - $last >= 30) {
+                $last = time();
+                Cache::forever(ServerMetrics::WORKER_HEARTBEAT, $last);
+            }
         });
     }
 }

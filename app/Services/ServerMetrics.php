@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Printer;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -15,6 +17,22 @@ use Throwable;
  */
 class ServerMetrics
 {
+    /** Cache-Schlüssel der Lebenszeichen (Unix-Zeitstempel). */
+    public const SCHEDULER_HEARTBEAT = 'heartbeat:scheduler';
+
+    public const WORKER_HEARTBEAT = 'heartbeat:worker';
+
+    /** Ab diesem Alter (Sekunden) gilt ein Lebenszeichen als ausgeblieben. */
+    public const SCHEDULER_MAX_AGE = 180;
+
+    public const WORKER_MAX_AGE = 120;
+
+    /** Sicherung älter als das: Warnung. */
+    public const BACKUP_MAX_AGE_HOURS = 26;
+
+    /** Ergebnis der Drucker-Erreichbarkeit so lange zwischenspeichern. */
+    public const PRINTER_CACHE_SECONDS = 60;
+
     public function collect(): array
     {
         return [
@@ -28,7 +46,196 @@ class ServerMetrics
             'database' => $this->database(),
             'queue' => $this->queue(),
             'reverb' => $this->reverb(),
+            'scheduler' => $this->heartbeat(self::SCHEDULER_HEARTBEAT),
+            'worker' => $this->heartbeat(self::WORKER_HEARTBEAT),
+            'printers' => $this->printers(),
+            'backup' => $this->backup(),
+            'code' => $this->code(),
+            'update' => $this->update(),
         ];
+    }
+
+    /**
+     * Alter des letzten Lebenszeichens in Sekunden (null = noch nie).
+     *
+     * @return array{age_seconds: ?int}
+     */
+    private function heartbeat(string $key): array
+    {
+        try {
+            $timestamp = Cache::get($key);
+        } catch (Throwable $exception) {
+            report($exception);
+            $timestamp = null;
+        }
+
+        return [
+            'age_seconds' => is_numeric($timestamp) ? max(0, time() - (int) $timestamp) : null,
+        ];
+    }
+
+    /**
+     * Erreichbarkeit der aktiven Drucker: Netzwerkdrucker per TCP-Verbindung
+     * auf IP:Port, Cloud-Drucker über ihre letzte Abfrage.
+     *
+     * @return array{total: int, reachable: int, offline: list<string>}|null
+     */
+    private function printers(): ?array
+    {
+        try {
+            $printers = Printer::query()->where('is_active', true)->orderBy('name')->get();
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return null;
+        }
+
+        if ($printers->isEmpty()) {
+            return null;
+        }
+
+        $offline = [];
+
+        foreach ($printers as $printer) {
+            if (! $this->printerReachable($printer)) {
+                $offline[] = $printer->name;
+            }
+        }
+
+        return [
+            'total' => $printers->count(),
+            'reachable' => $printers->count() - count($offline),
+            'offline' => $offline,
+        ];
+    }
+
+    private function printerReachable(Printer $printer): bool
+    {
+        if ($printer->isCloud()) {
+            return $printer->isCloudOnline();
+        }
+
+        $host = trim((string) $printer->ip_address);
+        $port = (int) ($printer->port ?: 9100);
+
+        if ($host === '') {
+            return false;
+        }
+
+        return Cache::remember(
+            "printer-reachable:{$printer->id}:{$host}:{$port}",
+            self::PRINTER_CACHE_SECONDS,
+            function () use ($host, $port): bool {
+                $socket = @fsockopen($host, $port, $errno, $errstr, 0.5);
+
+                if ($socket) {
+                    fclose($socket);
+                }
+
+                return (bool) $socket;
+            }
+        );
+    }
+
+    /**
+     * @return array{last_success_at: ?\Illuminate\Support\Carbon, last_error: ?string, last_error_at: ?\Illuminate\Support\Carbon, count: int}|null
+     */
+    private function backup(): ?array
+    {
+        try {
+            $backups = app(BackupService::class);
+
+            return [...$backups->status(), 'count' => count($backups->all())];
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return null;
+        }
+    }
+
+    /**
+     * Läuft PHP-FPM noch mit altem Code? Mit opcache.validate_timestamps=0
+     * (Live-Server) werden geänderte Dateien erst nach einem Reload von
+     * PHP-FPM bzw. opcache_reset() gelesen.
+     *
+     * @return array{stale: int}|null null = nicht prüfbar (kein OPcache, CLI …)
+     */
+    private function code(): ?array
+    {
+        if (! function_exists('opcache_get_status')) {
+            return null;
+        }
+
+        $status = @opcache_get_status(true);
+
+        if (! is_array($status) || empty($status['opcache_enabled'])) {
+            return null;
+        }
+
+        return [
+            'stale' => self::staleScripts($status['scripts'] ?? [], base_path()),
+        ];
+    }
+
+    /**
+     * Anzahl zwischengespeicherter Skripte der App, deren Datei seither
+     * geändert wurde.
+     *
+     * @param  array<string, array{timestamp?: int}>  $scripts  aus opcache_get_status(true)['scripts']
+     */
+    public static function staleScripts(array $scripts, string $basePath): int
+    {
+        $base = rtrim(str_replace('\\', '/', $basePath), '/').'/';
+        $stale = 0;
+
+        foreach ($scripts as $path => $info) {
+            $normalized = str_replace('\\', '/', (string) $path);
+
+            // Kompilierte Blade-Views wechseln ihren Namen statt sich zu ändern.
+            if (! str_starts_with($normalized, $base) || str_starts_with($normalized, $base.'storage/')) {
+                continue;
+            }
+
+            $cachedAt = (int) ($info['timestamp'] ?? 0);
+
+            if ($cachedAt === 0) {
+                continue;
+            }
+
+            $mtime = @filemtime((string) $path);
+
+            if ($mtime !== false && $mtime > $cachedAt) {
+                $stale++;
+            }
+        }
+
+        return $stale;
+    }
+
+    /**
+     * @return array{available: bool, current: ?string, latest: ?string}|null null = Update-Automatik nicht eingerichtet
+     */
+    private function update(): ?array
+    {
+        try {
+            $updates = app(UpdateManager::class);
+
+            if (! $updates->isAvailable()) {
+                return null;
+            }
+
+            $status = $updates->status();
+
+            return [
+                'available' => $status['result'] === UpdateManager::RESULT_UPDATE_AVAILABLE,
+                'current' => $status['current_version'],
+                'latest' => $status['latest_version'],
+            ];
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return null;
+        }
     }
 
     private function cpu(): ?array
