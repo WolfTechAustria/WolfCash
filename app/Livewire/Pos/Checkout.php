@@ -52,6 +52,12 @@ class Checkout extends Component
      */
     public ?string $tapToPayUnavailableReason = null;
 
+    /*
+     * Die Kartenzahlung wurde abgebrochen oder abgelehnt: der Fehler
+     * erscheint dann als eigenes Popup „Zahlung abgebrochen“.
+     */
+    public bool $cardPaymentCanceled = false;
+
     public string $invoiceRecipientName = '';
 
     public string $invoiceRecipientAddress = '';
@@ -150,7 +156,7 @@ class Checkout extends Component
         $this->selectedForPayment[$itemId] =
             $current + 1;
 
-        $this->resetErrorBag('payment');
+        $this->clearPaymentError();
     }
 
     public function removeFromPayment(int $itemId): void
@@ -576,7 +582,7 @@ class Checkout extends Component
         array $selection,
         float $amount
     ): void {
-        $this->resetErrorBag('payment');
+        $this->clearPaymentError();
 
         $tapToPay = $channel === CardPayment::CHANNEL_TAP_TO_PAY;
 
@@ -696,11 +702,7 @@ class Checkout extends Component
                 'Die Kartenzahlung wurde abgebucht, konnte aber nicht verbucht werden. Bitte Admin informieren (Übersicht im Admin).'
             ),
 
-            default => $this->addError(
-                'payment',
-                ($cardPayment->failure_message ?? 'Kartenzahlung abgebrochen.')
-                .' Es wurde nichts abgebucht.'
-            ),
+            default => $this->cardPaymentFailed($cardPayment),
         };
 
         if ($cardPayment->status !== CardPayment::STATUS_COMPLETED) {
@@ -711,7 +713,14 @@ class Checkout extends Component
     /** Fehler-Popup schließen. */
     public function dismissPaymentError(): void
     {
+        $this->clearPaymentError();
+    }
+
+    private function clearPaymentError(): void
+    {
         $this->resetErrorBag('payment');
+
+        $this->cardPaymentCanceled = false;
     }
 
     /**
@@ -726,6 +735,17 @@ class Checkout extends Component
         );
 
         $this->afterPayment($cardPayment->payment);
+    }
+
+    private function cardPaymentFailed(CardPayment $cardPayment): void
+    {
+        $this->cardPaymentCanceled = true;
+
+        $this->addError(
+            'payment',
+            ($cardPayment->failure_message ?? 'Kartenzahlung abgebrochen.')
+            .' Es wurde nichts abgebucht.'
+        );
     }
 
     public function cancelCardPayment(

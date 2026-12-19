@@ -183,6 +183,7 @@ class CardPaymentFlowTest extends TestCase
             ->call('startRemainingCardPayment', 'tap_to_pay')
             ->assertHasErrors('payment')
             ->assertSee('Zahlung nicht abgeschlossen')
+            ->assertDontSee('Zahlung abgebrochen')
             ->assertSee('Tap to Pay ist am Server nicht eingerichtet')
             ->call('dismissPaymentError')
             ->assertHasNoErrors('payment')
@@ -198,7 +199,13 @@ class CardPaymentFlowTest extends TestCase
             ->call('cancelCardPayment')
             ->call('pollCardPayment')
             ->assertHasErrors('payment')
-            ->assertSet('pendingCardPaymentId', null);
+            ->assertSet('pendingCardPaymentId', null)
+            ->assertSet('cardPaymentCanceled', true)
+            ->assertSee('Zahlung abgebrochen')
+            ->assertSee('Es wurde nichts abgebucht.')
+            ->call('dismissPaymentError')
+            ->assertSet('cardPaymentCanceled', false)
+            ->assertDontSee('Zahlung abgebrochen');
 
         $this->assertSame(['rdr_bar'], $this->sumUp->terminated);
         $this->assertSame(CardPayment::STATUS_CANCELED, $cardPayment->fresh()->status);
