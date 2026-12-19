@@ -113,15 +113,25 @@
                     class="fixed inset-0 z-[9980] flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm"
                     x-init="navigator.vibrate?.([200, 100, 200])"
                 >
-                    <div class="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 text-fg shadow-xl">
-                        <div class="flex items-center gap-3">
-                            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-occupied-soft text-occupied">
-                                <flux:icon.exclamation-triangle class="size-5" />
+                    @if($cardPaymentCanceled)
+                        <div class="w-full max-w-sm rounded-2xl border border-occupied/50 bg-surface p-6 text-center text-fg shadow-xl">
+                            <span class="mx-auto mb-4 flex size-20 items-center justify-center rounded-full bg-occupied text-white">
+                                <flux:icon.x-mark class="size-12" />
                             </span>
-                            <p id="payment-error-title" class="font-display text-lg font-semibold">Zahlung nicht abgeschlossen</p>
-                        </div>
+                            <p id="payment-error-title" class="font-display text-2xl font-semibold text-occupied">Zahlung abgebrochen</p>
 
-                        <p class="mt-4 break-words text-base">{{ $message }}</p>
+                            <p class="mt-3 break-words text-base">{{ $message }}</p>
+                    @else
+                        <div class="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 text-fg shadow-xl">
+                            <div class="flex items-center gap-3">
+                                <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-occupied-soft text-occupied">
+                                    <flux:icon.exclamation-triangle class="size-5" />
+                                </span>
+                                <p id="payment-error-title" class="font-display text-lg font-semibold">Zahlung nicht abgeschlossen</p>
+                            </div>
+
+                            <p class="mt-4 break-words text-base">{{ $message }}</p>
+                    @endif
 
                         <button
                             type="button"
