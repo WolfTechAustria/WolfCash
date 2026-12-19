@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.4.7 (2026-12-19)
+
+Automatische Datensicherung (Admin → Datensicherung) und neue Kacheln in der Übersicht: Zeitplaner, Queue-Worker, Drucker, Datensicherung, Code-Stand, Software
+
+- Datensicherung und neue Dienste-Kacheln in der Übersicht
+
 ## v2.4.6 (2026-12-19)
 
 Fehlgeschlagene Jobs im Admin ansehen und löschen; Tagesabschluss als PDF herunterladen und per E-Mail senden (Einstellungen → E-Mail)
