@@ -401,7 +401,17 @@ class TapToPayTest extends TestCase
             ->call('tapToPayFinished', $cardPayment->id, 'canceled', null, null)
             ->assertSet('pendingCardPaymentId', null)
             ->assertHasErrors('payment')
-            ->assertSee('Zahlung am Handy abgebrochen. Es wurde nichts abgebucht.');
+            ->assertSee('Zahlung am Handy abgebrochen. Es wurde nichts abgebucht.')
+            // Weitere Anfragen (Nachfragen, Rückkehr aus dem SumUp-Fenster) dürfen das Popup nicht schließen.
+            ->call('$refresh')
+            ->call('pollCardPayment')
+            ->call('nativeTapToPayStatus', true)
+            ->assertSet('cardPaymentCanceled', true)
+            ->assertSee('Zahlung abgebrochen')
+            ->assertSee('Zahlung am Handy abgebrochen. Es wurde nichts abgebucht.')
+            ->call('dismissPaymentError')
+            ->assertSet('paymentErrorMessage', null)
+            ->assertDontSee('Zahlung abgebrochen');
 
         $this->assertSame(CardPayment::STATUS_CANCELED, $cardPayment->fresh()->status);
 
