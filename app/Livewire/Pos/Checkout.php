@@ -46,6 +46,12 @@ class Checkout extends Component
      */
     public bool $tapToPayAvailable = false;
 
+    /*
+     * Von der App gemeldeter Grund, warum Tap to Pay nicht geht
+     * (z. B. SumUp-Anmeldung fehlgeschlagen). Nur zur Anzeige.
+     */
+    public ?string $tapToPayUnavailableReason = null;
+
     public string $invoiceRecipientName = '';
 
     public string $invoiceRecipientAddress = '';
@@ -477,9 +483,15 @@ class Checkout extends Component
      * Meldet die App (SumUp-SDK bereit). Steuert nur die Anzeige;
      * ob gezahlt wurde, prüft der Server immer selbst bei SumUp.
      */
-    public function nativeTapToPayStatus(bool $available): void
+    public function nativeTapToPayStatus(bool $available, ?string $message = null): void
     {
         $this->tapToPayAvailable = $available;
+
+        $reason = trim(strip_tags((string) $message));
+
+        $this->tapToPayUnavailableReason = ! $available && $reason !== ''
+            ? mb_substr($reason, 0, 200)
+            : null;
     }
 
     public function startSelectedCardPayment(

@@ -339,6 +339,19 @@
 
             </div>
 
+            @if($cardPaymentEnabled && ! $tapToPay && $tapToPayUnavailableReason)
+                <div class="mt-2.5 flex items-start justify-between gap-3 rounded-xl border border-line px-3 py-2 text-xs text-dim">
+                    <span>Tap to Pay nicht verfügbar: {{ $tapToPayUnavailableReason }}</span>
+                    <button
+                        type="button"
+                        x-on:click="window.__wolfcashTapToPayRecheck?.()"
+                        class="shrink-0 font-medium text-fg underline"
+                    >
+                        Erneut prüfen
+                    </button>
+                </div>
+            @endif
+
             @if($this->voucherPaymentEnabled)
                 <div class="mt-2.5 grid grid-cols-2 gap-2.5">
                     <button
@@ -392,7 +405,10 @@
             }
 
             if (message.type === 'TAP_TO_PAY_STATUS') {
-                $wire.nativeTapToPayStatus(message.available === true);
+                $wire.nativeTapToPayStatus(
+                    message.available === true,
+                    message.message ? String(message.message) : null,
+                );
             }
 
             if (message.type === 'TAP_TO_PAY_RESULT') {
@@ -416,6 +432,9 @@
         $wire.on('tap-to-pay-start', ({ payment }) => {
             send({ type: 'TAP_TO_PAY_START', ...payment });
         });
+
+        // „Erneut prüfen“ im Hinweis, wenn Tap to Pay nicht verfügbar ist.
+        window.__wolfcashTapToPayRecheck = () => send({ type: 'TAP_TO_PAY_STATUS_REQUEST' });
 
         send({ type: 'TAP_TO_PAY_STATUS_REQUEST' });
     }
