@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.4.13 (2026-12-20)
+
+Tap to Pay nach Apples Vorgaben: Knöpfe ganz oben, Aktivierung nur durch einen Admin, Kassenmenü „Tap to Pay“
+
+- Tap to Pay nach Apples Vorgaben: Knopf oben, Admin-Freigabe, Menüpunkt
+
 ## v2.4.12 (2026-12-19)
 
 Zahlungs-Popups (z. B. „Zahlung abgebrochen“) bleiben stehen, bis OK getippt wird
