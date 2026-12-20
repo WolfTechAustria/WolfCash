@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.7.2 (2026-12-20)
+
+Abholnummern: Ausgabe, Abholanzeige für Gäste, Nummer auf Bon, Beleg und Self-Order
+
+- Phase 5: Abholnummern mit Ausgabe und Abholanzeige
+
 ## v2.7.1 (2026-12-20)
 
 Logo-Upload hinter dem HTTPS-Tunnel repariert
