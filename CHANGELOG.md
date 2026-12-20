@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.6.0 (2026-12-20)
+
+Festbetrieb: Pfand mit Rückgabe an der Kasse, Rabatte mit Begründung, Helfer-Verpflegung mit Helferkarten (QR, auch Backstage-Codes) und Kassensturz pro Kellner/Kassa mit Zählprotokoll
+
+- Festbetrieb: Pfand, Rabatte, Helfer und Kassensturz
+
 ## v2.5.0 (2026-12-20)
 
 Mehrere Vereine: eigene Speisekarten je Verein, Umschalten zwischen eigener und gemeinsamer Veranstaltung, SumUp und Kartenterminals je Verein, Verrechnung im Tagesabschluss, Vereins-Admins
