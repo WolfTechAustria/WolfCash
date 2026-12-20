@@ -78,6 +78,12 @@ Route::middleware('device.auth')
             '/sumup/tap-to-pay/credentials',
             [TapToPayController::class, 'credentials']
         )->middleware('throttle:30,1');
+
+        // Admin bestätigt die Aktivierung (Apples Nutzungsbedingungen)
+        Route::post(
+            '/sumup/tap-to-pay/activation-grant',
+            [TapToPayController::class, 'activationGrant']
+        )->middleware('throttle:5,1');
     });
 
 

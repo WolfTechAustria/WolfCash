@@ -334,10 +334,10 @@ Oben stehen **Gesamt**, **Bezahlt**, **Offen** und **Auswahl**.
 |---|---|---|
 | **Bar** | Auswahl · Bar / Rest · Bar | immer verfügbar |
 | **Karte** | Auswahl · Karte / Rest · Karte | Kartenzahlung eingeschaltet, SumUp-Terminal gekoppelt |
-| **Tap to Pay** | Auswahl · Tap to Pay / Rest · Tap to Pay | WolfCash-App am iPhone oder Android-Handy, SumUp verbunden |
+| **Tap to Pay** | Auswahl · Tap to Pay / Rest · Tap to Pay (ganz oben) | WolfCash-App am iPhone, SumUp verbunden, einmalig von einem Admin aktiviert |
 | **Bon** | Auswahl · Bon / Rest · Bon | „Bon / Gutschein“ eingeschaltet, nicht an der Stationärkasse |
 
-> **Hinweis:** Meldet die App, dass Tap to Pay gerade nicht geht, steht unter den Buttons **Tap to Pay nicht verfügbar:** mit dem Grund (z. B. SumUp-Anmeldung fehlgeschlagen). **Erneut prüfen** fragt die App noch einmal.
+> **Hinweis:** Meldet die App, dass Tap to Pay gerade nicht geht, steht unter den Buttons **Tap to Pay nicht verfügbar:** mit dem Grund (z. B. SumUp-Anmeldung fehlgeschlagen). **Erneut prüfen** fragt die App noch einmal. Die Tap-to-Pay-Buttons bleiben dabei sichtbar und zeigen beim Antippen den Grund. Ist Tap to Pay noch nicht aktiviert, startet der Button die Aktivierung: ein Admin bestätigt mit E-Mail und Passwort, dann folgen Apples Nutzungsbedingungen und eine kurze Anleitung (siehe SUMUP-EINRICHTUNG.md). Im Kassenmenü ⋮ → **Tap to Pay** stehen Status, Aktivierung und Anleitung.
 
 **Kartenzahlung:** Während die Zahlung läuft, liegt ein Fenster **Kartenzahlung läuft** mit dem Betrag über der Abrechnung. Ist sie durch, erscheint kurz **Kartenzahlung erfolgreich**; wird sie abgebrochen oder abgelehnt, erscheint ein großes rotes X **Zahlung abgebrochen**; bei anderen Problemen **Zahlung nicht abgeschlossen**. Beide bleiben mit dem Grund stehen, bis **OK** getippt wird. WolfCash schickt den Betrag an das Terminal dieses Geräts (oder an das einzige vorhandene) und zeigt „Bitte am Terminal … bezahlen“. Bei Tap to Pay hält der Gast Karte oder Handy an das Kassengerät. **Abbrechen** stoppt den Vorgang. Wird abgebrochen oder abgelehnt, erscheint „Es wurde nichts abgebucht.“ Wurde abgebucht, aber die Buchung schlägt fehl, erstattet WolfCash automatisch oder meldet die Zahlung in der Übersicht unter „Kartenzahlung prüfen“.
 

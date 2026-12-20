@@ -6,6 +6,11 @@
      * gibt es kein Backoffice zum Zurückkehren und kein Zoomen.
      */
     $inMobileApp = request()->hasSession() && request()->session()->has('mobile_device_id');
+
+    // Tap to Pay gibt es nur in der iPhone-App (Menüpunkt für Status, Aktivierung, Anleitung).
+    $inIphoneApp = $inMobileApp
+        && \App\Models\Device::query()->whereKey(request()->session()->get('mobile_device_id'))->value('platform') === 'ios'
+        && \App\Models\Setting::cardPaymentEnabled();
 @endphp
 <!doctype html>
 <html lang="de" class="{{ $lightTheme ? '' : 'dark' }}">
@@ -151,6 +156,15 @@
                         >
                             Kassensystem wechseln
                         </flux:menu.item>
+
+                        @if($inIphoneApp)
+                            <flux:menu.item
+                                icon="device-phone-mobile"
+                                onclick="window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'OPEN_TAP_TO_PAY' }))"
+                            >
+                                Tap to Pay
+                            </flux:menu.item>
+                        @endif
                     </flux:menu>
                 </flux:dropdown>
             @endif

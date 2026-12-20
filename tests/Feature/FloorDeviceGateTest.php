@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\DeviceStatus;
 use App\Http\Middleware\EnsureFloorDevice;
 use App\Models\Device;
+use App\Models\Setting;
 use App\Models\Table;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -122,6 +123,27 @@ class FloorDeviceGateTest extends TestCase
             ->assertSee("onclick=\"window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'OPEN_SERVER_SETUP' }))\"", false)
             ->assertDontSee('x-on:click="window.ReactNativeWebView', false)
             ->assertSee('maximum-scale=1, user-scalable=no', false);
+    }
+
+    public function test_tap_to_pay_menu_only_in_iphone_app(): void
+    {
+        $device = $this->device(DeviceStatus::Approved);
+
+        $this->withSession(['mobile_device_id' => $device->id])
+            ->get('/pos')
+            ->assertDontSee('OPEN_TAP_TO_PAY', false);
+
+        $device->update(['platform' => 'ios']);
+
+        $this->withSession(['mobile_device_id' => $device->id])
+            ->get('/pos')
+            ->assertSee("onclick=\"window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'OPEN_TAP_TO_PAY' }))\"", false);
+
+        Setting::putValue(Setting::CARD_PAYMENT_ENABLED, false);
+
+        $this->withSession(['mobile_device_id' => $device->id])
+            ->get('/pos')
+            ->assertDontSee('OPEN_TAP_TO_PAY', false);
     }
 
     public function test_livewire_requests_are_rejected_with_locked_status(): void

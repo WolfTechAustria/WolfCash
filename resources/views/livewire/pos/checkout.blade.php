@@ -353,11 +353,50 @@
             {{-- Zahlungs-Aktionen --}}
             @php
                 $cardPaymentEnabled = $this->cardPaymentEnabled;
-                $tapToPay = $cardPaymentEnabled && $tapToPayAvailable;
+                /*
+                 * Tap to Pay (Apple-Vorgaben): auf dem iPhone ganz oben und
+                 * nie ausgeblendet. Geht es gerade nicht, nennt der Knopf
+                 * den Grund; ist es noch nicht aktiviert, startet er die
+                 * Aktivierung.
+                 */
+                $tapToPayButton = $tapToPaySupported && $this->tapToPayConfigured;
+                $tapToPayReady = $tapToPayButton && $tapToPayAvailable && $tapToPayActivated;
                 // Terminal-Knöpfe auch ohne Terminal zeigen, solange es keine
                 // Alternative gibt: der Hinweis erklärt dann, was fehlt.
-                $reader = $cardPaymentEnabled && ($this->cardReaderAvailable || ! $tapToPay);
+                $reader = $cardPaymentEnabled && ($this->cardReaderAvailable || ! $tapToPayButton);
             @endphp
+
+            @if($tapToPayButton)
+                <div class="mb-2.5 grid grid-cols-2 gap-2.5" aria-label="Tap to Pay auf dem iPhone">
+                    @foreach(['selected' => 'Auswahl', 'remaining' => 'Rest'] as $tapMode => $tapLabel)
+                        <button
+                            type="button"
+                            @if($tapToPayReady)
+                                wire:click="{{ $tapMode === 'selected' ? 'startSelectedCardPayment' : 'startRemainingCardPayment' }}('tap_to_pay')"
+                            @elseif($tapToPayAvailable)
+                                x-on:click="window.__wolfcashTapToPayActivate?.()"
+                            @else
+                                wire:click="tapToPayUnavailable"
+                            @endif
+                            class="flex items-center justify-center gap-2 rounded-xl bg-fg py-3.5 text-sm font-semibold text-surface transition active:scale-[0.98]"
+                        >
+                            {{-- wave.3.right.circle (SF Symbol, Apple-Vorgabe) --}}
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" class="size-5 shrink-0" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10" />
+                                <circle cx="7.5" cy="12" r="1.1" fill="currentColor" stroke="none" />
+                                <path d="M9.62 9.88a3 3 0 0 1 0 4.24" />
+                                <path d="M11.39 8.11a5.5 5.5 0 0 1 0 7.78" />
+                                <path d="M13.16 6.34a8 8 0 0 1 0 11.32" />
+                            </svg>
+                            <span>{{ $tapLabel }} · Tap to Pay</span>
+                        </button>
+                    @endforeach
+                </div>
+
+                @unless($tapToPayActivated || ! $tapToPayAvailable)
+                    <p class="-mt-1 mb-2.5 text-xs text-dim">Tap to Pay auf dem iPhone ist noch nicht aktiviert: Knopf antippen, ein Admin bestätigt einmalig.</p>
+                @endunless
+            @endif
 
             <div class="grid grid-cols-2 gap-2.5">
                 <button
@@ -374,14 +413,6 @@
                         Auswahl · Karte
                     </button>
                 @endif
-                @if($tapToPay)
-                    <button
-                        wire:click="startSelectedCardPayment('tap_to_pay')"
-                        class="rounded-xl bg-accent py-3 text-sm font-semibold text-accent-ink transition active:scale-[0.98]"
-                    >
-                        Auswahl · Tap to Pay
-                    </button>
-                @endif
                 <button
                     wire:click="payOpen('cash')"
                     class="rounded-xl border border-line py-3 text-sm font-medium text-fg transition active:scale-[0.98]"
@@ -396,18 +427,10 @@
                         Rest · Karte
                     </button>
                 @endif
-                @if($tapToPay)
-                    <button
-                        wire:click="startRemainingCardPayment('tap_to_pay')"
-                        class="rounded-xl border border-line py-3 text-sm font-medium text-fg transition active:scale-[0.98]"
-                    >
-                        Rest · Tap to Pay
-                    </button>
-                @endif
 
             </div>
 
-            @if($cardPaymentEnabled && ! $tapToPay && $tapToPayUnavailableReason)
+            @if($this->tapToPayConfigured && ! $tapToPayAvailable && $tapToPayUnavailableReason)
                 <div class="mt-2.5 flex items-start justify-between gap-3 rounded-xl border border-line px-3 py-2 text-xs text-dim">
                     <span>Tap to Pay nicht verfügbar: {{ $tapToPayUnavailableReason }}</span>
                     <button
@@ -449,7 +472,8 @@
 <script>
     /*
      * Bridge zur WolfCash-App (nur in der App-WebView vorhanden):
-     * TAP_TO_PAY_STATUS_REQUEST → TAP_TO_PAY_STATUS { available }
+     * TAP_TO_PAY_STATUS_REQUEST → TAP_TO_PAY_STATUS { available, supported?, activated?, message? }
+     * TAP_TO_PAY_ACTIVATE       → (App: Admin-Freigabe, Apples Bedingungen, Anleitung) → TAP_TO_PAY_STATUS
      * TAP_TO_PAY_START          → TAP_TO_PAY_RESULT { requestId, outcome, message?, transactionCode? }
      */
     const bridge = window.ReactNativeWebView;
@@ -476,6 +500,8 @@
                 $wire.nativeTapToPayStatus(
                     message.available === true,
                     message.message ? String(message.message) : null,
+                    typeof message.supported === 'boolean' ? message.supported : null,
+                    typeof message.activated === 'boolean' ? message.activated : null,
                 );
             }
 
@@ -503,6 +529,11 @@
 
         // „Erneut prüfen“ im Hinweis, wenn Tap to Pay nicht verfügbar ist.
         window.__wolfcashTapToPayRecheck = () => send({ type: 'TAP_TO_PAY_STATUS_REQUEST' });
+
+        // Tap-to-Pay-Knopf, solange Apples Bedingungen nicht akzeptiert sind.
+        window.__wolfcashTapToPayActivate = () => send({ type: 'TAP_TO_PAY_ACTIVATE' });
+
+        $wire.on('tap-to-pay-recheck', () => window.__wolfcashTapToPayRecheck());
 
         send({ type: 'TAP_TO_PAY_STATUS_REQUEST' });
     }

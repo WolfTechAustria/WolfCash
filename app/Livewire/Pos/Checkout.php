@@ -13,6 +13,8 @@ use App\Models\Table;
 use App\Services\CardPaymentService;
 use App\Services\PaymentReceiptService;
 use App\Services\PaymentService;
+use App\Services\SumUp\SumUpOAuth;
+use App\Services\SumUp\SumUpSettings;
 use Illuminate\Support\Collection;
 use Livewire\Component;
 use Throwable;
@@ -45,6 +47,19 @@ class Checkout extends Component
      * einsatzbereit.
      */
     public bool $tapToPayAvailable = false;
+
+    /*
+     * Von der App gemeldet: das Gerät kann grundsätzlich Tap to Pay
+     * (iPhone-App mit SumUp-SDK). Dann bleibt der Knopf immer sichtbar,
+     * wie Apple es verlangt, auch wenn Tap to Pay gerade nicht geht.
+     */
+    public bool $tapToPaySupported = false;
+
+    /*
+     * Apples Nutzungsbedingungen sind akzeptiert. Sonst startet der
+     * Knopf die Aktivierung (mit Admin-Freigabe in der App).
+     */
+    public bool $tapToPayActivated = true;
 
     /*
      * Von der App gemeldeter Grund, warum Tap to Pay nicht geht
@@ -481,15 +496,60 @@ class Checkout extends Component
      * Meldet die App (SumUp-SDK bereit). Steuert nur die Anzeige;
      * ob gezahlt wurde, prüft der Server immer selbst bei SumUp.
      */
-    public function nativeTapToPayStatus(bool $available, ?string $message = null): void
-    {
+    public function nativeTapToPayStatus(
+        bool $available,
+        ?string $message = null,
+        ?bool $supported = null,
+        ?bool $activated = null,
+    ): void {
         $this->tapToPayAvailable = $available;
+        // Ältere App-Versionen melden nur "available".
+        $this->tapToPaySupported = $supported ?? $available;
+        $this->tapToPayActivated = $activated ?? true;
 
         $reason = trim(strip_tags((string) $message));
 
         $this->tapToPayUnavailableReason = ! $available && $reason !== ''
             ? mb_substr($reason, 0, 200)
             : null;
+    }
+
+    /**
+     * Tap to Pay ist am Server eingerichtet (Affiliate Key und SumUp
+     * verbunden). Nur dann zeigt die Kasse den Knopf.
+     */
+    public function getTapToPayConfiguredProperty(): bool
+    {
+        if (! $this->cardPaymentEnabled) {
+            return false;
+        }
+
+        try {
+            $oauth = app(SumUpOAuth::class);
+
+            return (string) app(SumUpSettings::class)->get('affiliate_key') !== ''
+                && $oauth->isConfigured()
+                && $oauth->isConnected();
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return false;
+        }
+    }
+
+    /**
+     * Tap-to-Pay-Knopf, obwohl Tap to Pay gerade nicht geht: Grund
+     * anzeigen und die App neu prüfen lassen (Apple: der Knopf wird
+     * nie ausgeblendet oder ausgegraut).
+     */
+    public function tapToPayUnavailable(): void
+    {
+        $reason = $this->tapToPayUnavailableReason
+            ?? 'Tap to Pay ist auf diesem iPhone gerade nicht bereit.';
+
+        $this->paymentError('Tap to Pay nicht verfügbar: '.$reason);
+
+        $this->dispatch('tap-to-pay-recheck');
     }
 
     public function startSelectedCardPayment(

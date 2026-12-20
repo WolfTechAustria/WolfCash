@@ -42,6 +42,8 @@ class ActivityLog extends Model
 
     public const SUMUP_DISCONNECTED = 'sumup.disconnected';
 
+    public const TAP_TO_PAY_ACTIVATION = 'sumup.tap_to_pay_activation';
+
     public const PRODUCT_CREATED = 'product.created';
 
     public const PRODUCT_UPDATED = 'product.updated';
@@ -105,6 +107,7 @@ class ActivityLog extends Model
             self::CARD_READER_REMOVED => 'Kartenterminal entfernt',
             self::SUMUP_CONNECTED => 'SumUp verbunden',
             self::SUMUP_DISCONNECTED => 'SumUp getrennt',
+            self::TAP_TO_PAY_ACTIVATION => 'Tap-to-Pay-Freigabe',
             self::PRODUCT_CREATED => 'Produkt angelegt',
             self::PRODUCT_UPDATED => 'Produkt geändert',
             self::PRODUCT_DELETED => 'Produkt gelöscht',
