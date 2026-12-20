@@ -141,6 +141,8 @@
     @include('admin.partials.club-settlement-pdf', ['settlement' => $clubs, 'clubTitle' => ($clubLabel ?? null) !== null ? 'Abrechnung '.$clubLabel : 'Je Verein'])
 @endif
 
+@include('admin.partials.festival-figures-pdf')
+
 @if($deviceLabel === null && $devices->isNotEmpty())
     <h2>Nach Gerät</h2>
     <table>

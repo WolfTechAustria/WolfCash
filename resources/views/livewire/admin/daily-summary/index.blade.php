@@ -533,6 +533,8 @@
         <x-club-settlement :settlement="$settlement" :filter="$restrictedClub ? ['name' => $restrictedClub->name] : null" />
     @endif
 
+    <x-festival-figures :summary="$summary" :helpers="$helpers" :discounts="$discounts" />
+
     {{-- Umsatz nach Gerät (Kellnerabrechnung) --}}
     @if($deviceLabel === null && $devices->isNotEmpty())
         <section class="mb-6">

@@ -451,6 +451,13 @@
                 class="sticky bottom-0 border-t border-line bg-surface p-4"
             >
 
+                @foreach($this->depositLines as $deposit)
+                    <div class="mb-2 flex items-center justify-between text-sm text-dim">
+                        <span>{{ $deposit['quantity'] }}× {{ $deposit['product']->name }}</span>
+                        <span class="tabular-nums">{{ number_format($deposit['total'], 2, ',', '.') }} €</span>
+                    </div>
+                @endforeach
+
                 <div
                     class="mb-4 flex items-center justify-between"
                 >

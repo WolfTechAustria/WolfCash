@@ -477,6 +477,47 @@
 
             </div>
 
+            <div class="mt-4 flex items-start justify-between gap-5 rounded-xl bg-surface-2 p-4">
+
+                <div>
+
+                    <p class="font-medium">
+                        Rabatte an der Kasse
+                    </p>
+
+                    <p class="mt-1 text-sm text-dim">
+                        Kellner können beim Abrechnen einen Rabatt in Prozent
+                        oder ein Freigetränk (100 %) geben – immer mit
+                        Begründung. Rabatte stehen im Tagesabschluss.
+                    </p>
+
+                    @if($discountsEnabled)
+                        <p class="mt-2 text-xs font-medium text-free">
+                            Rabatte erlaubt
+                        </p>
+                    @else
+                        <p class="mt-2 text-xs font-medium text-occupied">
+                            Rabatte deaktiviert
+                        </p>
+                    @endif
+
+                </div>
+
+                <label class="relative inline-flex shrink-0 cursor-pointer items-center">
+
+                    <input
+                        type="checkbox"
+                        wire:model.live="discountsEnabled"
+                        class="peer sr-only"
+                    >
+
+                    <span class="h-7 w-12 rounded-full bg-line transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40"></span>
+                    <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
+
+                </label>
+
+            </div>
+
         </section>
 
         <section class="rounded-2xl border border-line bg-surface p-5">

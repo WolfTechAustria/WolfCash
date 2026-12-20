@@ -22,12 +22,15 @@ class Product extends Model
         'print_mode',
         'sort_order',
         'blocked_at',
+        'is_deposit',
+        'deposit_product_id',
     ];
 
     protected function casts(): array
     {
         return [
             'blocked_at' => 'datetime',
+            'is_deposit' => 'boolean',
         ];
     }
 
@@ -77,6 +80,14 @@ class Product extends Model
     public function category()
     {
         return $this->belongsTo(ProductCategory::class,'product_category_id');
+    }
+
+    /**
+     * Pfandartikel, der beim Verkauf automatisch mitgebucht wird.
+     */
+    public function depositProduct()
+    {
+        return $this->belongsTo(self::class, 'deposit_product_id');
     }
 
     public function orderItems()

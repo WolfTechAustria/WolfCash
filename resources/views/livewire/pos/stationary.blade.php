@@ -315,6 +315,12 @@
 
                             </div>
 
+                            @if(str_starts_with((string) $lineKey, 'dep'))
+
+                                <span class="shrink-0 font-display font-semibold tabular-nums">{{ $item['quantity'] }}×</span>
+
+                            @else
+
                             <div class="flex items-center gap-2">
 
                                 <button
@@ -350,8 +356,11 @@
                                 </button>
 
                             </div>
+                            @endif
 
                         </div>
+
+                        @if(empty($item['is_deposit']))
 
                         <input
                             type="text"
@@ -369,6 +378,7 @@
                                 Aufteilen
                                 <span class="text-dim">– 1 Stück mit eigener Notiz</span>
                             </button>
+                        @endif
                         @endif
 
                     </div>
@@ -417,6 +427,8 @@
                 </div>
                 @enderror
 
+                    @include('livewire.pos.partials.deposit-return-button')
+
                 <button
                     type="button"
                     wire:click="bonieren"
@@ -451,5 +463,7 @@
         </div>
 
     </div>
+
+    @include('livewire.pos.partials.deposit-return-modal')
 
 </div>

@@ -57,6 +57,8 @@ class ClosingSnapshot
             return $club->is_default ? $snapshot : self::empty($snapshot, $club);
         }
 
+        $allItems = collect($snapshot['orders'] ?? [])->flatMap(fn (array $order) => $order['items'] ?? []);
+
         $voucherPaymentIds = collect($snapshot['payments'] ?? [])
             ->where('payment_method', Payment::VOUCHER)
             ->pluck('id')
@@ -92,6 +94,26 @@ class ClosingSnapshot
 
         $open = fn (array $item) => max(0, (int) $item['quantity'] - (int) ($item['cancelled_quantity'] ?? 0));
 
+        // Pfand ist kein Umsatz
+        $counted = $counted->reject(fn (array $item) => ! empty($item['is_deposit']));
+
+        // Pfand der vom Verein kassierten Zahlungen
+        $paymentIds = $payments->pluck('id')->all();
+        $depositValues = $allItems
+            ->filter(fn (array $item) => ! empty($item['is_deposit']) && in_array($item['payment_id'] ?? null, $paymentIds, true))
+            ->map(fn (array $item) => (float) $item['price'] * $open($item));
+        $depositCollected = round($depositValues->filter(fn ($v) => $v > 0)->sum(), 2);
+        $depositReturned = round(-$depositValues->filter(fn ($v) => $v < 0)->sum(), 2);
+
+        $filterClub = fn (string $key) => array_values(array_filter(
+            $snapshot[$key] ?? [],
+            fn (array $row) => (int) ($row['club_id'] ?? 0) === $clubId
+        ));
+
+        $snapshot['helpers'] = $filterClub('helpers');
+        $snapshot['discounts'] = $filterClub('discounts');
+        $snapshot['cash_counts'] = $filterClub('cash_counts');
+
         $snapshot['summary'] = array_merge($snapshot['summary'] ?? [], [
             'orders_total' => $orders->count(),
             'orders_paid' => $orders->where('status', 'paid')->count(),
@@ -105,6 +127,12 @@ class ClosingSnapshot
             'cash_amount' => (float) ($row['cash'] ?? 0),
             'card_amount' => (float) ($row['card'] ?? 0),
             'voucher_amount' => (float) ($row['voucher'] ?? 0),
+            'helper_amount' => (float) ($row['helper'] ?? 0),
+            'discount_amount' => round(collect($snapshot['discounts'])->sum('amount'), 2),
+            'deposit_collected' => $depositCollected,
+            'deposit_returned' => $depositReturned,
+            'deposit_balance' => round($depositCollected - $depositReturned, 2),
+            'cash_difference' => round(collect($snapshot['cash_counts'])->sum('difference'), 2),
             'payments_count' => $payments->count(),
             'cancellations_count' => $cancellations->count(),
             'cancelled_quantity' => (int) $cancellations->sum('quantity'),
@@ -133,6 +161,9 @@ class ClosingSnapshot
             'payments' => [],
             'cancellations' => [],
             'clubs' => ['clubs' => [], 'transfers' => []],
+            'helpers' => [],
+            'discounts' => [],
+            'cash_counts' => [],
             'club_filter' => ['id' => $club->id, 'name' => $club->name],
         ]);
     }

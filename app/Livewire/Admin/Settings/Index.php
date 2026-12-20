@@ -29,6 +29,8 @@ class Index extends Component
 
     public bool $voucherPaymentEnabled = true;
 
+    public bool $discountsEnabled = true;
+
     public string $selfOrderingTitle = 'Direkt bestellen';
 
     public string $selfOrderingSubtitle = 'Scannen · Bestellen · Bezahlen';
@@ -65,6 +67,9 @@ class Index extends Component
 
         $this->voucherPaymentEnabled =
             Setting::voucherPaymentEnabled();
+
+        $this->discountsEnabled =
+            Setting::discountsEnabled();
 
         $this->selfOrderingEnabled =
             Setting::selfOrderingEnabled();
@@ -159,6 +164,11 @@ class Index extends Component
         Setting::putValue(
             Setting::VOUCHER_PAYMENT_ENABLED,
             $this->voucherPaymentEnabled
+        );
+
+        Setting::putValue(
+            Setting::DISCOUNTS_ENABLED,
+            $this->discountsEnabled
         );
 
         Setting::putValue(

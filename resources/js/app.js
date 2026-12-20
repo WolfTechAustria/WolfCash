@@ -17,3 +17,5 @@ import './connection-monitor';
 import Sortable from 'sortablejs';
 
 window.Sortable = Sortable;
+
+import './qr-scanner';

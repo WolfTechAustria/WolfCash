@@ -84,23 +84,30 @@ class Order extends Model
             return false;
         }
 
-        $openAmount = (float) $this->items()
+        /*
+         * Offen ist jede unbezahlte, nicht stornierte Menge mit Preis –
+         * auch eine Pfandrückgabe (negativer Preis), die noch ausbezahlt
+         * bzw. verrechnet werden muss.
+         */
+        $hasOpenItems = $this->items()
             ->whereNull('paid_at')
-            ->selectRaw(
-                'COALESCE(SUM((quantity - cancelled_quantity) * price), 0) AS open_amount'
-            )
-            ->value('open_amount');
+            ->whereColumn('quantity', '>', 'cancelled_quantity')
+            ->where('price', '<>', 0)
+            ->exists();
 
-        if ($openAmount > 0.009) {
+        if ($hasOpenItems) {
             return false;
         }
 
         /*
-         * Mit Zahlungen regulär abgerechnet (Rest ggf. storniert),
-         * ohne Zahlung ein vollständiges Storno.
+         * Bleibt eine nicht stornierte Menge übrig, wurde abgerechnet
+         * (bezahlt, Helfer, Freigetränk); sonst ein vollständiges Storno.
          */
+        $settled = $this->payments()->exists()
+            || $this->items()->whereColumn('quantity', '>', 'cancelled_quantity')->exists();
+
         $this->update([
-            'status' => $this->payments()->exists()
+            'status' => $settled
                 ? self::STATUS_PAID
                 : self::STATUS_CANCELLED,
         ]);

@@ -29,6 +29,9 @@ class Setting extends Model
     public const VOUCHER_PAYMENT_ENABLED =
         'voucher_payment_enabled';
 
+    public const DISCOUNTS_ENABLED =
+        'discounts_enabled';
+
     public const RECEIPT_TITLE =
         'receipt_title';
 
@@ -79,6 +82,7 @@ class Setting extends Model
             static::SELF_ORDERING_SUBTITLE,
             static::CARD_PAYMENT_ENABLED,
             static::VOUCHER_PAYMENT_ENABLED,
+            static::DISCOUNTS_ENABLED,
             static::RECEIPT_TITLE,
             static::RECEIPT_INTRO,
             static::RECEIPT_PRINTER_ID,
@@ -217,6 +221,17 @@ class Setting extends Model
     {
         return static::boolean(
             static::VOUCHER_PAYMENT_ENABLED,
+            true
+        );
+    }
+
+    /**
+     * Rabatte (inkl. Freigetränk) an der Kasse, immer mit Begründung.
+     */
+    public static function discountsEnabled(): bool
+    {
+        return static::boolean(
+            static::DISCOUNTS_ENABLED,
             true
         );
     }

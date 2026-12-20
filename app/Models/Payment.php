@@ -20,6 +20,11 @@ class Payment extends Model
     public const HOUSE = 'house';
 
     /*
+     * Helfer-Verpflegung: kein Geld, verbraucht das Kontingent des Helfers.
+     */
+    public const HELPER = 'helper';
+
+    /*
      * Zahlungsarten, bei denen tatsächlich Geld beim kassierenden
      * Verein ankommt (Kassenlade, SumUp-Konto, offene Rechnung). Nur
      * diese fließen in die Verrechnung zwischen Vereinen ein.
@@ -52,6 +57,7 @@ class Payment extends Model
             self::VOUCHER => 'Bon/Gutschein',
             self::INVOICE => 'Rechnung',
             self::HOUSE => 'Auf Haus',
+            self::HELPER => 'Helfer',
             default => (string) ($method ?? 'Unbekannt'),
         };
     }
@@ -63,6 +69,7 @@ class Payment extends Model
         'club_id',
         'device_id',
         'user_id',
+        'helper_id',
         'invoice_recipient_name',
         'invoice_recipient_address',
         'invoice_recipient_vat_id',
@@ -88,6 +95,11 @@ class Payment extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function helper(): BelongsTo
+    {
+        return $this->belongsTo(Helper::class);
     }
 
     public function items(): HasMany

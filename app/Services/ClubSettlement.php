@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Club;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Support\FestivalFigures;
 use Illuminate\Support\Collection;
 
 /**
@@ -50,6 +51,8 @@ class ClubSettlement
                     'invoice' => 0.0,
                     'house' => 0.0,
                     'voucher' => 0.0,
+                    'helper' => 0.0,
+                    'deposit' => 0.0,
                     'collected' => 0.0,
                     'owned' => 0.0,
                 ];
@@ -63,7 +66,7 @@ class ClubSettlement
 
             $row($collector);
 
-            if (in_array($method, [Payment::CASH, Payment::CARD, Payment::INVOICE, Payment::HOUSE, Payment::VOUCHER], true)) {
+            if (in_array($method, [Payment::CASH, Payment::CARD, Payment::INVOICE, Payment::HOUSE, Payment::VOUCHER, Payment::HELPER], true)) {
                 $clubs[$collector][$method] += $amount;
             }
 
@@ -74,8 +77,15 @@ class ClubSettlement
 
             $isMoney = in_array($method, Payment::MONEY_METHODS, true);
 
+            /*
+             * Pfand bleibt beim kassierenden Verein (er zahlt auch die
+             * Rückgaben aus): kein Umsatz, nicht in der Verrechnung.
+             */
+            $deposit = FestivalFigures::depositShare($payment);
+            $clubs[$collector]['deposit'] += $deposit;
+
             if ($isMoney) {
-                $clubs[$collector]['collected'] += $amount;
+                $clubs[$collector]['collected'] += $amount - $deposit;
             }
 
             foreach ($this->shares($payment, $collector) as $owner => $share) {
@@ -122,7 +132,7 @@ class ClubSettlement
 
         $rows = collect($clubs)
             ->map(function (array $club): array {
-                foreach (['revenue', 'cash', 'card', 'invoice', 'house', 'voucher', 'collected', 'owned'] as $key) {
+                foreach (['revenue', 'cash', 'card', 'invoice', 'house', 'voucher', 'helper', 'deposit', 'collected', 'owned'] as $key) {
                     $club[$key] = round($club[$key], 2);
                 }
 
@@ -171,7 +181,8 @@ class ClubSettlement
      */
     public function shares(Payment $payment, ?int $collector = null): array
     {
-        $amount = (float) $payment->amount;
+        // Ohne Pfand: nur der Umsatz wird auf die Vereine verteilt
+        $amount = round((float) $payment->amount - FestivalFigures::depositShare($payment), 2);
         $collector ??= Club::resolveId($payment->club_id);
 
         $items = $payment->relationLoaded('items') ? $payment->items : $payment->items()->get();
@@ -223,6 +234,10 @@ class ClubSettlement
         $weights = [];
 
         foreach ($items as $item) {
+            if ($item->is_deposit) {
+                continue;
+            }
+
             $value = (float) $item->price * $quantity($item);
 
             if ($value <= 0) {

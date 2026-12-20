@@ -205,6 +205,10 @@ Route::middleware('auth')->group(function () {
             DailyClosingShow::class
         )->name('admin.daily-closings.show');
 
+        // Kassensturz je Kellner/Kassa
+        Route::get('/cash-counts', \App\Livewire\Admin\CashCounts\Index::class)
+            ->name('admin.cash-counts');
+
         // Verkaufsstatistik
         Route::get(
             '/product-reports',
@@ -251,6 +255,10 @@ Route::middleware('auth')->group(function () {
 
             Route::get('/sumup/connect', [SumUpOAuthController::class, 'redirect'])
                 ->name('admin.sumup.connect');
+
+            // Helfer mit Verpflegungs-Kontingent und Helferkarten
+            Route::get('/helpers', \App\Livewire\Admin\Helpers\Index::class)
+                ->name('admin.helpers');
 
             // Speisekarte (Vereins-Admins: nur eigene Kategorien/Produkte)
             Route::get('/products', ProductsIndex::class)

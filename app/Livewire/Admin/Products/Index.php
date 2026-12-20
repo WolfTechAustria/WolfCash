@@ -27,6 +27,14 @@ class Index extends Component
 
     public bool $is_active = true;
 
+    /*
+     * Pfandartikel (z. B. Becherpfand) bzw. Pfand, das mit diesem
+     * Artikel automatisch mitgebucht wird.
+     */
+    public bool $is_deposit = false;
+
+    public ?int $deposit_product_id = null;
+
     public ?int $editingId = null;
 
     public string $search = '';
@@ -48,6 +56,11 @@ class Index extends Component
             'print_mode' => 'required',
 
             'available_quantity' => 'required|integer|min:-1',
+
+            'deposit_product_id' => [
+                'nullable',
+                Rule::in(Product::query()->where('is_deposit', true)->whereKeyNot($this->editingId ?? 0)->pluck('id')->all()),
+            ],
         ];
     }
 
@@ -76,7 +89,15 @@ class Index extends Component
             'print_mode' => $this->print_mode,
             'available_quantity' => $this->available_quantity,
             'is_active' => $this->is_active,
+            'is_deposit' => $this->is_deposit,
+            // Pfandartikel: kein Bon, kein Bestand, selbst ohne Pfand
+            'deposit_product_id' => $this->is_deposit ? null : $this->deposit_product_id,
         ];
+
+        if ($this->is_deposit) {
+            $data['print_mode'] = Product::PRINT_NONE;
+            $data['available_quantity'] = -1;
+        }
 
         if ($this->editingId) {
             $product = $this->managed($this->editingId);
@@ -106,6 +127,8 @@ class Index extends Component
             'product_category_id',
             'price',
             'editingId',
+            'is_deposit',
+            'deposit_product_id',
         ]);
 
         $this->print_mode = 'grouped';
@@ -193,6 +216,10 @@ class Index extends Component
         $this->available_quantity = $product->available_quantity;
 
         $this->is_active = $product->is_active;
+
+        $this->is_deposit = (bool) $product->is_deposit;
+
+        $this->deposit_product_id = $product->deposit_product_id;
     }
 
 
@@ -205,7 +232,14 @@ class Index extends Component
                 ->orderBy('name')
                 ->get(),
 
+            'depositProducts' => Product::query()
+                ->where('is_deposit', true)
+                ->whereKeyNot($this->editingId ?? 0)
+                ->orderBy('name')
+                ->get(),
+
             'products' => Product::query()->managedBy($this->user())->with([
+                'depositProduct',
                 'category.group',
                 'category.printer',
                 'category.productionStation',

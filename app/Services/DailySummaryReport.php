@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderItemCancellation;
 use App\Models\Payment;
+use App\Support\FestivalFigures;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -47,12 +48,12 @@ class DailySummaryReport
     {
         $orders = Order::query()
             ->whereDate('created_at', $date)
-            ->with(['table', 'items.payment', 'payments'])
+            ->with(['table', 'items.payment', 'items.product', 'items.device', 'items.user', 'payments'])
             ->get();
 
         $payments = Payment::query()
             ->whereDate('created_at', $date)
-            ->with(['order.table', 'order.items', 'items', 'device'])
+            ->with(['order.table', 'order.items', 'items', 'device', 'helper'])
             ->latest('created_at')
             ->get();
 
@@ -102,6 +103,8 @@ class DailySummaryReport
                 'deviceLabel' => null,
                 'clubs' => $settlement,
                 'clubLabel' => $club?->name,
+                'helpers' => FestivalFigures::helpers($payments),
+                'discounts' => FestivalFigures::discounts($orders->flatMap(fn (Order $order) => $order->items)),
             ];
         }
 
@@ -150,6 +153,8 @@ class DailySummaryReport
                 : (Device::query()->whereKey($deviceId)->value('name') ?? 'Gerät #'.$deviceId),
             'clubs' => $settlement,
             'clubLabel' => $club?->name,
+            'helpers' => FestivalFigures::helpers($filteredPayments),
+            'discounts' => FestivalFigures::discounts($filteredOrders->flatMap(fn (Order $order) => $order->items)),
         ];
     }
 
@@ -168,7 +173,12 @@ class DailySummaryReport
         Collection $cancellations,
         bool $itemBased = false,
     ): array {
-        $items = $orders->flatMap(fn (Order $order) => $order->items);
+        $allItems = $orders->flatMap(fn (Order $order) => $order->items);
+
+        // Pfand ist kein Umsatz und wird eigens ausgewiesen
+        $items = $allItems->reject(fn (OrderItem $item) => $item->is_deposit);
+
+        $deposits = FestivalFigures::deposits($payments);
 
         $grossAmount = $items->sum(
             fn (OrderItem $item) => (float) $item->price * (int) $item->quantity
@@ -204,7 +214,7 @@ class DailySummaryReport
         $grossAmount -= $voucherOrderAmount;
         $payableAmount -= $voucherOrderAmount;
 
-        $paidAmount = (float) $payments->sum('amount') - $voucherAmount;
+        $paidAmount = (float) $payments->sum('amount') - $voucherAmount - $deposits['deposit_balance'];
 
         $openAmount = $itemBased
             ? $items
@@ -224,6 +234,9 @@ class DailySummaryReport
             'cash_amount' => round((float) $payments->where('payment_method', Payment::CASH)->sum('amount'), 2),
             'card_amount' => round((float) $payments->where('payment_method', Payment::CARD)->sum('amount'), 2),
             'voucher_amount' => round($voucherAmount, 2),
+            'helper_amount' => round((float) $payments->where('payment_method', Payment::HELPER)->sum('amount'), 2),
+            'discount_amount' => round($items->sum(fn (OrderItem $item) => $item->discount_amount), 2),
+            ...$deposits,
             'open_amount' => max(0, round($openAmount, 2)),
             'payments_count' => $payments->count(),
             'cancellations_count' => $cancellations->count(),
@@ -266,9 +279,9 @@ class DailySummaryReport
                         ? 'Ohne Gerät'
                         : ($names[$deviceId] ?? 'Gerät #'.$deviceId),
                     'booked_amount' => round($deviceItems
-                        ->reject(fn (OrderItem $item) => $item->payment?->payment_method === Payment::VOUCHER)
+                        ->reject(fn (OrderItem $item) => $item->is_deposit || $item->payment?->payment_method === Payment::VOUCHER)
                         ->sum(fn (OrderItem $item) => (float) $item->price * $this->openQuantity($item)), 2),
-                    'paid_amount' => round((float) $devicePayments->sum('amount') - $voucher, 2),
+                    'paid_amount' => round((float) $devicePayments->sum('amount') - $voucher - FestivalFigures::deposits($devicePayments)['deposit_balance'], 2),
                     'cash_amount' => round((float) $devicePayments->where('payment_method', Payment::CASH)->sum('amount'), 2),
                     'card_amount' => round((float) $devicePayments->where('payment_method', Payment::CARD)->sum('amount'), 2),
                     'voucher_amount' => round($voucher, 2),

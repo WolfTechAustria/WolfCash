@@ -4,6 +4,8 @@
     $clubRows = $settlement['clubs'] ?? [];
     $transfers = $settlement['transfers'] ?? [];
     $euro = fn ($value) => number_format((float) $value, 2, ',', '.').' €';
+    $showHelper = collect($clubRows)->contains(fn ($club) => abs((float) ($club['helper'] ?? 0)) > 0.004);
+    $showDeposit = collect($clubRows)->contains(fn ($club) => abs((float) ($club['deposit'] ?? 0)) > 0.004);
 @endphp
 
 {{-- Abrechnung je Verein und Verrechnung zwischen den Vereinen --}}
@@ -23,6 +25,12 @@
                     <th class="px-4 py-3 text-right font-medium">Karte kassiert</th>
                     <th class="px-4 py-3 text-right font-medium">Rechnung</th>
                     <th class="px-4 py-3 text-right font-medium">Auf Haus</th>
+                    @if($showHelper)
+                        <th class="px-4 py-3 text-right font-medium">Helfer</th>
+                    @endif
+                    @if($showDeposit)
+                        <th class="px-4 py-3 text-right font-medium">Pfand</th>
+                    @endif
                 </tr>
                 </thead>
                 <tbody class="divide-y divide-line">
@@ -39,6 +47,12 @@
                         <td class="px-4 py-3 text-right tabular-nums">{{ $euro($club['card']) }}</td>
                         <td class="px-4 py-3 text-right tabular-nums text-dim">{{ $euro($club['invoice']) }}</td>
                         <td class="px-4 py-3 text-right tabular-nums text-dim">{{ $euro($club['house']) }}</td>
+                        @if($showHelper)
+                            <td class="px-4 py-3 text-right tabular-nums text-dim">{{ $euro($club['helper'] ?? 0) }}</td>
+                        @endif
+                        @if($showDeposit)
+                            <td class="px-4 py-3 text-right tabular-nums text-dim">{{ $euro($club['deposit'] ?? 0) }}</td>
+                        @endif
                     </tr>
                 @endforeach
                 </tbody>
@@ -60,7 +74,7 @@
 
         <p class="mt-3 text-xs text-dim">
             Umsatz = Anteil an den bezahlten Positionen (Verein der Kategorie). Kassiert = vom Gerät, Terminal oder Tisch des Vereins eingenommen.
-            Bar, Karte und Rechnung werden verrechnet, Bons und „Auf Haus“ nicht.
+            Bar, Karte und Rechnung werden verrechnet, Bons, „Auf Haus“ und Helfer nicht. Pfand bleibt beim kassierenden Verein (kein Umsatz).
         </p>
     </div>
 </section>

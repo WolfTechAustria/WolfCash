@@ -89,6 +89,28 @@
             </label>
         </div>
 
+        <div class="flex items-end gap-2 pb-2.5">
+            <label class="flex items-center gap-2 text-sm" title="z. B. Becherpfand: wird nicht im Raster angezeigt, nur automatisch mitgebucht">
+                <input type="checkbox" wire:model.live="is_deposit" class="h-4 w-4 rounded border-line bg-surface-2 accent-accent">
+                Pfandartikel
+            </label>
+        </div>
+
+        @unless($is_deposit)
+            <div class="col-span-2 flex flex-col gap-1">
+                <label class="text-xs font-medium text-dim">Pfand</label>
+                <select wire:model="deposit_product_id" class="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm focus:border-accent focus:outline-none">
+                    <option value="">kein Pfand</option>
+                    @foreach($depositProducts as $deposit)
+                        <option value="{{ $deposit->id }}">{{ $deposit->name }} ({{ number_format((float) $deposit->price, 2, ',', '.') }} €)</option>
+                    @endforeach
+                </select>
+                @error('deposit_product_id')
+                    <span class="text-xs text-occupied">{{ $message }}</span>
+                @enderror
+            </div>
+        @endunless
+
         <div class="col-span-2 flex items-end sm:col-span-3 lg:col-span-6">
             <button type="submit" class="rounded-lg bg-accent px-5 py-2 text-sm font-semibold text-accent-ink transition hover:bg-accent-strong">
                 Produkt speichern
@@ -130,7 +152,14 @@
                     <td class="px-4 py-3 text-dim">
                         <span class="drag-handle cursor-grab select-none text-lg leading-none active:cursor-grabbing">⠿</span>
                     </td>
-                    <td class="px-4 py-3 font-medium">{{ $product->name }}</td>
+                    <td class="px-4 py-3 font-medium">
+                        {{ $product->name }}
+                        @if($product->is_deposit)
+                            <span class="ml-1 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent">Pfandartikel</span>
+                        @elseif($product->depositProduct)
+                            <span class="block text-xs font-normal text-dim">+ {{ $product->depositProduct->name }}</span>
+                        @endif
+                    </td>
                     <td class="px-4 py-3 text-dim">{{ $product->category?->group?->name }}</td>
                     <td class="px-4 py-3 text-dim">{{ $product->category?->name }}</td>
                     <td class="px-4 py-3 text-dim">{{ $product->category?->printer?->name }}</td>

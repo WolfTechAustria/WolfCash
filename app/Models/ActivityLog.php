@@ -80,6 +80,14 @@ class ActivityLog extends Model
 
     public const STAFF_MESSAGE_SENT = 'staff_message.sent';
 
+    public const DISCOUNT_GRANTED = 'order_item.discount';
+
+    public const CASH_FLOAT_ISSUED = 'cash_count.float';
+
+    public const CASH_COUNTED = 'cash_count.counted';
+
+    public const HELPER_CHANGED = 'helper.changed';
+
     public const LOGIN = 'auth.login';
 
     public const LOGIN_FAILED = 'auth.failed';
@@ -126,6 +134,10 @@ class ActivityLog extends Model
             self::FAILED_JOBS_HANDLED => 'Fehlgeschlagene Jobs',
             self::BACKUP_CREATED => 'Datensicherung',
             self::STAFF_MESSAGE_SENT => 'Nachricht gesendet',
+            self::DISCOUNT_GRANTED => 'Rabatt',
+            self::CASH_FLOAT_ISSUED => 'Wechselgeld ausgegeben',
+            self::CASH_COUNTED => 'Kassensturz',
+            self::HELPER_CHANGED => 'Helfer geändert',
             self::LOGIN => 'Anmeldung',
             self::LOGIN_FAILED => 'Anmeldung fehlgeschlagen',
             self::LOGOUT => 'Abmeldung',

@@ -3,6 +3,10 @@
 namespace App\Livewire\Pos;
 
 use App\Exceptions\CardPaymentException;
+use App\Exceptions\PaymentRejectedException;
+use App\Models\Helper;
+use App\Services\DiscountService;
+use App\Services\HelperService;
 use App\Http\Middleware\EnsureFloorDevice;
 use App\Models\Club;
 use App\Models\CardPayment;
@@ -88,6 +92,24 @@ class Checkout extends Component
     public string $invoiceRecipientVatId = '';
 
     public ?int $printingReceiptPaymentId = null;
+
+    /*
+     * Rabatt-Popup (auf die aktuelle Auswahl).
+     */
+    public bool $showDiscount = false;
+
+    public string $discountPercent = '';
+
+    public string $discountReason = '';
+
+    /*
+     * Helfer-Popup: Suche per Name oder gescanntem Code.
+     */
+    public bool $showHelper = false;
+
+    public string $helperSearch = '';
+
+    public ?int $helperId = null;
 
     public function mount(Table $table): void
     {
@@ -217,12 +239,18 @@ class Checkout extends Component
             return;
         }
 
-        $payment = $paymentService->paySelection(
-            $this->order,
-            $this->selectedForPayment,
-            $method,
-            $this->invoiceRecipientPayload()
-        );
+        try {
+            $payment = $paymentService->paySelection(
+                $this->order,
+                $this->selectedForPayment,
+                $method,
+                $this->invoiceRecipientPayload()
+            );
+        } catch (PaymentRejectedException $exception) {
+            $this->paymentError($exception->getMessage());
+
+            return;
+        }
 
         if (! $payment) {
             $this->paymentError('Die Zahlung konnte nicht erstellt werden.');
@@ -241,11 +269,17 @@ class Checkout extends Component
             return;
         }
 
-        $payment = $paymentService->payRemaining(
-            $this->order,
-            $method,
-            $this->invoiceRecipientPayload()
-        );
+        try {
+            $payment = $paymentService->payRemaining(
+                $this->order,
+                $method,
+                $this->invoiceRecipientPayload()
+            );
+        } catch (PaymentRejectedException $exception) {
+            $this->paymentError($exception->getMessage());
+
+            return;
+        }
 
         if (! $payment) {
             $this->paymentError('Es sind keine verrechenbaren Positionen mehr offen.');
@@ -375,15 +409,19 @@ class Checkout extends Component
         );
     }
 
+    /**
+     * Negativ, wenn nur noch Pfand auszuzahlen ist.
+     */
     public function getOpenAmountProperty(): float
     {
-        return max(
-            0.0,
-            round(
-                $this->totalAmount - $this->paidAmount,
-                2
-            )
-        );
+        $open = round($this->totalAmount - $this->paidAmount, 2);
+
+        // Ohne offene Pfandrückgabe nie negativ (z. B. Altdaten)
+        if ($open < 0 && ! $this->openItems->contains(fn ($item) => (float) $item->price < 0)) {
+            return 0.0;
+        }
+
+        return $open;
     }
 
     /**
@@ -439,6 +477,223 @@ class Checkout extends Component
         }
 
         $this->selectedForPayment = $sanitized;
+    }
+
+    /* ---------------- Rabatt ---------------- */
+
+    public function getDiscountsEnabledProperty(): bool
+    {
+        return Setting::discountsEnabled();
+    }
+
+    public function openDiscount(): void
+    {
+        $this->sanitizeSelection();
+
+        if ($this->selectedForPayment === []) {
+            $this->paymentError('Für einen Rabatt zuerst die Positionen auswählen.');
+
+            return;
+        }
+
+        $this->resetErrorBag(['discountPercent', 'discountReason']);
+        $this->discountPercent = '';
+        $this->discountReason = '';
+        $this->showDiscount = true;
+    }
+
+    public function closeDiscount(): void
+    {
+        $this->showDiscount = false;
+    }
+
+    public function applyDiscount(DiscountService $discountService): void
+    {
+        if (! $this->order || ! $this->discountsEnabled) {
+            return;
+        }
+
+        $percent = (int) $this->discountPercent;
+
+        if ($percent < 1 || $percent > 100) {
+            $this->addError('discountPercent', 'Bitte 1 bis 100 % angeben.');
+
+            return;
+        }
+
+        if (mb_strlen(trim($this->discountReason)) < 3) {
+            $this->addError('discountReason', 'Bitte eine Begründung angeben.');
+
+            return;
+        }
+
+        $this->sanitizeSelection();
+
+        try {
+            $discountService->apply(
+                $this->order,
+                $this->selectedForPayment,
+                $percent,
+                $this->discountReason,
+                EnsureFloorDevice::resolveDevice(request())?->id,
+                auth()->id(),
+            );
+        } catch (PaymentRejectedException $exception) {
+            $this->addError('discountReason', $exception->getMessage());
+
+            return;
+        }
+
+        $this->showDiscount = false;
+        $this->selectedForPayment = [];
+
+        $order = Order::query()->with(['items.product', 'payments'])->find($this->order->id);
+
+        // 100 % auf alles Offene: Bestellung ist damit erledigt
+        if ($order?->status === Order::STATUS_PAID) {
+            $this->order = $order;
+            $this->paymentFinished = true;
+
+            return;
+        }
+
+        $this->loadOrder();
+    }
+
+    /* ---------------- Helfer ---------------- */
+
+    public function getHelpersAvailableProperty(): bool
+    {
+        return Helper::query()->where('is_active', true)->exists();
+    }
+
+    public function openHelper(): void
+    {
+        $this->helperSearch = '';
+        $this->helperId = null;
+        $this->resetErrorBag('helper');
+        $this->showHelper = true;
+    }
+
+    public function closeHelper(): void
+    {
+        $this->showHelper = false;
+    }
+
+    /**
+     * Gescannter Code (Kamera, Hand-Scanner per Enter) oder Name: ein
+     * exakter Code-Treffer wählt den Helfer direkt aus.
+     */
+    public function findHelper(?string $value = null): void
+    {
+        $value = Helper::normalizeCode($value ?? $this->helperSearch);
+        $this->helperSearch = $value;
+        $this->resetErrorBag('helper');
+
+        $helper = Helper::findByCode($value);
+
+        if ($helper) {
+            $this->selectHelper($helper->id);
+
+            return;
+        }
+
+        $matches = $this->helperMatches;
+
+        if ($matches->count() === 1) {
+            $this->selectHelper($matches->first()->id);
+        } elseif ($matches->isEmpty() && $value !== '') {
+            $this->addError('helper', 'Kein Helfer mit diesem Code oder Namen gefunden.');
+        }
+    }
+
+    public function selectHelper(int $helperId): void
+    {
+        $helper = Helper::query()->find($helperId);
+
+        if (! $helper || ! $helper->is_active) {
+            $this->addError('helper', 'Dieser Helfer ist nicht aktiv.');
+
+            return;
+        }
+
+        $this->helperId = $helper->id;
+    }
+
+    public function clearHelper(): void
+    {
+        $this->helperId = null;
+        $this->helperSearch = '';
+    }
+
+    public function getHelperMatchesProperty(): Collection
+    {
+        $search = trim($this->helperSearch);
+
+        if (mb_strlen($search) < 2) {
+            return collect();
+        }
+
+        return Helper::query()
+            ->where('is_active', true)
+            ->whereRaw('LOWER(name) LIKE ?', ['%'.mb_strtolower($search).'%'])
+            ->orderBy('name')
+            ->limit(8)
+            ->get();
+    }
+
+    public function getSelectedHelperProperty(): ?Helper
+    {
+        return $this->helperId ? Helper::query()->find($this->helperId) : null;
+    }
+
+    public function getHelperRemainingProperty(): ?string
+    {
+        $helper = $this->selectedHelper;
+
+        return $helper ? app(HelperService::class)->remainingLabel($helper) : null;
+    }
+
+    /**
+     * Auswahl (selected) bzw. alles Offene (remaining) auf den Helfer buchen.
+     */
+    public function payHelper(string $mode, PaymentService $paymentService): void
+    {
+        if (! $this->order || ! $this->helperId) {
+            $this->addError('helper', 'Bitte zuerst einen Helfer auswählen.');
+
+            return;
+        }
+
+        $this->sanitizeSelection();
+
+        if ($mode === 'selected' && $this->selectedForPayment === []) {
+            $this->addError('helper', 'Bitte mindestens eine Position auswählen.');
+
+            return;
+        }
+
+        try {
+            $payment = $mode === 'selected'
+                ? $paymentService->paySelection($this->order, $this->selectedForPayment, Payment::HELPER, helperId: $this->helperId)
+                : $paymentService->payRemaining($this->order, Payment::HELPER, helperId: $this->helperId);
+        } catch (PaymentRejectedException $exception) {
+            $this->addError('helper', $exception->getMessage());
+
+            return;
+        }
+
+        if (! $payment) {
+            $this->addError('helper', 'Es sind keine verrechenbaren Positionen offen.');
+
+            return;
+        }
+
+        $this->showHelper = false;
+        $this->helperId = null;
+        $this->helperSearch = '';
+
+        $this->afterPayment($payment);
     }
 
     public function getCardPaymentEnabledProperty(): bool
@@ -573,7 +828,13 @@ class Checkout extends Component
 
         $amount = $this->selectedTotal;
 
-        if ($amount <= 0) {
+        if ($amount < 0) {
+            $this->paymentError('Pfand-Auszahlung nur bar möglich. Bitte „Bar“ wählen oder weitere Positionen dazunehmen.');
+
+            return;
+        }
+
+        if ($amount == 0) {
             $this->paymentError('Der Zahlungsbetrag ist ungültig.');
 
             return;
@@ -598,7 +859,13 @@ class Checkout extends Component
 
         $amount = $this->openAmount;
 
-        if ($amount <= 0) {
+        if ($amount < 0) {
+            $this->paymentError('Pfand-Auszahlung nur bar möglich. Bitte „Rest · Bar“ wählen.');
+
+            return;
+        }
+
+        if ($amount == 0) {
             $this->paymentError('Es sind keine offenen Positionen vorhanden.');
 
             return;

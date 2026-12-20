@@ -13,6 +13,13 @@ class OrderItem extends Model
         'club_id',
         'quantity',
         'price',
+        'is_deposit',
+        'list_price',
+        'discount_percent',
+        'discount_reason',
+        'discounted_by_device_id',
+        'discounted_by_user_id',
+        'discounted_at',
         'status',
         'note',
         'paid_at',
@@ -36,6 +43,11 @@ class OrderItem extends Model
          * Abspalten einer Teilzahlung).
          */
         static::creating(function (OrderItem $item): void {
+            // Pfand-Snapshot: spätere Änderungen am Artikel ändern die Historie nicht
+            if (! array_key_exists('is_deposit', $item->getAttributes()) && $item->product_id) {
+                $item->is_deposit = (bool) Product::query()->whereKey($item->product_id)->value('is_deposit');
+            }
+
             if (array_key_exists('club_id', $item->getAttributes()) || ! $item->product_id) {
                 return;
             }
@@ -118,6 +130,9 @@ class OrderItem extends Model
             'quantity' => 'integer',
             'cancelled_quantity' => 'integer',
             'cancelled_at' => 'datetime',
+            'is_deposit' => 'boolean',
+            'discount_percent' => 'integer',
+            'discounted_at' => 'datetime',
         ];
     }
 
@@ -147,6 +162,26 @@ class OrderItem extends Model
         return $this->hasMany(
             OrderItemCancellation::class
         );
+    }
+
+    /**
+     * Pfandrückgabe (negativer Preis).
+     */
+    public function getIsDepositReturnAttribute(): bool
+    {
+        return $this->is_deposit && (float) $this->price < 0;
+    }
+
+    /**
+     * Gewährter Rabatt dieser Position in € (nicht stornierte Menge).
+     */
+    public function getDiscountAmountAttribute(): float
+    {
+        if ($this->list_price === null) {
+            return 0.0;
+        }
+
+        return round(((float) $this->list_price - (float) $this->price) * $this->open_quantity, 2);
     }
 
     public function club(): \Illuminate\Database\Eloquent\Relations\BelongsTo

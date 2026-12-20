@@ -191,7 +191,7 @@ class Index extends Component
             ->where('is_active', true)
             ->first();
 
-        if (! $product) {
+        if (! $product || $product->is_deposit) {
             return;
         }
 
@@ -389,9 +389,51 @@ class Index extends Component
                 fn (array $item): float =>
                     (float) $item['price']
                     * (int) $item['quantity']
-            ),
+            ) + collect($this->depositLines)->sum('total'),
             2
         );
+    }
+
+    /**
+     * Pfand zu den Artikeln im Warenkorb (wird automatisch mitbezahlt).
+     *
+     * @return list<array{product: Product, quantity: int, total: float}>
+     */
+    public function getDepositLinesProperty(): array
+    {
+        if ($this->cart === []) {
+            return [];
+        }
+
+        $quantities = [];
+
+        $products = Product::query()
+            ->whereKey(array_keys($this->cart))
+            ->whereNotNull('deposit_product_id')
+            ->get(['id', 'deposit_product_id']);
+
+        foreach ($products as $product) {
+            $quantities[$product->deposit_product_id] = ($quantities[$product->deposit_product_id] ?? 0)
+                + (int) ($this->cart[$product->id]['quantity'] ?? 0);
+        }
+
+        if ($quantities === []) {
+            return [];
+        }
+
+        return Product::query()
+            ->whereKey(array_keys($quantities))
+            ->where('is_deposit', true)
+            ->orderBy('name')
+            ->get()
+            ->filter(fn (Product $deposit) => $quantities[$deposit->id] > 0)
+            ->map(fn (Product $deposit) => [
+                'product' => $deposit,
+                'quantity' => $quantities[$deposit->id],
+                'total' => round((float) $deposit->price * $quantities[$deposit->id], 2),
+            ])
+            ->values()
+            ->all();
     }
     public function proceedToPayment(SelfOrderPaymentService $paymentService): void
     {
@@ -546,6 +588,22 @@ class Index extends Component
                     ];
 
                     $total += $lineTotal;
+                }
+
+                /*
+                 * Pfand zu den Artikeln automatisch mitberechnen
+                 * (Preis wie immer vom Server).
+                 */
+                foreach ($this->depositLines as $deposit) {
+                    $validatedItems[] = [
+                        'product_id' => $deposit['product']->id,
+                        'name' => $deposit['product']->name,
+                        'quantity' => $deposit['quantity'],
+                        'unit_price' => round((float) $deposit['product']->price, 2),
+                        'note' => null,
+                    ];
+
+                    $total += $deposit['total'];
                 }
 
                 $total = round(
@@ -734,6 +792,7 @@ class Index extends Component
                     'is_active',
                     true
                 )
+                ->where('is_deposit', false)
                 ->orderBy('sort_order')
                 ->orderBy('name')
                 ->get()

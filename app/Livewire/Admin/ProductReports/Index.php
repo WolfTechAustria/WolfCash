@@ -252,6 +252,8 @@ class Index extends Component
                 'product.category.group',
                 'order',
             ])
+            // Pfand ist kein Verkauf
+            ->where('order_items.is_deposit', false)
             ->whereHas(
                 'order',
                 fn (Builder $query) => $query->whereBetween(

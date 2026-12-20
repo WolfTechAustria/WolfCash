@@ -205,6 +205,11 @@ class StockService
         foreach ($cart as $item) {
             $quantity = (int) ($item['quantity'] ?? 0);
 
+            // Pfand und Pfandrückgaben haben keinen Bestand
+            if (! empty($item['is_deposit'])) {
+                continue;
+            }
+
             if ($quantity > 0) {
                 $productId = (int) $item['id'];
                 $quantities[$productId] = ($quantities[$productId] ?? 0) + $quantity;

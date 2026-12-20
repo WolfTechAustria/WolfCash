@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Exceptions\PaymentAmountMismatchException;
+use App\Exceptions\PaymentRejectedException;
+use App\Models\Helper;
 use App\Http\Middleware\EnsureFloorDevice;
 use App\Models\ActivityLog;
 use App\Models\Order;
@@ -18,6 +20,7 @@ class PaymentService
         private readonly PaymentReceiptService $paymentReceiptService,
         private readonly StockService $stockService,
         private readonly ActivityLogger $activityLogger,
+        private readonly HelperService $helperService,
     ) {
     }
 
@@ -54,7 +57,8 @@ class PaymentService
         string $method,
         ?array $invoiceRecipient = null,
         ?float $expectedAmount = null,
-        int|false|null $clubId = false
+        int|false|null $clubId = false,
+        ?int $helperId = null
     ): ?Payment {
         $this->dailyClosingService->assertOpen(today());
 
@@ -64,7 +68,8 @@ class PaymentService
             $method,
             $invoiceRecipient,
             $expectedAmount,
-            $clubId
+            $clubId,
+            $helperId
         ): ?Payment {
             Table::lockForBooking($order->table_id);
 
@@ -117,6 +122,7 @@ class PaymentService
                     'unit_price' => round($unitPrice, 2),
                     'total' => $lineTotal,
                     'note' => $item->note,
+                    'is_deposit' => (bool) $item->is_deposit,
                 ];
 
                 /*
@@ -177,9 +183,11 @@ class PaymentService
                 ]);
             }
 
-            if ($amount <= 0 || $receiptItems === []) {
+            if (! $this->hasPayableItems($receiptItems)) {
                 return null;
             }
+
+            $helper = $this->guardPayment($method, round($amount, 2), $receiptItems, $helperId);
 
             /*
              * Kartenzahlungen sind bereits für einen festen Betrag
@@ -202,6 +210,7 @@ class PaymentService
                 'payment_method' => $method,
                 'device_id' => $device = EnsureFloorDevice::resolveDevice(request())?->id,
                 'user_id' => auth()->id(),
+                'helper_id' => $helper?->id,
                 'club_id' => Payment::collectingClubId($clubId, $device),
                 'invoice_recipient_name' => $invoiceRecipient['name'] ?? null,
                 'invoice_recipient_address' => $invoiceRecipient['address'] ?? null,
@@ -236,7 +245,8 @@ class PaymentService
         string $method,
         ?array $invoiceRecipient = null,
         ?float $expectedAmount = null,
-        int|false|null $clubId = false
+        int|false|null $clubId = false,
+        ?int $helperId = null
     ): ?Payment {
         $this->dailyClosingService->assertOpen(today());
 
@@ -245,7 +255,8 @@ class PaymentService
             $method,
             $invoiceRecipient,
             $expectedAmount,
-            $clubId
+            $clubId,
+            $helperId
         ): ?Payment {
             Table::lockForBooking($order->table_id);
 
@@ -283,6 +294,7 @@ class PaymentService
                     'unit_price' => round($unitPrice, 2),
                     'total' => $lineTotal,
                     'note' => $item->note,
+                    'is_deposit' => (bool) $item->is_deposit,
                 ];
 
                 $item->update([
@@ -292,9 +304,11 @@ class PaymentService
                 $paidItemIds[] = $item->id;
             }
 
-            if ($amount <= 0 || $receiptItems === []) {
+            if (! $this->hasPayableItems($receiptItems)) {
                 return null;
             }
+
+            $helper = $this->guardPayment($method, round($amount, 2), $receiptItems, $helperId);
 
             /*
              * Kartenzahlungen sind bereits für einen festen Betrag
@@ -317,6 +331,7 @@ class PaymentService
                 'payment_method' => $method,
                 'device_id' => $device = EnsureFloorDevice::resolveDevice(request())?->id,
                 'user_id' => auth()->id(),
+                'helper_id' => $helper?->id,
                 'club_id' => Payment::collectingClubId($clubId, $device),
                 'invoice_recipient_name' => $invoiceRecipient['name'] ?? null,
                 'invoice_recipient_address' => $invoiceRecipient['address'] ?? null,
@@ -337,6 +352,56 @@ class PaymentService
 
             return $payment;
         });
+    }
+
+    /**
+     * Mindestens eine Position mit Preis (Pfandrückgaben zählen mit,
+     * auch wenn sich Pfand und Rückgabe auf 0 € aufheben).
+     *
+     * @param  list<array{unit_price: float}>  $receiptItems
+     */
+    private function hasPayableItems(array $receiptItems): bool
+    {
+        foreach ($receiptItems as $receiptItem) {
+            if (abs((float) $receiptItem['unit_price']) > 0.004) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Regeln je Zahlungsart, geprüft in der Transaktion (nichts wird
+     * verbucht, wenn sie verletzt sind):
+     * - negativer Betrag (Pfand-Auszahlung) nur bar,
+     * - Helfer: Kontingent des (gesperrten) Helfers.
+     *
+     * @param  list<array<string, mixed>>  $receiptItems
+     */
+    private function guardPayment(string $method, float $amount, array $receiptItems, ?int $helperId): ?Helper
+    {
+        if ($amount < 0 && $method !== Payment::CASH) {
+            throw new PaymentRejectedException(
+                'Pfand-Auszahlung nur bar möglich. Bitte „Bar“ wählen oder weitere Positionen dazunehmen.'
+            );
+        }
+
+        if ($method !== Payment::HELPER) {
+            return null;
+        }
+
+        $helper = $helperId
+            ? Helper::query()->whereKey($helperId)->lockForUpdate()->first()
+            : null;
+
+        if (! $helper) {
+            throw new PaymentRejectedException('Bitte einen Helfer auswählen.');
+        }
+
+        $this->helperService->assertCanBook($helper, $receiptItems, $amount);
+
+        return $helper;
     }
 
     /**

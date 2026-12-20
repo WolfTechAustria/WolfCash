@@ -81,8 +81,8 @@ Die Menüleiste links ist in Bereiche gegliedert (Mitarbeiter sehen nur die Betr
 
 | Bereich | Menüpunkte |
 |---|---|
-| *(Stammdaten)* | Übersicht, Tische, Produkte, Produktgruppen, Kategorien |
-| **Bestellungen** | Bestellungen, Stornos, Tagesübersicht, Tagesabschlüsse, Verkaufsstatistik, Nachrichten |
+| *(Stammdaten)* | Übersicht, Tische, Produkte, Produktgruppen, Kategorien, Helfer |
+| **Bestellungen** | Bestellungen, Stornos, Tagesübersicht, Tagesabschlüsse, Kassensturz, Verkaufsstatistik, Nachrichten |
 | **Technik** | Drucker, Arbeitsplätze, Druckjobs, Geräte, Kartenterminals, Vereine, Benutzer, Protokoll, Datensicherung, Updates |
 | **Hilfe** | Anleitung (diese Seite) |
 | **Gefahrenzone** | System zurücksetzen (rot) |
@@ -229,7 +229,17 @@ Vereins-Admins sehen hier nur die Produkte ihres Vereins und können nur Kategor
    - **Nicht drucken** – es wird kein Bon erzeugt (z. B. Kaffee, den der Kellner selbst macht).
 5. **Bestand** eingeben: `-1` = **unbegrenzt** (Standard), sonst die verfügbare Stückzahl. Sie wird bei jeder Bestellung heruntergezählt, bei `0` ist das Produkt ausverkauft.
 6. **Aktiv** angehakt lassen, damit das Produkt in der Kasse erscheint.
-7. **Produkt speichern** klicken.
+7. Optional **Pfand** wählen (siehe unten).
+8. **Produkt speichern** klicken.
+
+**Pfand (z. B. Becherpfand):**
+
+1. Ein eigenes Produkt für das Pfand anlegen, z. B. „Becherpfand“ mit Preis `2.00`, und **Pfandartikel** anhaken. Pfandartikel erscheinen nicht im Kassenraster, werden nie gedruckt und haben keinen Bestand.
+2. Bei jedem Getränk mit Becher unter **Pfand** diesen Pfandartikel wählen.
+
+Dann bucht die Kasse zu jedem Getränk automatisch eine Pfandzeile mit derselben Menge dazu, auch bei Self Ordering. Zurückgegebene Becher nimmt der Kellner mit **Pfandrückgabe** an (siehe [Kellner-Kasse](#62-kellner-kasse)). Pfand ist **kein Umsatz**: Tagesübersicht und Abschluss weisen es getrennt aus, und in der Vereins-Verrechnung bleibt es beim kassierenden Verein.
+
+**Liste:** Pfandartikel tragen das Kennzeichen **Pfandartikel**, Produkte mit Pfand zeigen darunter „+ Becherpfand“.
 
 **Liste:** Pro Produkt stehen Gruppe, Kategorie, der (von der Kategorie geerbte) Drucker und Arbeitsplatz, Preis, Druckmodus, Bestand und Status. Oben filterst du nach Kategorie oder suchst nach dem Namen. Mit dem Griff **⠿** änderst du die Reihenfolge in der Kasse – das wirkt auf die gerade angezeigte (gefilterte) Liste.
 
@@ -317,6 +327,8 @@ In der Kopfzeile von Kasse und Küchenmonitor stehen das Kennzeichen **Lokal** (
 3. **Bonieren** schickt die Bestellung an Küche und Drucker.
 4. **Abrechnen** öffnet die [Abrechnung](#65-abrechnen).
 
+**Pfand:** Hat ein Getränk Pfand, erscheint im Warenkorb automatisch eine Pfandzeile, die immer der Menge der Getränke folgt. Bringt ein Gast Becher zurück, tippst du auf **↩ Pfandrückgabe**, wählst bei mehreren Pfandartikeln den richtigen und gibst die **Anzahl zurückgegeben** ein. **In den Warenkorb** legt eine Minuszeile (z. B. „Becherpfand Rückgabe“) an. Sie wird mit der neuen Bestellung verrechnet. Gibt der Gast nur Becher zurück, wird der Betrag beim Abrechnen bar ausbezahlt. Die Rückgabe gibt es auch an der Stationärkasse.
+
 Produkte zeigen **Ausverkauft**, **Gesperrt** (von der Küche) oder bei weniger als 20 Stück den Restbestand. Die Anzeige aktualisiert sich laufend. Unter **Bereits boniert** stehen die schon bestellten Positionen dieses Tisches. Am Handy öffnest du den Warenkorb über die Leiste „N Artikel im Warenkorb“.
 
 > **Hinweis:** Ist der heutige Tag bereits [abgeschlossen](#74-tagesubersicht-und-tagesabschluss), sind Bonieren, Bezahlen und Stornieren bis Mitternacht gesperrt.
@@ -353,6 +365,15 @@ Oben stehen **Gesamt**, **Bezahlt**, **Offen** und **Auswahl**.
 | **Karte** | Auswahl · Karte / Rest · Karte | Kartenzahlung eingeschaltet, SumUp-Terminal gekoppelt |
 | **Tap to Pay** | Auswahl · Tap to Pay / Rest · Tap to Pay (ganz oben) | WolfCash-App am iPhone, SumUp verbunden, einmalig von einem Admin aktiviert |
 | **Bon** | Auswahl · Bon / Rest · Bon | „Bon / Gutschein“ eingeschaltet, nicht an der Stationärkasse |
+| **Helfer** | Helfer → Auswahl · Helfer / Rest · Helfer | mindestens ein aktiver [Helfer](#610-helfer-und-helferkarten) |
+
+**Pfand-Auszahlung:** Ist nur noch Pfand zurückzugeben, steht oben **Auszahlung** statt **Offen**. Ausbezahlt wird nur **bar** (**Rest · Bar**). Karte, Tap to Pay, Bon und Helfer melden „Pfand-Auszahlung nur bar möglich“.
+
+**Rabatt auf Auswahl:** Positionen auswählen, **Rabatt auf Auswahl** tippen, Prozent wählen (**10 %**, **20 %**, **50 %**, **100 %** oder frei) und eine **Begründung** eingeben (Pflicht, z. B. „Reklamation“). **Rabatt geben** senkt den Preis der ausgewählten Stück. Bei einer Teilmenge wird die Position aufgeteilt. **100 %** ist ein Freigetränk: Die Position ist damit erledigt und muss nicht mehr bezahlt werden. Auf Pfand gibt es keinen Rabatt. Jeder Rabatt steht mit Begründung im Tagesabschluss und im [Protokoll](#87-protokoll). Ein Admin kann Rabatte unter [Einstellungen → Zahlungsarten](#94-zahlungsarten) abschalten.
+
+**Helfer:** **Helfer** öffnet ein Fenster. Dort die Helferkarte oder den vorhandenen QR-Code (z. B. Backstage-Karte) scannen – mit einem Hand-Scanner direkt ins Feld **Code scannen oder Name suchen** oder über **Mit Kamera scannen** – oder den Namen eintippen. Angezeigt wird, wie viel vom Kontingent heute noch übrig ist. **Auswahl · Helfer** bzw. **Rest · Helfer** bucht die Positionen auf den Helfer. Reicht das Kontingent nicht, erscheint z. B. „Kontingent reicht nicht: … hat heute nur noch 1,00 € Guthaben.“ Pfand kann nicht auf Helfer gebucht werden.
+
+> **Hinweis:** Die Kamera funktioniert nur, wenn WolfCash über HTTPS aufgerufen wird. Sonst bleiben Hand-Scanner oder Eintippen.
 
 > **Hinweis:** Meldet die App, dass Tap to Pay gerade nicht geht, steht unter den Buttons **Tap to Pay nicht verfügbar:** mit dem Grund (z. B. SumUp-Anmeldung fehlgeschlagen). **Erneut prüfen** fragt die App noch einmal. Die Tap-to-Pay-Buttons bleiben dabei sichtbar und zeigen beim Antippen den Grund. Ist Tap to Pay noch nicht aktiviert, startet der Button die Aktivierung: ein Admin bestätigt mit E-Mail und Passwort, dann folgen Apples Nutzungsbedingungen und eine kurze Anleitung (siehe SUMUP-EINRICHTUNG.md). Im Kassenmenü ⋮ → **Tap to Pay** stehen Status, Aktivierung und Anleitung.
 
@@ -419,6 +440,30 @@ Erst nach bestätigter Zahlung entstehen Bestellung, Bons und Zahlung. Die Beste
 
 ---
 
+### 6.10 Helfer und Helferkarten
+
+<!-- seite: admin.helpers -->
+
+Unter **Helfer** legst du Helfer mit einem Verpflegungs-Kontingent an. An der Kasse werden sie über die Zahlungsart **Helfer** abgerechnet. Das bewegt kein Geld und zählt nicht in die Vereins-Verrechnung. Tagesübersicht und Abschluss weisen die Helfer-Verpflegung je Helfer getrennt aus. Vereins-Admins sehen und verwalten nur die Helfer ihres Vereins.
+
+*[Abbildung folgt: Seite Helfer mit Formular und Liste]*
+
+**So legst du einen Helfer an:**
+
+1. **Name** eingeben, ab zwei Vereinen den **Verein** wählen.
+2. **Code:** leer lassen, dann erzeugt WolfCash einen Code für eine eigene Helferkarte. Hat der Helfer schon einen Ausweis mit QR-Code (z. B. eine Backstage-Karte), dessen Code übernehmen: mit **Vorhandenen Code scannen** (Kamera), mit dem Hand-Scanner ins Feld oder durch Eintippen. Jeder Code darf nur einem Helfer gehören.
+3. **Kontingent** wählen:
+   - **Guthaben in € pro Tag** – z. B. 15 € Verzehrguthaben, gilt für alle Artikel.
+   - **Stück je Produktgruppe pro Tag** – z. B. 3 aus „Getränke“ und 1 aus „Essen“; Gruppen ohne Zahl sind nicht erlaubt.
+   - **Unbegrenzt** – kein Kontingent, die Buchungen werden nur getrennt ausgewiesen.
+4. Optional eine **Notiz** (z. B. „Aufbau“), **Aktiv** angehakt lassen und **Helfer speichern**.
+
+Ein neuer Helfer übernimmt das Kontingent des zuletzt angelegten – praktisch, wenn viele Helfer dasselbe bekommen. Das Kontingent beginnt jeden Geschäftstag neu.
+
+**Liste:** Kontingent, **Heute übrig**, Code und Status (**Aktiv**/**Inaktiv** per Klick umschalten). **Karte** lädt die Helferkarte als PDF, **Alle Helferkarten (PDF)** alle aktiven Helfer zum Ausdrucken und Ausschneiden (Scheckkartenformat mit Name, Kontingent und QR-Code).
+
+> **Hinweis:** Gelöschte Helfer verschwinden aus der Liste, ihre bisherigen Buchungen bleiben in Tagesübersicht und Abschluss erhalten.
+
 ## 7. Bestellungen und Auswertungen
 
 Die Seiten in diesem Bereich dienen der Kontrolle. Bestellungen und Zahlungen werden in der Kasse erfasst.
@@ -477,6 +522,12 @@ Alle stornierten Positionen und Teilmengen. Filter: **Zeitraum**, **Tisch**, **P
 
 **Kennzahlen:** Verrechenbarer Umsatz, Bezahlt, Noch offen, Storniert, Bar, Karte, Anzahl Zahlungen, Ursprünglicher Wert, **Bons eingelöst – nicht im Umsatz**, Bestellungen gesamt/bezahlt/offen, Vollstornos, Stornovorgänge und stornierte Stück. Darunter stehen die **offenen Bestellungen** und der **Zahlungsverlauf**.
 
+**Festbetrieb:** Gibt es an dem Tag Pfand, Helfer-Buchungen oder Rabatte, zeigt die Seite eigene Abschnitte:
+
+- **Pfand** – **Eingenommen**, **Zurückgegeben** und **Offen**. Pfand zählt nicht zum Umsatz. **Bar** ist aber das echte Bargeld inklusive Pfand und Pfand-Auszahlungen, damit es zur Kassenlade passt.
+- **Helfer-Verpflegung** – Summe und Buchungen je Helfer.
+- **Rabatte** – jede rabattierte Position mit Prozent, Betrag und Begründung. Der Umsatz enthält bereits den rabattierten Preis.
+
 **Nach Gerät:** Die Tabelle zeigt je Gerät, was boniert und was kassiert wurde („Ohne Gerät“ = z. B. Self Order). Ein Klick auf eine Zeile – oder der Filter **Gerät** – zeigt nur die Werte dieses Geräts: Zahlungen = mit diesem Gerät kassiert, Umsatz und Stornos = mit diesem Gerät boniert. Praktisch für die Abrechnung mit einzelnen Kellnern.
 
 **Je Verein:** Ab zwei Vereinen zeigt die Seite je Verein den **Umsatz** und was er **bar**, mit **Karte**, per **Rechnung** und **Auf Haus** kassiert hat, darunter die **Verrechnung** (z. B. „Feuerwehr zahlt an Musikverein 12,00 €“). Der Filter **Verein** zeigt nur die Werte eines Vereins: Umsatz und Stornos = Positionen dieses Vereins, Zahlungen = vom Verein kassiert, **Bezahlt** = Umsatz des Vereins. Benutzer mit Verein sehen immer nur ihren Verein.
@@ -510,6 +561,8 @@ Liste aller abgeschlossenen Geschäftstage mit Bestellungen, Bezahlt, Bar, Karte
 - **PDF herunterladen** – Kennzahlen, verkaufte Produkte, Zahlungen und Stornos des gespeicherten Abschlusses als PDF.
 - **Per E-Mail senden** – schickt dieses PDF an die eingetragenen Empfänger (vorbelegt aus [9.6 E-Mail](#96-e-mail), mehrere Adressen durch Komma getrennt). Der Versand steht im Protokoll.
 
+Der Abschluss enthält auch Pfand, Helfer-Verpflegung, Rabatte und den [Kassensturz](#77-kassensturz) aller Kellner und Kassen des Tages samt Gesamtdifferenz. Noch nicht gezählte Kassen stehen dort als „nicht gezählt“.
+
 Ab zwei Vereinen enthält der Abschluss den Abschnitt **Je Verein** mit der Verrechnung. Links neben den Knöpfen wählst du **Alle Vereine** oder **Nur** *Verein*: Dann enthalten PDF und E-Mail nur die Positionen, Zahlungen und Stornos dieses Vereins samt seiner Verrechnung, und als Empfänger wird die **E-Mail des Kassiers** des Vereins vorgeschlagen. Benutzer mit Verein bekommen immer die Fassung ihres Vereins; auch Liste und Details zeigen ihnen nur dessen Beträge.
 
 > **Hinweis:** An der Kasse mit Bildschirm (Kiosk) landet ein Download auf dem Gerät und ist dort nicht erreichbar – dort den Abschluss **per E-Mail senden**. Dafür muss ein Admin einmal den Mailserver unter **Einstellungen → E-Mail** eintragen; sonst erscheint „E-Mail ist noch nicht eingerichtet“.
@@ -528,6 +581,30 @@ Die Produktauswertung zeigt pro Produkt die bestellte, verkaufte und stornierte 
 - **Produktgruppe**, **Kategorie** und **Produktsuche** schränken die Liste ein; ab zwei Vereinen auch **Verein** (Verein der Position beim Bonieren).
 - Die Spalten **Produkt**, **Verkauft**, **Storniert**, **Stornowert** und **Umsatz** lassen sich per Klick sortieren.
 - **PDF exportieren** lädt die aktuelle Auswertung als PDF herunter.
+
+Pfandartikel zählen hier nicht als verkaufte Produkte.
+
+### 7.7 Kassensturz
+
+<!-- seite: admin.cash-counts -->
+
+Der Kassensturz gleicht das Bargeld jedes Kellners (Gerät) bzw. jeder Kasse mit dem System ab. Auch Mitarbeiter dürfen ihn durchführen; Benutzer mit Verein sehen nur die Geräte ihres Vereins.
+
+*[Abbildung folgt: Seite Kassensturz mit Liste und Zählfenster]*
+
+**Tag wählen** wie in der Tagesübersicht. Die Liste zeigt alle freigegebenen Geräte und alle, die an dem Tag bar kassiert haben (eine Kasse ohne Gerät erscheint als „Name (ohne Gerät)“):
+
+- **Wechselgeld** – zu Beginn ausgegebenes Wechselgeld.
+- **Bar laut System** – Barzahlungen seit der letzten Zählung, inklusive Pfand und abzüglich Pfand-Auszahlungen.
+- **Soll** – Wechselgeld + Bar laut System.
+
+**Ablauf:**
+
+1. Vor Betriebsbeginn bei jedem Kellner **Wechselgeld ausgeben** und den Betrag eintragen.
+2. Bei der Abgabe **Zählen**: je Schein und Münze die **Anzahl** eingeben. Das Fenster zeigt laufend **Soll**, **Ist** und **Differenz**. Optional eine **Notiz**, dann **Abschließen**.
+3. **Protokoll (PDF)** lädt das Zählprotokoll mit Stückelung, Abgleich und Unterschriftsfeldern für Kellner und Kassier.
+
+Nach dem Zählen beginnt für das Gerät ein neuer Zeitraum. So ist z. B. ein Schichtwechsel möglich: Der nächste Kellner bekommt neues Wechselgeld, und frühere Barzahlungen zählen nicht mehr mit. Jede Zählung und jede Wechselgeld-Ausgabe steht im [Protokoll](#87-protokoll). Nach dem Tagesabschluss sind die Zählungen nur noch einsehbar.
 
 ---
 
@@ -830,6 +907,7 @@ Barzahlung ist immer verfügbar.
 |---|---|---|
 | **Kartenzahlung** | zeigt beim Abrechnen die Buttons für Karte und Tap to Pay | ein |
 | **Bon / Gutschein** | Kellner können an der Stationärkasse gekaufte Bons als Zahlung annehmen. Eingelöste Bons zählen nicht noch einmal zum Umsatz. | ein |
+| **Rabatte an der Kasse** | Kellner können beim Abrechnen einen Rabatt in Prozent oder ein Freigetränk (100 %) geben, immer mit Begründung | ein |
 
 ### 9.5 Self Ordering
 
@@ -870,7 +948,7 @@ Dieser Bereich ist für das Ende einer Veranstaltung gedacht oder wenn das Syste
 
 | Bereich | Was wird gelöscht |
 |---|---|
-| Umsätze & Bestellungen | Bestellungen, Positionen, Stornos, Zahlungen, Kartenzahlungen, Self-Order-Bestellungen, Druckaufträge, Nachrichten, **Tagesabschlüsse** und **alle QR-Codes** |
+| Umsätze & Bestellungen | Bestellungen, Positionen, Stornos, Zahlungen, Kartenzahlungen, Self-Order-Bestellungen, Druckaufträge, Nachrichten, Kassenstürze, **Tagesabschlüsse** und **alle QR-Codes** |
 | Tische | Alle Tische |
 | Produkte & Speisekarte | Produkte, Kategorien, Produktgruppen |
 | Drucker & Arbeitsplätze | Drucker und Arbeitsplätze, auch die Druckerauswahl in den Einstellungen |
@@ -878,7 +956,7 @@ Dieser Bereich ist für das Ende einer Veranstaltung gedacht oder wenn das Syste
 | Einstellungen | Alle Einstellungen auf Standardwerte (auch die Update-Automatik und der Mailserver) |
 | Protokoll | Alle Protokolleinträge; der Reset selbst wird als erster neuer Eintrag festgehalten |
 
-> **Hinweis:** **Vereine** (samt Aktiv/Pausiert), Benutzer und die SumUp-Zugangsdaten der Vereine bleiben bei jedem Reset erhalten.
+> **Hinweis:** **Vereine** (samt Aktiv/Pausiert), **Helfer**, Benutzer und die SumUp-Zugangsdaten der Vereine bleiben bei jedem Reset erhalten. Mit *Produkte & Speisekarte* entfallen bei Helfern die Stück-Kontingente der gelöschten Produktgruppen.
 
 Neben jedem Bereich steht, wie viele Einträge betroffen sind. Wählst du *Tische*, *Produkte* oder *Drucker*, wird *Umsätze & Bestellungen* automatisch mit einbezogen. **Nie gelöscht werden** Benutzerkonten, SumUp-Zugangsdaten und -Verbindung, gekoppelte Kartenterminals sowie die [Datensicherungen](#810-datensicherung). Die fortlaufenden Nummern beginnen wieder bei **#1**.
 
@@ -922,6 +1000,9 @@ Diese Vorgänge laufen ohne Zutun:
 - Ausverkaufte oder neue Produkte aktiviert/deaktiviert, Bestände gesetzt
 - Self Ordering in den *Einstellungen* ein- bzw. ausgeschaltet
 - Bei mehreren Vereinen: unter *Vereine* die Vereine der heutigen Veranstaltung auf **Aktiv**, die übrigen auf **Pausiert**
+- Unter *Kassensturz* jedem Kellner **Wechselgeld ausgeben**
+- Bei Becherpfand: Pfandartikel angelegt und bei den Getränken als **Pfand** gewählt
+- Helfer unter *Helfer* angelegt und **Alle Helferkarten (PDF)** gedruckt (oder Backstage-Codes übernommen)
 
 **Während des Betriebs**
 
@@ -933,7 +1014,7 @@ Diese Vorgänge laufen ohne Zutun:
 **Nach Betriebsende**
 
 - *Tagesübersicht*: alle **offenen Bestellungen** abkassieren
-- Barbestand mit dem Wert **Bar** abgleichen, bei Bedarf **Nach Gerät** je Kellner
+- Unter *Kassensturz* das Bargeld jedes Kellners **zählen** und das **Protokoll (PDF)** unterschreiben lassen
 - **Tagesabschluss durchführen**, ggf. **PDF exportieren**
 - Bei mehreren Vereinen: die **Verrechnung** im Abschluss begleichen und jedem Kassier die Fassung **Nur** *Verein* per E-Mail senden
 - Nach der letzten Veranstaltung: unter *Datensicherung* **Jetzt sichern** und die Datei herunterladen oder per E-Mail senden

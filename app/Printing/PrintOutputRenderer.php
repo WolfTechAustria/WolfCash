@@ -200,6 +200,7 @@ class PrintOutputRenderer
             'voucher' => 'Bon/Gutschein',
             'invoice' => 'Rechnung',
             'house' => 'Auf Haus',
+            'helper' => 'Helfer',
             default => ucfirst(
                 (string) (
                     $payload['payment_method']

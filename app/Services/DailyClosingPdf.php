@@ -44,6 +44,9 @@ class DailyClosingPdf
             'products' => $this->products($snapshot['orders'] ?? []),
             'payments' => $snapshot['payments'] ?? [],
             'cancellations' => $snapshot['cancellations'] ?? [],
+            'helpers' => $snapshot['helpers'] ?? [],
+            'discounts' => $snapshot['discounts'] ?? [],
+            'cashCounts' => $snapshot['cash_counts'] ?? [],
             'closedBy' => $this->userName($closing),
             'businessName' => Branding::name(),
             'generatedAt' => now(),
@@ -65,6 +68,11 @@ class DailyClosingPdf
                 $quantity = max(0, (int) ($item['quantity'] ?? 0) - (int) ($item['cancelled_quantity'] ?? 0));
 
                 if ($quantity === 0) {
+                    continue;
+                }
+
+                // Pfand ist kein verkaufter Artikel (eigener Abschnitt)
+                if (! empty($item['is_deposit'])) {
                     continue;
                 }
 

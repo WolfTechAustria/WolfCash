@@ -1,0 +1,356 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\DeviceStatus;
+use App\Models\ActivityLog;
+use App\Models\CashCount;
+use App\Models\Club;
+use App\Models\DailyClosing;
+use App\Models\Device;
+use App\Models\Payment;
+use App\Models\User;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/**
+ * Kassensturz je Kellner (Gerät) bzw. Kasse ohne Gerät (Benutzer).
+ *
+ * Ein Zeitraum beginnt mit dem Tag bzw. nach der letzten Zählung und
+ * endet mit der nächsten Zählung. Soll = Wechselgeld + Barzahlungen im
+ * Zeitraum (inkl. Pfand, abzüglich Pfand-Auszahlungen).
+ */
+class CashCountService
+{
+    public function __construct(
+        private readonly ActivityLogger $activityLogger,
+    ) {
+    }
+
+    /**
+     * Kellner/Kassen des Tages mit offenem Zeitraum und erledigten Zählungen.
+     *
+     * @return Collection<int, array{key: string, name: string, club_id: int, device_id: ?int, user_id: ?int, open: ?CashCount, float: float, cash_sales: float, expected: float, counts: Collection<int, CashCount>}>
+     */
+    public function holders(CarbonInterface $date, ?User $viewer = null, bool $withDevices = false): Collection
+    {
+        $date = Carbon::parse($date)->startOfDay();
+
+        $keys = Payment::query()
+            ->whereDate('created_at', $date)
+            ->where('payment_method', Payment::CASH)
+            ->where(fn ($q) => $q->whereNotNull('device_id')->orWhereNotNull('user_id'))
+            ->get(['device_id', 'user_id'])
+            ->toBase()
+            ->map(fn (Payment $payment) => $this->key($payment->device_id, $payment->user_id));
+
+        $counts = CashCount::query()
+            ->whereDate('business_date', $date)
+            ->orderBy('opened_at')
+            ->get();
+
+        // Freigegebene Geräte immer, damit vorab Wechselgeld ausgegeben werden kann
+        $devices = $withDevices
+            ? Device::query()->where('status', DeviceStatus::Approved)->pluck('id')->map(fn (int $id) => $this->key($id, null))
+            : collect();
+
+        $keys = $keys
+            ->merge($devices)
+            ->merge($counts->toBase()->map(fn (CashCount $count) => $this->key($count->device_id, $count->user_id)))
+            ->unique()
+            ->values();
+
+        return $keys
+            ->map(fn (string $key) => $this->holder($key, $date, $counts))
+            ->filter()
+            ->filter(fn (array $holder) => ! $viewer || $viewer->canSeeClub($holder['club_id']))
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
+    }
+
+    /**
+     * @param  Collection<int, CashCount>|null  $counts
+     * @return array<string, mixed>|null
+     */
+    public function holder(string $key, CarbonInterface $date, ?Collection $counts = null): ?array
+    {
+        [$deviceId, $userId] = $this->parseKey($key);
+
+        if ($deviceId === null && $userId === null) {
+            return null;
+        }
+
+        $date = Carbon::parse($date)->startOfDay();
+
+        $counts ??= CashCount::query()->whereDate('business_date', $date)->orderBy('opened_at')->get();
+
+        $own = $counts
+            ->filter(fn (CashCount $count) => $this->key($count->device_id, $count->user_id) === $key)
+            ->values();
+
+        $open = $own->first(fn (CashCount $count) => ! $count->isCounted());
+        $start = $this->periodStart($own, $date);
+
+        $cashSales = $this->cashSales($deviceId, $userId, $date, $start);
+        $float = (float) ($open?->opening_float ?? 0);
+
+        [$name, $clubId] = $this->describe($deviceId, $userId, $own->last());
+
+        return [
+            'key' => $key,
+            'name' => $name,
+            'club_id' => $clubId,
+            'device_id' => $deviceId,
+            'user_id' => $userId,
+            'open' => $open,
+            'float' => round($float, 2),
+            'cash_sales' => $cashSales,
+            'expected' => round($float + $cashSales, 2),
+            'counts' => $own->filter(fn (CashCount $count) => $count->isCounted())->values(),
+        ];
+    }
+
+    /**
+     * Wechselgeld für den laufenden Zeitraum ausgeben (bzw. korrigieren).
+     */
+    public function issueFloat(string $key, CarbonInterface $date, float $amount, ?User $user): CashCount
+    {
+        $this->assertOpen($date);
+
+        if ($amount < 0) {
+            throw new RuntimeException('Das Wechselgeld darf nicht negativ sein.');
+        }
+
+        return DB::transaction(function () use ($key, $date, $amount, $user): CashCount {
+            $count = $this->openCount($key, $date, $user);
+            $count->update(['opening_float' => round($amount, 2)]);
+
+            $this->activityLogger->log(
+                ActivityLog::CASH_FLOAT_ISSUED,
+                sprintf('Wechselgeld %s €: %s', number_format($amount, 2, ',', '.'), $count->holder_name),
+                $count,
+                ['amount' => round($amount, 2)],
+            );
+
+            return $count;
+        });
+    }
+
+    /**
+     * Zählung abschließen: Ist nach Stückelung gegen Soll.
+     *
+     * @param  array<int|string, int|string|null>  $denominations  Cent => Anzahl
+     */
+    public function count(string $key, CarbonInterface $date, array $denominations, ?string $note, ?User $user): CashCount
+    {
+        $this->assertOpen($date);
+
+        $clean = [];
+
+        foreach (CashCount::DENOMINATIONS as $value) {
+            $quantity = max(0, (int) ($denominations[$value] ?? 0));
+
+            if ($quantity > 0) {
+                $clean[(string) $value] = $quantity;
+            }
+        }
+
+        return DB::transaction(function () use ($key, $date, $clean, $note, $user): CashCount {
+            $count = $this->openCount($key, $date, $user);
+            $holder = $this->holder($key, $date);
+
+            $counted = CashCount::sumDenominations($clean);
+            $expected = (float) $holder['expected'];
+
+            $count->update([
+                'counted_at' => now(),
+                'counted_by' => $user?->id,
+                'denominations' => $clean,
+                'cash_sales' => $holder['cash_sales'],
+                'expected_amount' => $expected,
+                'counted_amount' => $counted,
+                'difference' => round($counted - $expected, 2),
+                'note' => $note !== null && trim($note) !== '' ? mb_substr(trim($note), 0, 255) : null,
+            ]);
+
+            $this->activityLogger->log(
+                ActivityLog::CASH_COUNTED,
+                sprintf(
+                    'Kassensturz %s: Soll %s €, Ist %s €, Differenz %s €',
+                    $count->holder_name,
+                    number_format($expected, 2, ',', '.'),
+                    number_format($counted, 2, ',', '.'),
+                    number_format($counted - $expected, 2, ',', '.')
+                ),
+                $count,
+                [
+                    'expected' => $expected,
+                    'counted' => $counted,
+                    'difference' => round($counted - $expected, 2),
+                ],
+            );
+
+            return $count->fresh();
+        });
+    }
+
+    /**
+     * Zählungen des Tages für den Abschluss-Snapshot.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function snapshot(CarbonInterface $date): array
+    {
+        return $this->holders($date)
+            ->flatMap(function (array $holder) {
+                $rows = $holder['counts']->map(fn (CashCount $count) => [
+                    'id' => $count->id,
+                    'name' => $holder['name'],
+                    'club_id' => $holder['club_id'],
+                    'counted' => true,
+                    'opening_float' => (float) $count->opening_float,
+                    'cash_sales' => (float) $count->cash_sales,
+                    'expected_amount' => (float) $count->expected_amount,
+                    'counted_amount' => (float) $count->counted_amount,
+                    'difference' => (float) $count->difference,
+                    'note' => $count->note,
+                    'counted_at' => $count->counted_at?->toIso8601String(),
+                ]);
+
+                // Noch nicht gezählt, aber Bargeld bzw. Wechselgeld vorhanden
+                if ($holder['expected'] > 0.004 || $holder['open']) {
+                    $rows->push([
+                        'id' => $holder['open']?->id,
+                        'name' => $holder['name'],
+                        'club_id' => $holder['club_id'],
+                        'counted' => false,
+                        'opening_float' => $holder['float'],
+                        'cash_sales' => $holder['cash_sales'],
+                        'expected_amount' => $holder['expected'],
+                        'counted_amount' => null,
+                        'difference' => 0.0,
+                        'note' => null,
+                        'counted_at' => null,
+                    ]);
+                }
+
+                return $rows;
+            })
+            ->values()
+            ->all();
+    }
+
+    public function key(?int $deviceId, ?int $userId): string
+    {
+        return $deviceId !== null ? 'd'.$deviceId : 'u'.(int) $userId;
+    }
+
+    /**
+     * @return array{0: ?int, 1: ?int}
+     */
+    private function parseKey(string $key): array
+    {
+        if (preg_match('/^d(\d+)$/', $key, $m)) {
+            return [(int) $m[1], null];
+        }
+
+        if (preg_match('/^u(\d+)$/', $key, $m) && (int) $m[1] > 0) {
+            return [null, (int) $m[1]];
+        }
+
+        return [null, null];
+    }
+
+    /**
+     * @param  Collection<int, CashCount>  $own
+     */
+    private function periodStart(Collection $own, Carbon $date): ?Carbon
+    {
+        $last = $own
+            ->filter(fn (CashCount $count) => $count->isCounted())
+            ->sortBy('counted_at')
+            ->last();
+
+        return $last?->counted_at;
+    }
+
+    private function cashSales(?int $deviceId, ?int $userId, Carbon $date, ?Carbon $after): float
+    {
+        return round((float) Payment::query()
+            ->whereDate('created_at', $date)
+            ->where('payment_method', Payment::CASH)
+            ->when(
+                $deviceId !== null,
+                fn ($q) => $q->where('device_id', $deviceId),
+                fn ($q) => $q->whereNull('device_id')->where('user_id', $userId)
+            )
+            ->when($after, fn ($q) => $q->where('created_at', '>', $after))
+            ->sum('amount'), 2);
+    }
+
+    /**
+     * @return array{0: string, 1: int}
+     */
+    private function describe(?int $deviceId, ?int $userId, ?CashCount $fallback): array
+    {
+        if ($deviceId !== null) {
+            $device = Device::query()->find($deviceId);
+
+            return [
+                $device?->name ?? $fallback?->holder_name ?? 'Gerät #'.$deviceId,
+                Club::resolveId($device?->club_id ?? $fallback?->club_id),
+            ];
+        }
+
+        $user = User::query()->find($userId);
+
+        return [
+            ($user?->name ?? $fallback?->holder_name ?? 'Benutzer #'.$userId).' (ohne Gerät)',
+            Club::resolveId($user?->club_id ?? $fallback?->club_id),
+        ];
+    }
+
+    private function openCount(string $key, CarbonInterface $date, ?User $user): CashCount
+    {
+        [$deviceId, $userId] = $this->parseKey($key);
+
+        if ($deviceId === null && $userId === null) {
+            throw new RuntimeException('Unbekannte Kasse.');
+        }
+
+        $existing = CashCount::query()
+            ->whereDate('business_date', $date)
+            ->where('device_id', $deviceId)
+            ->where('user_id', $userId)
+            ->whereNull('counted_at')
+            ->lockForUpdate()
+            ->first();
+
+        if ($existing) {
+            return $existing;
+        }
+
+        [$name, $clubId] = $this->describe($deviceId, $userId, null);
+
+        return CashCount::create([
+            'business_date' => Carbon::parse($date)->toDateString(),
+            'device_id' => $deviceId,
+            'user_id' => $userId,
+            'holder_name' => $name,
+            'club_id' => Club::normalizeId($clubId),
+            'opening_float' => 0,
+            'opened_at' => now(),
+            'opened_by' => $user?->id,
+        ]);
+    }
+
+    private function assertOpen(CarbonInterface $date): void
+    {
+        if (DailyClosing::query()->whereDate('business_date', $date)->exists()) {
+            throw new RuntimeException('Dieser Geschäftstag ist bereits abgeschlossen.');
+        }
+    }
+}

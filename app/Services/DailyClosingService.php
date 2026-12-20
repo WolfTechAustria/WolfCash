@@ -8,6 +8,7 @@ use App\Models\DailyClosing;
 use App\Models\Order;
 use App\Models\OrderItemCancellation;
 use App\Models\Payment;
+use App\Support\FestivalFigures;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -18,6 +19,7 @@ class DailyClosingService
         private readonly ActivityLogger $activityLogger,
         private readonly StockService $stockService,
         private readonly ClubSettlement $clubSettlement,
+        private readonly CashCountService $cashCountService,
     ) {
     }
 
@@ -56,6 +58,8 @@ class DailyClosingService
             $orders = Order::query()
                 ->with([
                     'items.product',
+                    'items.device',
+                    'items.user',
                     'payments',
                     'table',
                 ])
@@ -84,7 +88,7 @@ class DailyClosingService
             }
 
             $payments = Payment::query()
-                ->with(['order.table', 'order.items', 'items'])
+                ->with(['order.table', 'order.items', 'items', 'helper'])
                 ->whereDate('created_at', $businessDate)
                 ->lockForUpdate()
                 ->get();
@@ -101,7 +105,7 @@ class DailyClosingService
 
             $grossAmount = $orders->sum(
                 fn (Order $order): float =>
-                $order->items->sum(
+                $order->items->reject(fn ($item) => $item->is_deposit)->sum(
                     fn ($item): float =>
                         (float) $item->price
                         * (int) $item->quantity
@@ -110,7 +114,7 @@ class DailyClosingService
 
             $payableAmount = $orders->sum(
                 fn (Order $order): float =>
-                $order->items->sum(
+                $order->items->reject(fn ($item) => $item->is_deposit)->sum(
                     fn ($item): float =>
                         (float) $item->price
                         * max(
@@ -147,7 +151,19 @@ class DailyClosingService
             $grossAmount -= $voucherOrderAmount;
             $payableAmount -= $voucherOrderAmount;
 
-            $paidAmount = (float) $payments->sum('amount') - $voucherAmount;
+            /*
+             * Pfand ist kein Umsatz: nur getrennt ausgewiesen. Die
+             * Bar-Summe bleibt das echte Bargeld (inkl. Pfand).
+             */
+            $deposits = FestivalFigures::deposits($payments);
+
+            $paidAmount = (float) $payments->sum('amount') - $voucherAmount - $deposits['deposit_balance'];
+
+            $helperAmount = (float) $payments->where('payment_method', Payment::HELPER)->sum('amount');
+
+            $discounts = FestivalFigures::discounts($orders->flatMap(fn (Order $order) => $order->items));
+
+            $cashCounts = $this->cashCountService->snapshot($businessDate);
 
             $cashAmount = (float) $payments
                 ->where('payment_method', 'cash')
@@ -214,6 +230,14 @@ class DailyClosingService
                         2
                     ),
 
+                    'helper_amount' => round($helperAmount, 2),
+
+                    'discount_amount' => round(collect($discounts)->sum('amount'), 2),
+
+                    ...$deposits,
+
+                    'cash_difference' => round(collect($cashCounts)->sum('difference'), 2),
+
                     'payments_count' => $payments->count(),
 
                     'cancellations_count' =>
@@ -253,6 +277,8 @@ class DailyClosingService
                                         (int) $item->cancelled_quantity,
                                     'price' =>
                                         (float) $item->price,
+                                    'is_deposit' => (bool) $item->is_deposit,
+                                    'list_price' => $item->list_price !== null ? (float) $item->list_price : null,
                                     'note' => $item->note,
                                     'paid_at' =>
                                         $item->paid_at?->toIso8601String(),
@@ -278,6 +304,8 @@ class DailyClosingService
                             Club::resolveId($payment->club_id),
                         'amount' =>
                             (float) $payment->amount,
+                        'helper_id' => $payment->helper_id,
+                        'helper_name' => $payment->helper?->name,
                         'created_at' =>
                             $payment->created_at?->toIso8601String(),
                     ])
@@ -289,6 +317,13 @@ class DailyClosingService
                  * Vereinen (bei nur einem Verein ein Eintrag).
                  */
                 'clubs' => $this->clubSettlement->build($payments),
+
+                // Festbetrieb
+                'helpers' => FestivalFigures::helpers($payments),
+
+                'discounts' => $discounts,
+
+                'cash_counts' => $cashCounts,
 
                 'cancellations' => $cancellations
                     ->map(

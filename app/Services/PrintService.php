@@ -146,6 +146,11 @@ class PrintService
         $items = [];
 
         foreach ($orderItems as $orderItem) {
+            // Pfand ist kein Bon
+            if ($orderItem->is_deposit) {
+                continue;
+            }
+
             $product = $orderItem->product;
 
             $items[] = [

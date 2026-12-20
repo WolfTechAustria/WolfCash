@@ -63,6 +63,7 @@ class SystemResetService
             'self_order_items',
             'table_order_sessions',
             'daily_closings',
+            'cash_counts',
         ],
         self::CATEGORY_TABLES => ['tables'],
         self::CATEGORY_PRODUCTS => [
@@ -179,6 +180,7 @@ class SystemResetService
             $data['self_order_items'] = DB::table('self_order_items')->get();
             $data['table_order_sessions'] = DB::table('table_order_sessions')->get();
             $data['daily_closings'] = DB::table('daily_closings')->get();
+            $data['cash_counts'] = DB::table('cash_counts')->get();
         }
 
         if (in_array(self::CATEGORY_TABLES, $categories, true)) {
@@ -247,6 +249,7 @@ class SystemResetService
                 DB::table('table_order_sessions')->where('active', false)->delete();
                 DB::table('orders')->delete();
                 DB::table('daily_closings')->delete();
+                DB::table('cash_counts')->delete();
                 DB::table('staff_messages')->delete();
             }
 

@@ -53,6 +53,7 @@
                 ['route' => 'admin.products', 'label' => 'Produkte', 'icon' => 'shopping-bag', 'clubAdmin' => true],
                 ['route' => 'admin.product-groups', 'label' => 'Produktgruppen', 'icon' => 'queue-list', 'clubAdmin' => true],
                 ['route' => 'admin.product-categories', 'label' => 'Kategorien', 'icon' => 'list-bullet', 'clubAdmin' => true],
+                ['route' => 'admin.helpers', 'label' => 'Helfer', 'icon' => 'user-group', 'clubAdmin' => true],
             ],
         ],
         [
@@ -62,6 +63,7 @@
                 ['route' => 'admin.cancellations', 'label' => 'Stornos', 'icon' => 'receipt-refund'],
                 ['route' => 'admin.daily-summary', 'label' => 'Tagesübersicht', 'icon' => 'chart-pie'],
                 ['route' => 'admin.daily-closings', 'label' => 'Tagesabschlüsse', 'icon' => 'clipboard-document-check'],
+                ['route' => 'admin.cash-counts', 'label' => 'Kassensturz', 'icon' => 'banknotes'],
                 ['route' => 'admin.product-reports', 'label' => 'Verkaufsstatistik', 'icon' => 'chart-bar'],
                 ['route' => 'admin.messages', 'label' => 'Nachrichten', 'icon' => 'chat-bubble-left-right'],
             ],

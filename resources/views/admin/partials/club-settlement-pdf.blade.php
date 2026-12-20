@@ -1,4 +1,8 @@
 {{-- Abrechnung je Verein und Verrechnung (PDF). Erwartet $settlement, $eur, optional $clubTitle. --}}
+@php
+    $showHelper = collect($settlement['clubs'] ?? [])->contains(fn ($club) => abs((float) ($club['helper'] ?? 0)) > 0.004);
+    $showDeposit = collect($settlement['clubs'] ?? [])->contains(fn ($club) => abs((float) ($club['deposit'] ?? 0)) > 0.004);
+@endphp
 <h2>{{ $clubTitle ?? 'Je Verein' }}</h2>
 <table>
     <thead>
@@ -9,6 +13,8 @@
         <th class="num">Karte kassiert</th>
         <th class="num">Rechnung</th>
         <th class="num">Auf Haus</th>
+        @if($showHelper)<th class="num">Helfer</th>@endif
+        @if($showDeposit)<th class="num">Pfand</th>@endif
     </tr>
     </thead>
     <tbody>
@@ -20,6 +26,8 @@
             <td class="num">{{ $eur($club['card']) }}</td>
             <td class="num">{{ $eur($club['invoice']) }}</td>
             <td class="num">{{ $eur($club['house']) }}</td>
+            @if($showHelper)<td class="num">{{ $eur($club['helper'] ?? 0) }}</td>@endif
+            @if($showDeposit)<td class="num">{{ $eur($club['deposit'] ?? 0) }}</td>@endif
         </tr>
     @endforeach
     </tbody>
