@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.7.0 (2026-12-20)
+
+Trinkgeld, Preisaktionen, Veranstaltungen, neue Badges und Vereinslogo
+
+- Trinkgeld, Preisaktionen, Veranstaltungen, neue Badges und Vereinslogo
+
 ## v2.6.0 (2026-12-20)
 
 Festbetrieb: Pfand mit Rückgabe an der Kasse, Rabatte mit Begründung, Helfer-Verpflegung mit Helferkarten (QR, auch Backstage-Codes) und Kassensturz pro Kellner/Kassa mit Zählprotokoll
