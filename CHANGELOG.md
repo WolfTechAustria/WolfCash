@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.7.1 (2026-12-20)
+
+Logo-Upload hinter dem HTTPS-Tunnel repariert
+
+- Logo-Upload hinter dem HTTPS-Tunnel reparieren
+
 ## v2.7.0 (2026-12-20)
 
 Trinkgeld, Preisaktionen, Veranstaltungen, neue Badges und Vereinslogo
