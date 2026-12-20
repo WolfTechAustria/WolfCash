@@ -28,6 +28,18 @@ class AllowLocalNetworkHttp
             config(['session.secure' => false]);
         } elseif (str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');
+
+            /*
+             * Auch die Anfrage selbst als https behandeln: Signierte
+             * Adressen (z. B. Livewire-Datei-Upload) werden mit https
+             * erzeugt und gegen die Adresse der Anfrage geprüft. Ohne
+             * das wäre sie http://host:443/… und jede Signatur ungültig.
+             */
+            if (! $request->isSecure()) {
+                $request->headers->set('X-Forwarded-Proto', 'https');
+                $request->headers->set('X-Forwarded-Port', '443');
+                $request->server->set('HTTPS', 'on');
+            }
         }
 
         return $next($request);

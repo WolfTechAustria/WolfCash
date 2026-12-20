@@ -127,4 +127,34 @@ class StartLogoTest extends TestCase
         $this->assertFalse(StartLogo::exists());
         Storage::disk('local')->assertMissing('branding/logo.png');
     }
+
+    public function test_upload_works_behind_https_proxy_that_forwards_plain_http(): void
+    {
+        config(['app.url' => 'https://kassa.example.com']);
+        Storage::fake('tmp-for-tests');
+        $this->actingAs($this->admin());
+
+        // Livewire signiert die Upload-Adresse mit https …
+        \Illuminate\Support\Facades\URL::forceRootUrl('https://kassa.example.com');
+        $signed = \Illuminate\Support\Facades\URL::temporarySignedRoute('livewire.upload-file', now()->addMinutes(5));
+        \Illuminate\Support\Facades\URL::forceRootUrl(null);
+
+        // … der Tunnel liefert die Anfrage aber als http mit Port 443 ab.
+        $this->withHeaders(['X-Forwarded-Port' => '443'])
+            ->post(str_replace('https://', 'http://', $signed), [
+                'files' => [UploadedFile::fake()->image('verein.png')],
+            ])
+            ->assertOk()
+            ->assertJsonCount(1, 'paths');
+    }
+
+    public function test_failed_transfer_shows_german_hint(): void
+    {
+        $this->actingAs($this->admin());
+
+        Livewire::test(StartLogoForm::class)
+            ->call('_uploadErrored', 'logo', null, false)
+            ->assertHasErrors('logo')
+            ->assertSee('Das Bild konnte nicht zum Server übertragen werden.');
+    }
 }

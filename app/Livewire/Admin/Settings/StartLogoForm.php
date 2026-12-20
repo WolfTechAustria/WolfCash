@@ -15,10 +15,29 @@ use Livewire\WithFileUploads;
 class StartLogoForm extends Component
 {
     use AdminOnly;
-    use WithFileUploads;
+    use WithFileUploads {
+        _uploadErrored as livewireUploadErrored;
+    }
 
     /** @var \Livewire\Features\SupportFileUploads\TemporaryUploadedFile|null */
     public $logo = null;
+
+    /**
+     * Übertragung zum Server gescheitert (Livewire meldet nur „failed
+     * to upload“): verständliche Meldung mit Hinweis.
+     */
+    public function _uploadErrored($name, $errorsInJson, $isMultiple)
+    {
+        if ($errorsInJson !== null) {
+            $this->livewireUploadErrored($name, $errorsInJson, $isMultiple);
+        }
+
+        $this->dispatch('upload:errored', name: $name)->self();
+
+        throw \Illuminate\Validation\ValidationException::withMessages([
+            $name => 'Das Bild konnte nicht zum Server übertragen werden. Bitte erneut versuchen; bei einer großen Datei das Bild vorher verkleinern (z. B. unter 1 MB).',
+        ]);
+    }
 
     public function upload(ActivityLogger $logger): void
     {
