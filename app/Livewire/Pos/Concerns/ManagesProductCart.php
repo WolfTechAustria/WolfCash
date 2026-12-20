@@ -3,6 +3,7 @@
 namespace App\Livewire\Pos\Concerns;
 
 use App\Models\Product;
+use App\Services\PriceResolver;
 use App\Models\ProductCategory;
 use App\Models\ProductGroup;
 use App\Services\StockService;
@@ -84,7 +85,8 @@ trait ManagesProductCart
             $this->cart[$lineKey] = [
                 'id' => $product->id,
                 'name' => $product->name,
-                'price' => $product->price,
+                // Normal- oder Aktionspreis (Preisaktionen)
+                ...app(PriceResolver::class)->resolve($product),
                 'quantity' => 0,
                 'note' => '',
                 'deposit_product_id' => $product->deposit_product_id,
@@ -457,6 +459,34 @@ trait ManagesProductCart
      *     stock: array<int, int|null>,
      * }
      */
+    /**
+     * Warenkorb mit den Preisen zum Zeitpunkt des Bonierens: eine
+     * Preisaktion kann beginnen oder enden, während etwas im
+     * Warenkorb liegt. Pfand und Rückgaben behalten ihren Preis.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    protected function pricedCart(): array
+    {
+        $resolver = app(PriceResolver::class);
+        $products = Product::query()
+            ->whereIn('id', collect($this->cart)->reject(fn (array $line) => ! empty($line['is_deposit']))->pluck('id'))
+            ->get()
+            ->keyBy('id');
+
+        $cart = $this->cart;
+
+        foreach ($cart as $key => $line) {
+            if (! empty($line['is_deposit']) || ! ($product = $products->get((int) $line['id']))) {
+                continue;
+            }
+
+            $cart[$key] = [...$line, ...$resolver->resolve($product)];
+        }
+
+        return $cart;
+    }
+
     protected function loadProductCatalog(): array
     {
         if (! $this->activeGroup) {
@@ -524,6 +554,9 @@ trait ManagesProductCart
                 : collect(),
 
             'products' => $products,
+
+            // Normal- bzw. Aktionspreis je Produkt
+            'prices' => $products->mapWithKeys(fn (Product $product) => [$product->id => app(PriceResolver::class)->resolve($product)])->all(),
 
             /*
              * Verbleibender Bestand je Produkt (null = unbegrenzt),

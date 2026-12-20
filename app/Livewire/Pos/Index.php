@@ -193,7 +193,7 @@ class Index extends Component
         try {
             $orderService->createOrder(
                 $tableId,
-                $this->cart,
+                $this->pricedCart(),
                 $printService,
                 reservationHolder: $this->cartHolder(),
                 deviceId: EnsureFloorDevice::resolveDevice(request())?->id,

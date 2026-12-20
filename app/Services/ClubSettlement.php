@@ -154,6 +154,85 @@ class ClubSettlement
     }
 
     /**
+     * Abrechnungen mehrerer Tage (z. B. einer Veranstaltung) zu einer
+     * zusammenfassen: Zeilen je Verein addieren, Verrechnungen je
+     * Vereinspaar saldieren.
+     *
+     * @param  iterable<array{clubs?: list<array<string, mixed>>, transfers?: list<array<string, mixed>>}>  $settlements
+     * @return array{clubs: list<array<string, mixed>>, transfers: list<array<string, mixed>>}
+     */
+    public static function merge(iterable $settlements): array
+    {
+        $fields = ['revenue', 'cash', 'card', 'invoice', 'house', 'voucher', 'helper', 'deposit', 'collected', 'owned'];
+        $rows = [];
+        $net = [];
+
+        foreach ($settlements as $settlement) {
+            foreach ($settlement['clubs'] ?? [] as $club) {
+                $id = (int) $club['id'];
+                $rows[$id] ??= [...$club, ...array_fill_keys($fields, 0.0)];
+
+                foreach ($fields as $field) {
+                    $rows[$id][$field] += (float) ($club[$field] ?? 0);
+                }
+            }
+
+            foreach ($settlement['transfers'] ?? [] as $transfer) {
+                [$from, $to] = [(int) $transfer['from_id'], (int) $transfer['to_id']];
+                [$a, $b, $sign] = $from < $to ? [$from, $to, 1] : [$to, $from, -1];
+
+                $net[$a.'-'.$b] = [
+                    'a' => $a,
+                    'b' => $b,
+                    'names' => [$from => $transfer['from'], $to => $transfer['to']] + ($net[$a.'-'.$b]['names'] ?? []),
+                    'amount' => ($net[$a.'-'.$b]['amount'] ?? 0) + $sign * (float) $transfer['amount'],
+                ];
+            }
+        }
+
+        $transfers = [];
+
+        foreach ($net as $pair) {
+            $amount = round($pair['amount'], 2);
+
+            if (abs($amount) < 0.005) {
+                continue;
+            }
+
+            [$from, $to] = $amount > 0 ? [$pair['a'], $pair['b']] : [$pair['b'], $pair['a']];
+
+            $transfers[] = [
+                'from_id' => $from,
+                'from' => $rows[$from]['name'] ?? $pair['names'][$from] ?? '',
+                'to_id' => $to,
+                'to' => $rows[$to]['name'] ?? $pair['names'][$to] ?? '',
+                'amount' => abs($amount),
+            ];
+        }
+
+        usort($transfers, fn (array $x, array $y) => $y['amount'] <=> $x['amount']);
+
+        $order = Club::ordered()->pluck('id')->flip();
+
+        return [
+            'clubs' => collect($rows)
+                ->map(function (array $club) use ($fields): array {
+                    foreach ($fields as $field) {
+                        $club[$field] = round($club[$field], 2);
+                    }
+
+                    $club['balance'] = round($club['collected'] - $club['owned'], 2);
+
+                    return $club;
+                })
+                ->sortBy(fn (array $club) => $order[$club['id']] ?? PHP_INT_MAX)
+                ->values()
+                ->all(),
+            'transfers' => $transfers,
+        ];
+    }
+
+    /**
      * Nur die Zahlen eines Vereins: seine Zeile und die Verrechnungen,
      * an denen er beteiligt ist.
      *

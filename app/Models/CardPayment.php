@@ -51,6 +51,8 @@ class CardPayment extends Model
         'selection',
         'invoice_recipient',
         'amount',
+        'tip_amount',
+        'terminal_tip',
         'currency',
         'channel',
         'card_reader_id',
@@ -74,6 +76,8 @@ class CardPayment extends Model
             'selection' => 'array',
             'invoice_recipient' => 'array',
             'amount' => 'decimal:2',
+            'tip_amount' => 'decimal:2',
+            'terminal_tip' => 'boolean',
             'completed_at' => 'datetime',
         ];
     }
@@ -81,6 +85,15 @@ class CardPayment extends Model
     public function amountInCents(): int
     {
         return (int) round((float) $this->amount * 100);
+    }
+
+    /**
+     * Abzubuchender Betrag: offene Positionen plus das in der Kassa
+     * eingegebene Trinkgeld (ein Terminal-Trinkgeld kommt dazu).
+     */
+    public function chargeInCents(): int
+    {
+        return (int) round(((float) $this->amount + (float) $this->tip_amount) * 100);
     }
 
     public function isPending(): bool

@@ -13,6 +13,9 @@ class SelfOrderItem extends Model
         'name',
         'quantity',
         'unit_price',
+        'regular_price',
+        'price_promotion_id',
+        'promotion_name',
         'note',
     ];
 
@@ -21,6 +24,7 @@ class SelfOrderItem extends Model
         return [
             'quantity' => 'integer',
             'unit_price' => 'decimal:2',
+            'regular_price' => 'decimal:2',
         ];
     }
 

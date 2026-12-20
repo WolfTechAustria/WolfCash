@@ -53,7 +53,7 @@ class DailySummaryReport
 
         $payments = Payment::query()
             ->whereDate('created_at', $date)
-            ->with(['order.table', 'order.items', 'items', 'device', 'helper'])
+            ->with(['order.table', 'order.items', 'items', 'device', 'user', 'helper'])
             ->latest('created_at')
             ->get();
 
@@ -105,6 +105,8 @@ class DailySummaryReport
                 'clubLabel' => $club?->name,
                 'helpers' => FestivalFigures::helpers($payments),
                 'discounts' => FestivalFigures::discounts($orders->flatMap(fn (Order $order) => $order->items)),
+                'tips' => FestivalFigures::tips($payments),
+                'promotions' => FestivalFigures::promotions($orders->flatMap(fn (Order $order) => $order->items)),
             ];
         }
 
@@ -155,6 +157,8 @@ class DailySummaryReport
             'clubLabel' => $club?->name,
             'helpers' => FestivalFigures::helpers($filteredPayments),
             'discounts' => FestivalFigures::discounts($filteredOrders->flatMap(fn (Order $order) => $order->items)),
+            'tips' => FestivalFigures::tips($filteredPayments),
+            'promotions' => FestivalFigures::promotions($filteredOrders->flatMap(fn (Order $order) => $order->items)),
         ];
     }
 
@@ -237,6 +241,8 @@ class DailySummaryReport
             'helper_amount' => round((float) $payments->where('payment_method', Payment::HELPER)->sum('amount'), 2),
             'discount_amount' => round($items->sum(fn (OrderItem $item) => $item->discount_amount), 2),
             ...$deposits,
+            'tip_amount' => round((float) $payments->sum('tip_amount'), 2),
+            'promotion_savings' => round(collect(FestivalFigures::promotions($items))->sum('savings'), 2),
             'open_amount' => max(0, round($openAmount, 2)),
             'payments_count' => $payments->count(),
             'cancellations_count' => $cancellations->count(),

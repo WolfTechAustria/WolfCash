@@ -47,6 +47,8 @@ class DailyClosingPdf
             'helpers' => $snapshot['helpers'] ?? [],
             'discounts' => $snapshot['discounts'] ?? [],
             'cashCounts' => $snapshot['cash_counts'] ?? [],
+            'tips' => $snapshot['tips'] ?? [],
+            'promotions' => $snapshot['promotions'] ?? [],
             'closedBy' => $this->userName($closing),
             'businessName' => Branding::name(),
             'generatedAt' => now(),
@@ -59,7 +61,7 @@ class DailyClosingPdf
      * @param  array<int, array<string, mixed>>  $orders
      * @return list<array{name: string, quantity: int, amount: float}>
      */
-    private function products(array $orders): array
+    public static function products(array $orders): array
     {
         $products = [];
 

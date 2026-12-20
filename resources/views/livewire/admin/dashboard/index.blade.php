@@ -496,6 +496,69 @@
                     'href' => $isAdmin ? route('admin.updates') : null,
                 ];
             }
+
+            // Fehler im Laravel-Log (24 h)
+            if ($server['log_errors'] !== null) {
+                $logCount = $server['log_errors']['count'];
+                $services[] = [
+                    'label' => 'Log-Fehler (24 h)',
+                    'ok' => $logCount === 0,
+                    'warn' => $logCount > 0 && $logCount < 10,
+                    'value' => $logCount === 0 ? 'keine' : $logCount.' Fehler',
+                    'detail' => $logCount === 0
+                        ? 'storage/logs'
+                        : ($isAdmin ? 'Antippen für die letzten Meldungen' : 'Admin informieren'),
+                    'action' => $logCount > 0 && $isAdmin ? 'openLogErrors' : null,
+                ];
+            }
+
+            // E-Mail-Versand
+            if ($server['mail'] !== null) {
+                $mail = $server['mail'];
+                $mailOkAt = $mail['last_success_at'];
+                $mailFailed = $mail['last_error'] && (! $mailOkAt || $mail['last_error_at']?->gt($mailOkAt));
+                $services[] = [
+                    'label' => 'E-Mail',
+                    'ok' => ! $mail['configured'] ? null : ! $mailFailed,
+                    'value' => ! $mail['configured'] ? 'nicht eingerichtet' : ($mailFailed ? 'Fehler' : ($mailOkAt ? 'zuletzt '.$mailOkAt->diffForHumans() : 'eingerichtet')),
+                    'detail' => $mailFailed
+                        ? \Illuminate\Support\Str::limit($mail['last_error'], 80)
+                        : ($mail['configured'] ? ($mailOkAt ? $mailOkAt->format('d.m.Y H:i') : 'noch nichts gesendet') : 'Einstellungen → E-Mail'),
+                    'href' => $isAdmin ? route('admin.settings') : null,
+                ];
+            }
+
+            // Systemzeit (Abweichung gegenüber dem Internet)
+            $clock = $server['clock'];
+            $clockOffset = $clock['offset_seconds'];
+            $clockAbs = $clockOffset === null ? null : abs($clockOffset);
+            $clockDiff = $clockAbs === null ? '' : ($clockAbs < 60 ? $clockAbs.' s' : $duration($clockAbs));
+            $services[] = [
+                'label' => 'Systemzeit',
+                'ok' => $clockAbs === null ? ($clock['ntp'] === false ? false : null) : $clockAbs < \App\Services\ServerMetrics::CLOCK_ERROR_SECONDS,
+                'warn' => $clockAbs !== null && $clockAbs >= \App\Services\ServerMetrics::CLOCK_WARN_SECONDS && $clockAbs < \App\Services\ServerMetrics::CLOCK_ERROR_SECONDS,
+                'value' => now()->format('H:i:s'),
+                'detail' => ($clockOffset === null
+                        ? 'Abgleich nicht möglich'
+                        : ($clockAbs < 2 ? 'genau' : ($clockOffset > 0 ? 'geht '.$clockDiff.' vor' : 'geht '.$clockDiff.' nach')))
+                    .($clock['ntp'] === false ? ' · NTP aus' : '')
+                    .' · '.$clock['timezone'],
+            ];
+
+            // HTTPS-Zertifikat
+            if ($server['ssl'] !== null) {
+                $ssl = $server['ssl'];
+                $sslDays = $ssl['days_left'];
+                $services[] = [
+                    'label' => 'SSL-Zertifikat',
+                    'ok' => $sslDays !== null && $sslDays >= 0,
+                    'warn' => $sslDays !== null && $sslDays >= 0 && $sslDays < \App\Services\ServerMetrics::SSL_WARN_DAYS,
+                    'value' => $sslDays === null ? 'nicht prüfbar' : ($sslDays < 0 ? 'abgelaufen' : 'noch '.$sslDays.' '.($sslDays === 1 ? 'Tag' : 'Tage')),
+                    'detail' => $ssl['valid_until']
+                        ? $ssl['host'].' · bis '.$ssl['valid_until']->format('d.m.Y')
+                        : $ssl['host'].($ssl['error'] ? ' · '.\Illuminate\Support\Str::limit($ssl['error'], 60) : ''),
+                ];
+            }
         @endphp
 
         <div class="mt-6 grid grid-cols-1 gap-3 border-t border-line pt-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -526,5 +589,26 @@
             @endforeach
         </div>
     </section>
+
+    {{-- Letzte Log-Fehler (Admins) --}}
+    @if($showLogErrors && $server['log_errors'])
+        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" wire:click.self="closeLogErrors">
+            <div class="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-line bg-surface p-5">
+                <div class="mb-3 flex items-center justify-between gap-3">
+                    <p class="font-display text-lg font-semibold">Log-Fehler der letzten 24 Stunden ({{ $server['log_errors']['count'] }})</p>
+                    <button type="button" wire:click="closeLogErrors" class="rounded-lg border border-line px-3 py-1 text-sm">Schließen</button>
+                </div>
+                <p class="mb-3 text-xs text-dim">Die neuesten {{ count($server['log_errors']['latest']) }} Meldungen aus storage/logs. Bei wiederholten Fehlern den Support mit diesen Zeilen informieren.</p>
+                <div class="divide-y divide-line text-sm">
+                    @foreach($server['log_errors']['latest'] as $entry)
+                        <div class="py-2">
+                            <p class="text-xs text-dim">{{ \Illuminate\Support\Carbon::parse($entry['at'])->format('d.m. H:i:s') }} · <span class="text-occupied">{{ $entry['level'] }}</span></p>
+                            <p class="break-words font-mono text-xs">{{ $entry['message'] }}</p>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        </div>
+    @endif
 
 </div>

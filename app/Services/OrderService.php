@@ -117,6 +117,11 @@ class OrderService
                     'price' =>
                         $item['price'],
 
+                    // Preisaktion (Snapshot wie der Preis)
+                    'regular_price' => $item['regular_price'] ?? null,
+                    'price_promotion_id' => $item['price_promotion_id'] ?? null,
+                    'promotion_name' => $item['promotion_name'] ?? null,
+
                     'note' =>
                         $item['note']
                         ?? null,

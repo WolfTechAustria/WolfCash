@@ -518,6 +518,52 @@
 
             </div>
 
+            <div class="mt-4 flex items-start justify-between gap-5 rounded-xl bg-surface-2 p-4">
+                <div>
+                    <p class="font-medium">Trinkgeld in der Kasse</p>
+                    <p class="mt-1 text-sm text-dim">Beim Abrechnen kann der Kellner vor der Kartenzahlung Trinkgeld eingeben (aufrunden oder Betrag). Trinkgeld zählt nicht zum Umsatz und wird je Kellner ausgewiesen.</p>
+                    @if($tipsEnabled)
+                        <p class="mt-2 text-xs font-medium text-free">Trinkgeld-Eingabe aktiv</p>
+                    @else
+                        <p class="mt-2 text-xs font-medium text-occupied">Trinkgeld-Eingabe aus</p>
+                    @endif
+                </div>
+                <label class="relative inline-flex shrink-0 cursor-pointer items-center">
+                    <input type="checkbox" wire:model.live="tipsEnabled" class="peer sr-only">
+                    <span class="h-7 w-12 rounded-full bg-line transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40"></span>
+                    <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
+                </label>
+            </div>
+
+            <div class="mt-4 flex items-start justify-between gap-5 rounded-xl bg-surface-2 p-4">
+                <div>
+                    <p class="font-medium">Trinkgeld am Terminal abfragen</p>
+                    <p class="mt-1 text-sm text-dim">Das SumUp-Terminal bietet dem Gast drei Prozentsätze an, wenn in der Kasse kein Trinkgeld eingegeben wurde. Gilt nicht für Tap to Pay; Solo ab Software 3.3.38.</p>
+                    @if($terminalTipsEnabled)
+                        <p class="mt-2 text-xs font-medium text-free">Auswahl am Terminal aktiv</p>
+                    @else
+                        <p class="mt-2 text-xs font-medium text-occupied">Auswahl am Terminal aus</p>
+                    @endif
+                </div>
+                <label class="relative inline-flex shrink-0 cursor-pointer items-center">
+                    <input type="checkbox" wire:model.live="terminalTipsEnabled" class="peer sr-only">
+                    <span class="h-7 w-12 rounded-full bg-line transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40"></span>
+                    <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
+                </label>
+            </div>
+
+            @if($terminalTipsEnabled)
+                <div class="mt-3 rounded-xl bg-surface-2 p-4">
+                    <label for="terminal-tip-rates" class="font-medium">Prozentsätze am Terminal</label>
+                    <p class="mt-1 text-sm text-dim">Genau drei Werte, durch Komma getrennt.</p>
+                    <input id="terminal-tip-rates" type="text" wire:model="terminalTipRates" placeholder="5, 10, 15"
+                        class="mt-2 w-full max-w-xs rounded-xl border border-line bg-surface px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none">
+                    @error('terminalTipRates')
+                        <p class="mt-1 text-sm text-occupied">{{ $message }}</p>
+                    @enderror
+                </div>
+            @endif
+
         </section>
 
         <section class="rounded-2xl border border-line bg-surface p-5">
@@ -686,6 +732,11 @@
     {{-- Eigene Komponente mit eigenem Speichern (Passwort verschlüsselt) --}}
     <div class="mt-5">
         <livewire:admin.settings.mail-settings-form />
+    </div>
+
+    {{-- Vereinslogo der Startseite (sofort gespeichert) --}}
+    <div class="mt-5">
+        <livewire:admin.settings.start-logo-form />
     </div>
 
     <div class="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-occupied/30 bg-surface p-4">

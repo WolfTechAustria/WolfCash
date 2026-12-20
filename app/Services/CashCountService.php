@@ -109,6 +109,8 @@ class CashCountService
             'float' => round($float, 2),
             'cash_sales' => $cashSales,
             'expected' => round($float + $cashSales, 2),
+            // Kartentrinkgeld des ganzen Tages: an den Kellner auszuzahlen
+            'card_tips' => $this->cardTips($deviceId, $userId, $date),
             'counts' => $own->filter(fn (CashCount $count) => $count->isCounted())->values(),
         ];
     }
@@ -289,6 +291,22 @@ class CashCountService
             )
             ->when($after, fn ($q) => $q->where('created_at', '>', $after))
             ->sum('amount'), 2);
+    }
+
+    /**
+     * Kartentrinkgeld des Tages (an den Kellner auszuzahlen).
+     */
+    private function cardTips(?int $deviceId, ?int $userId, CarbonInterface $date): float
+    {
+        return round((float) Payment::query()
+            ->whereDate('created_at', $date)
+            ->where('tip_amount', '>', 0)
+            ->when(
+                $deviceId !== null,
+                fn ($query) => $query->where('device_id', $deviceId),
+                fn ($query) => $query->whereNull('device_id')->where('user_id', $userId)
+            )
+            ->sum('tip_amount'), 2);
     }
 
     /**

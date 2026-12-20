@@ -64,6 +64,7 @@ class SystemResetService
             'table_order_sessions',
             'daily_closings',
             'cash_counts',
+            'events',
         ],
         self::CATEGORY_TABLES => ['tables'],
         self::CATEGORY_PRODUCTS => [
@@ -71,6 +72,7 @@ class SystemResetService
             'product_categories',
             'product_groups',
             'product_reservations',
+            'price_promotions',
         ],
         self::CATEGORY_PRINTING => ['printers', 'production_stations'],
         self::CATEGORY_DEVICES => ['devices', 'mobile_session_codes'],
@@ -114,6 +116,7 @@ class SystemResetService
                 'Zahlungen' => DB::table('payments')->count(),
                 'Self-Order-Bestellungen' => DB::table('self_orders')->count(),
                 'Tagesabschlüsse' => DB::table('daily_closings')->count(),
+                'Veranstaltungen' => DB::table('events')->count(),
             ];
         }
 
@@ -128,6 +131,7 @@ class SystemResetService
                 'Produkte' => DB::table('products')->count(),
                 'Kategorien' => DB::table('product_categories')->count(),
                 'Produktgruppen' => DB::table('product_groups')->count(),
+                'Preisaktionen' => DB::table('price_promotions')->count(),
             ];
         }
 
@@ -181,6 +185,7 @@ class SystemResetService
             $data['table_order_sessions'] = DB::table('table_order_sessions')->get();
             $data['daily_closings'] = DB::table('daily_closings')->get();
             $data['cash_counts'] = DB::table('cash_counts')->get();
+            $data['events'] = DB::table('events')->get();
         }
 
         if (in_array(self::CATEGORY_TABLES, $categories, true)) {
@@ -191,6 +196,9 @@ class SystemResetService
             $data['products'] = DB::table('products')->get();
             $data['product_categories'] = DB::table('product_categories')->get();
             $data['product_groups'] = DB::table('product_groups')->get();
+            $data['price_promotions'] = DB::table('price_promotions')->get();
+            $data['price_promotion_product'] = DB::table('price_promotion_product')->get();
+            $data['price_promotion_category'] = DB::table('price_promotion_category')->get();
         }
 
         if (in_array(self::CATEGORY_PRINTING, $categories, true)) {
@@ -250,10 +258,12 @@ class SystemResetService
                 DB::table('orders')->delete();
                 DB::table('daily_closings')->delete();
                 DB::table('cash_counts')->delete();
+                DB::table('events')->delete();
                 DB::table('staff_messages')->delete();
             }
 
             if (in_array(self::CATEGORY_PRODUCTS, $categories, true)) {
+                DB::table('price_promotions')->delete();
                 DB::table('products')->delete();
                 DB::table('product_categories')->delete();
                 DB::table('product_groups')->delete();
@@ -295,6 +305,9 @@ class SystemResetService
                 $storedKeys = DB::table('settings')->pluck('key')->all();
 
                 DB::table('settings')->delete();
+
+                // Hochgeladenes Logo der Startseite gehört zu den Einstellungen
+                \App\Support\StartLogo::deleteFiles();
 
                 foreach (array_unique([...Setting::keys(), ...$storedKeys]) as $key) {
                     Cache::forget('setting:'.$key);

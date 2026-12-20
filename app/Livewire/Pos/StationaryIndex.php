@@ -87,7 +87,7 @@ class StationaryIndex extends Component
         try {
             $orderService->createOrder(
                 tableId: $this->table->id,
-                cart: $this->cart,
+                cart: $this->pricedCart(),
                 printService: null,
                 source: Order::SOURCE_STATIONARY,
                 onOrderCreated: fn (Order $order, array $createdItems) =>

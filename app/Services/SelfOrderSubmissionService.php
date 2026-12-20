@@ -138,6 +138,10 @@ class SelfOrderSubmissionService
                     'price' =>
                         (float) $item->unit_price,
 
+                    'regular_price' => $item->regular_price !== null ? (float) $item->regular_price : null,
+                    'price_promotion_id' => $item->price_promotion_id,
+                    'promotion_name' => $item->promotion_name,
+
                     'note' =>
                         $item->note,
 

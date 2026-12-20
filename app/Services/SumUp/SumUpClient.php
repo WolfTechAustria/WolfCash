@@ -95,6 +95,8 @@ class SumUpClient
         string $foreignTransactionId,
         string $description,
         ?string $returnUrl,
+        ?array $tipRates = null,
+        int $tipTimeout = 60,
     ): array {
         $payload = [
             'total_amount' => [
@@ -112,6 +114,16 @@ class SumUpClient
 
         if ($returnUrl !== null) {
             $payload['return_url'] = $returnUrl;
+        }
+
+        /*
+         * Trinkgeld am Terminal: genau drei Prozentsätze als Anteil
+         * (0.05 = 5 %); der Gast wählt am Solo, SumUp bucht den
+         * Gesamtbetrag ab (tip_amount in der Transaktion).
+         */
+        if ($tipRates !== null) {
+            $payload['tip_rates'] = array_map(fn (int $rate) => round($rate / 100, 2), $tipRates);
+            $payload['tip_timeout'] = max(30, min(120, $tipTimeout));
         }
 
         $data = $this->send(

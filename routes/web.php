@@ -48,6 +48,9 @@ use App\Http\Controllers\Admin\SumUpOAuthController;
 
 Route::view('/', 'welcome');
 
+// Vereinslogo der Startseite (Admin → Einstellungen → Logo)
+Route::get('/logo', \App\Http\Controllers\StartLogoController::class)->name('start-logo');
+
 // Lade-Overlay auf allen Geräten während einer Update-Installation
 // (resources/js/update-overlay.js); im Wartungsmodus 503.
 Route::get('/system/update-status', fn (\App\Services\UpdateManager $updates) => response()
@@ -209,6 +212,13 @@ Route::middleware('auth')->group(function () {
         Route::get('/cash-counts', \App\Livewire\Admin\CashCounts\Index::class)
             ->name('admin.cash-counts');
 
+        // Veranstaltungen: Gesamtauswertung über mehrere Tagesabschlüsse
+        Route::get('/events', \App\Livewire\Admin\Events\Index::class)
+            ->name('admin.events');
+
+        Route::get('/events/{event}', \App\Livewire\Admin\Events\Show::class)
+            ->name('admin.events.show');
+
         // Verkaufsstatistik
         Route::get(
             '/product-reports',
@@ -259,6 +269,10 @@ Route::middleware('auth')->group(function () {
             // Helfer mit Verpflegungs-Kontingent und Helferkarten
             Route::get('/helpers', \App\Livewire\Admin\Helpers\Index::class)
                 ->name('admin.helpers');
+
+            // Preisaktionen (z. B. Happy Hour)
+            Route::get('/price-promotions', \App\Livewire\Admin\PricePromotions\Index::class)
+                ->name('admin.price-promotions');
 
             // Speisekarte (Vereins-Admins: nur eigene Kategorien/Produkte)
             Route::get('/products', ProductsIndex::class)

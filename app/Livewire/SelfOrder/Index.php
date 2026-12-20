@@ -13,6 +13,7 @@ use App\Models\SelfOrder;
 use App\Models\SelfOrderItem;
 use Illuminate\Support\Facades\DB;
 use App\Services\SelfOrderPaymentService;
+use App\Services\PriceResolver;
 use App\Services\StockService;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
@@ -229,8 +230,8 @@ class Index extends Component
                 'name' =>
                     $product->name,
 
-                'price' =>
-                    (float) $product->price,
+                // Normal- oder Aktionspreis (Preisaktionen)
+                ...app(PriceResolver::class)->resolve($product),
 
                 'quantity' =>
                     0,
@@ -559,8 +560,11 @@ class Index extends Component
                         );
                     }
 
+                    // Preis zum Zeitpunkt der Bestellung (ggf. Preisaktion)
+                    $resolved = app(PriceResolver::class)->resolve($product);
+
                     $unitPrice = round(
-                        (float) $product->price,
+                        $resolved['price'],
                         2
                     );
 
@@ -582,6 +586,9 @@ class Index extends Component
                         'name' => $product->name,
                         'quantity' => $quantity,
                         'unit_price' => $unitPrice,
+                        'regular_price' => $resolved['regular_price'],
+                        'price_promotion_id' => $resolved['price_promotion_id'],
+                        'promotion_name' => $resolved['promotion_name'],
                         'note' => $note !== ''
                             ? $note
                             : null,
@@ -674,6 +681,10 @@ class Index extends Component
 
                         'unit_price' =>
                             $item['unit_price'],
+
+                        'regular_price' => $item['regular_price'] ?? null,
+                        'price_promotion_id' => $item['price_promotion_id'] ?? null,
+                        'promotion_name' => $item['promotion_name'] ?? null,
 
                         'note' =>
                             $item['note'],
@@ -823,6 +834,8 @@ class Index extends Component
 
                 'products' =>
                     $products,
+
+                'prices' => $products->mapWithKeys(fn (Product $product) => [$product->id => app(PriceResolver::class)->resolve($product)])->all(),
 
                 /*
                  * Verbleibender Bestand abzüglich aller

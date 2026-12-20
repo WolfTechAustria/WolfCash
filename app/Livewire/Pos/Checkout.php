@@ -94,6 +94,15 @@ class Checkout extends Component
     public ?int $printingReceiptPaymentId = null;
 
     /*
+     * Trinkgeld für die nächste Kartenzahlung (zusätzlich abgebucht).
+     */
+    public float $tip = 0.0;
+
+    public bool $showTip = false;
+
+    public string $tipInput = '';
+
+    /*
      * Rabatt-Popup (auf die aktuelle Auswahl).
      */
     public bool $showDiscount = false;
@@ -702,6 +711,108 @@ class Checkout extends Component
     }
 
     /*
+     * Trinkgeld-Eingabe in der Kassa (nur bei Kartenzahlung).
+     */
+    public function getTipsEnabledProperty(): bool
+    {
+        return $this->cardPaymentEnabled && Setting::tipsEnabled();
+    }
+
+    /**
+     * Betrag, auf den sich die Vorschläge beziehen: Auswahl, sonst Rest.
+     */
+    public function getTipBaseProperty(): float
+    {
+        return $this->selectedForPayment !== [] && $this->selectedTotal > 0
+            ? round($this->selectedTotal, 2)
+            : round(max(0, $this->openAmount), 2);
+    }
+
+    /**
+     * „Aufrunden auf“: nächster ganzer, Fünfer- und Zehner-Betrag.
+     *
+     * @return list<float>
+     */
+    public function getTipRoundUpOptionsProperty(): array
+    {
+        $base = $this->tipBase;
+
+        if ($base <= 0) {
+            return [];
+        }
+
+        return collect([1, 5, 10])
+            ->map(function (int $step) use ($base): float {
+                $total = ceil(round($base / $step, 6)) * $step;
+
+                return (float) ($total - $base < 0.005 ? $total + $step : $total);
+            })
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    public function openTip(): void
+    {
+        if (! $this->tipsEnabled) {
+            return;
+        }
+
+        $this->resetErrorBag('tipInput');
+        $this->tipInput = $this->tip > 0 ? number_format($this->tip, 2, ',', '') : '';
+        $this->showTip = true;
+    }
+
+    public function closeTip(): void
+    {
+        $this->showTip = false;
+    }
+
+    /**
+     * Gast nennt den Gesamtbetrag („mach 50“): Trinkgeld = Differenz.
+     */
+    public function setTipTotal(float $total): void
+    {
+        $this->storeTip(round($total - $this->tipBase, 2));
+    }
+
+    public function applyTip(): void
+    {
+        $value = str_replace(',', '.', trim($this->tipInput));
+
+        if ($value === '') {
+            $this->storeTip(0);
+
+            return;
+        }
+
+        if (! is_numeric($value)) {
+            $this->addError('tipInput', 'Bitte einen Betrag eingeben, z. B. 2,50.');
+
+            return;
+        }
+
+        $this->storeTip(round((float) $value, 2));
+    }
+
+    public function clearTip(): void
+    {
+        $this->storeTip(0);
+    }
+
+    private function storeTip(float $tip): void
+    {
+        if ($tip < 0 || $tip > 500) {
+            $this->addError('tipInput', 'Das Trinkgeld muss zwischen 0 und 500 € liegen.');
+
+            return;
+        }
+
+        $this->tip = $tip;
+        $this->showTip = false;
+    }
+
+    /*
      * An der stationären Kassa werden Bons verkauft, nicht eingelöst.
      */
     public function getVoucherPaymentEnabledProperty(): bool
@@ -906,14 +1017,16 @@ class Checkout extends Component
                     $mode,
                     $selection,
                     $amount,
-                    $this->invoiceRecipientPayload()
+                    $this->invoiceRecipientPayload(),
+                    tip: $this->tipsEnabled ? $this->tip : 0.0,
                 )
                 : $cardPaymentService->start(
                     $this->order,
                     $mode,
                     $selection,
                     $amount,
-                    $this->invoiceRecipientPayload()
+                    $this->invoiceRecipientPayload(),
+                    tip: $this->tipsEnabled ? $this->tip : 0.0,
                 );
         } catch (CardPaymentException $exception) {
             $this->paymentError($exception->getMessage());
@@ -928,7 +1041,7 @@ class Checkout extends Component
                 'tap-to-pay-start',
                 payment: [
                     'requestId' => (string) $cardPayment->id,
-                    'amountCents' => $cardPayment->amountInCents(),
+                    'amountCents' => $cardPayment->chargeInCents(),
                     'currency' => $cardPayment->currency,
                     'foreignTransactionId' => $cardPayment->foreign_transaction_id,
                 ],
@@ -1044,10 +1157,16 @@ class Checkout extends Component
      */
     private function cardPaymentSucceeded(CardPayment $cardPayment): void
     {
+        $tip = (float) ($cardPayment->payment?->tip_amount ?? 0);
+
         $this->dispatch(
             'card-payment-succeeded',
-            amount: number_format((float) $cardPayment->amount, 2, ',', '.'),
+            amount: number_format((float) $cardPayment->amount + $tip, 2, ',', '.'),
+            tip: $tip > 0 ? number_format($tip, 2, ',', '.') : null,
         );
+
+        // Trinkgeld gilt nur für diese Zahlung
+        $this->tip = 0.0;
 
         $this->afterPayment($cardPayment->payment);
     }

@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\Printer;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -33,6 +35,17 @@ class ServerMetrics
     /** Ergebnis der Drucker-Erreichbarkeit so lange zwischenspeichern. */
     public const PRINTER_CACHE_SECONDS = 60;
 
+    /** Abweichung der Systemzeit: ab hier Warnung bzw. Fehler (Sekunden). */
+    public const CLOCK_WARN_SECONDS = 60;
+
+    public const CLOCK_ERROR_SECONDS = 300;
+
+    /** Zertifikat läuft in weniger Tagen ab: Warnung. */
+    public const SSL_WARN_DAYS = 14;
+
+    /** Referenz für die Uhrzeit (Date-Header); GitHub ist ohnehin die Update-Quelle. */
+    public const CLOCK_REFERENCE_URL = 'https://github.com';
+
     public function collect(): array
     {
         return [
@@ -52,7 +65,252 @@ class ServerMetrics
             'backup' => $this->backup(),
             'code' => $this->code(),
             'update' => $this->update(),
+            'log_errors' => $this->logErrors(),
+            'mail' => $this->mail(),
+            'clock' => $this->clock(),
+            'ssl' => $this->ssl(),
         ];
+    }
+
+    /**
+     * Fehler im Laravel-Log der letzten 24 Stunden (ERROR und schlimmer).
+     *
+     * @return array{count: int, latest: list<array{at: string, level: string, message: string}>}|null
+     */
+    private function logErrors(): ?array
+    {
+        try {
+            return Cache::remember('metrics:log-errors', 60, function (): array {
+                $entries = [];
+
+                foreach ($this->logFiles() as $file) {
+                    $entries = [...$entries, ...self::parseLogErrors(self::tail($file, 1024 * 1024), now()->subDay())];
+                }
+
+                usort($entries, fn (array $a, array $b) => strcmp($b['at'], $a['at']));
+
+                return [
+                    'count' => count($entries),
+                    'latest' => array_slice($entries, 0, 10),
+                ];
+            });
+        } catch (Throwable $exception) {
+            return null;
+        }
+    }
+
+    /**
+     * Log-Dateien von heute und gestern (einzelne oder tägliche Datei).
+     *
+     * @return list<string>
+     */
+    private function logFiles(): array
+    {
+        $dir = storage_path('logs');
+
+        return array_values(array_filter([
+            $dir.'/laravel.log',
+            $dir.'/laravel-'.now()->format('Y-m-d').'.log',
+            $dir.'/laravel-'.now()->subDay()->format('Y-m-d').'.log',
+        ], 'is_file'));
+    }
+
+    /**
+     * Die letzten Bytes einer Datei (große Logs nicht ganz lesen).
+     */
+    public static function tail(string $path, int $bytes): string
+    {
+        $size = (int) @filesize($path);
+        $handle = @fopen($path, 'rb');
+
+        if (! $handle) {
+            return '';
+        }
+
+        if ($size > $bytes) {
+            fseek($handle, -$bytes, SEEK_END);
+            fgets($handle); // angeschnittene erste Zeile verwerfen
+        }
+
+        $content = (string) stream_get_contents($handle);
+        fclose($handle);
+
+        return $content;
+    }
+
+    /**
+     * @return list<array{at: string, level: string, message: string}>
+     */
+    public static function parseLogErrors(string $content, Carbon $since): array
+    {
+        preg_match_all(
+            '/^\[(\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2})[^\]]*\] [\w-]+\.(ERROR|CRITICAL|ALERT|EMERGENCY): (.*)$/m',
+            $content,
+            $matches,
+            PREG_SET_ORDER
+        );
+
+        $entries = [];
+
+        foreach ($matches as [, $at, $level, $message]) {
+            $time = rescue(fn () => Carbon::parse($at), null, false);
+
+            if (! $time || $time->lt($since)) {
+                continue;
+            }
+
+            $entries[] = [
+                'at' => $time->format('Y-m-d H:i:s'),
+                'level' => $level,
+                'message' => mb_substr(trim($message), 0, 300),
+            ];
+        }
+
+        return $entries;
+    }
+
+    /**
+     * @return array{configured: bool, last_success_at: ?Carbon, last_error: ?string, last_error_at: ?Carbon}|null
+     */
+    private function mail(): ?array
+    {
+        try {
+            $mail = app(MailSettings::class);
+
+            return ['configured' => $mail->isConfigured(), ...$mail->status()];
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return null;
+        }
+    }
+
+    /**
+     * Abweichung der Serveruhr gegenüber dem Date-Header eines
+     * Zeitservers im Netz (stündlich geprüft). Positiv = Server geht vor.
+     *
+     * @return array{offset_seconds: ?int, ntp: ?bool, timezone: string}
+     */
+    private function clock(): array
+    {
+        $offset = ! config('services.clock_check.enabled', true) ? ['offset' => null] : Cache::remember('metrics:clock-offset', 3600, function (): array {
+            try {
+                $before = microtime(true);
+                $response = Http::timeout(5)->head(self::CLOCK_REFERENCE_URL);
+                $after = microtime(true);
+
+                $date = $response->header('Date');
+
+                return ['offset' => $date !== '' ? self::clockOffset($date, ($before + $after) / 2) : null];
+            } catch (Throwable) {
+                return ['offset' => null];
+            }
+        });
+
+        return [
+            'offset_seconds' => $offset['offset'] ?? null,
+            'ntp' => $this->ntpSynchronized(),
+            'timezone' => (string) config('app.timezone'),
+        ];
+    }
+
+    /**
+     * Abweichung in Sekunden zwischen eigener Zeit (Unix) und einem
+     * HTTP-Date-Header (Auflösung 1 s).
+     */
+    public static function clockOffset(string $dateHeader, float $localTime): ?int
+    {
+        $remote = strtotime($dateHeader);
+
+        return $remote === false ? null : (int) round($localTime - $remote);
+    }
+
+    /**
+     * Linux: Zeitabgleich per NTP aktiv? (null = nicht prüfbar)
+     */
+    private function ntpSynchronized(): ?bool
+    {
+        if (PHP_OS_FAMILY !== 'Linux' || ! function_exists('shell_exec')) {
+            return null;
+        }
+
+        return Cache::remember('metrics:ntp', 3600, function (): ?bool {
+            $value = trim((string) @shell_exec('timedatectl show -p NTPSynchronized --value 2>/dev/null'));
+
+            return match ($value) {
+                'yes' => true,
+                'no' => false,
+                default => null,
+            };
+        });
+    }
+
+    /**
+     * HTTPS-Zertifikat der öffentlichen Adresse (APP_URL): Restlaufzeit.
+     * null = keine HTTPS-Adresse bzw. lokaler Name.
+     *
+     * @return array{host: string, valid_until: ?Carbon, days_left: ?int, error: ?string}|null
+     */
+    private function ssl(): ?array
+    {
+        $url = (string) config('app.url');
+        $host = (string) parse_url($url, PHP_URL_HOST);
+
+        if (! str_starts_with($url, 'https://') || $host === '' || filter_var($host, FILTER_VALIDATE_IP) || $host === 'localhost' || str_ends_with($host, '.test') || str_ends_with($host, '.local')) {
+            return null;
+        }
+
+        $port = (int) (parse_url($url, PHP_URL_PORT) ?: 443);
+
+        $result = Cache::get('metrics:ssl:'.$host);
+
+        if ($result === null) {
+            $result = $this->fetchCertificate($host, $port);
+            // Fehler nur kurz merken, damit eine Erneuerung bald sichtbar wird
+            Cache::put('metrics:ssl:'.$host, $result, $result['error'] ? 900 : 21600);
+        }
+
+        $validUntil = $result['valid_until'] ? Carbon::createFromTimestamp($result['valid_until']) : null;
+
+        return [
+            'host' => $host,
+            'valid_until' => $validUntil,
+            'days_left' => $validUntil ? (int) floor(now()->diffInDays($validUntil, false)) : null,
+            'error' => $result['error'],
+        ];
+    }
+
+    /**
+     * @return array{valid_until: ?int, error: ?string}
+     */
+    private function fetchCertificate(string $host, int $port): array
+    {
+        try {
+            $context = stream_context_create(['ssl' => [
+                'capture_peer_cert' => true,
+                'verify_peer' => false,
+                'verify_peer_name' => false,
+                'SNI_enabled' => true,
+                'peer_name' => $host,
+            ]]);
+
+            $client = @stream_socket_client('ssl://'.$host.':'.$port, $errno, $errstr, 5, STREAM_CLIENT_CONNECT, $context);
+
+            if (! $client) {
+                return ['valid_until' => null, 'error' => $errstr !== '' ? $errstr : 'nicht erreichbar'];
+            }
+
+            $params = stream_context_get_params($client);
+            fclose($client);
+
+            $cert = openssl_x509_parse($params['options']['ssl']['peer_certificate'] ?? '');
+
+            return isset($cert['validTo_time_t'])
+                ? ['valid_until' => (int) $cert['validTo_time_t'], 'error' => null]
+                : ['valid_until' => null, 'error' => 'Zertifikat nicht lesbar'];
+        } catch (Throwable $exception) {
+            return ['valid_until' => null, 'error' => mb_substr($exception->getMessage(), 0, 120)];
+        }
     }
 
     /**

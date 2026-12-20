@@ -1,4 +1,4 @@
-@props(['summary' => [], 'helpers' => [], 'discounts' => [], 'cashCounts' => null])
+@props(['summary' => [], 'helpers' => [], 'discounts' => [], 'cashCounts' => null, 'tips' => [], 'promotions' => []])
 
 @php
     $euro = fn ($value) => number_format((float) $value, 2, ',', '.').' €';
@@ -6,10 +6,12 @@
     $hasHelpers = $helpers !== [];
     $hasDiscounts = $discounts !== [];
     $hasCounts = ! empty($cashCounts);
+    $hasTips = $tips !== [];
+    $hasPromotions = $promotions !== [];
 @endphp
 
-{{-- Festbetrieb: Pfand, Helfer, Rabatte, Kassensturz --}}
-@if($hasDeposit || $hasHelpers || $hasDiscounts || $hasCounts)
+{{-- Festbetrieb: Pfand, Helfer, Rabatte, Trinkgeld, Preisaktionen, Kassensturz --}}
+@if($hasDeposit || $hasHelpers || $hasDiscounts || $hasCounts || $hasTips || $hasPromotions)
     <section {{ $attributes->merge(['class' => 'mb-6 flex flex-col gap-4']) }}>
 
         @if($hasDeposit)
@@ -77,6 +79,42 @@
                             @endforeach
                         </tbody>
                     </table>
+                </div>
+            </div>
+        @endif
+
+        @if($hasPromotions)
+            <div class="rounded-2xl border border-line bg-surface p-4">
+                <div class="flex items-baseline justify-between gap-3">
+                    <h2 class="font-display text-lg font-semibold">Preisaktionen</h2>
+                    <span class="text-sm text-dim tabular-nums">Nachlass {{ $euro(collect($promotions)->sum('savings')) }}</span>
+                </div>
+                <p class="mt-1 text-xs text-dim">Der Umsatz enthält bereits den Aktionspreis.</p>
+                <div class="mt-2 divide-y divide-line text-sm">
+                    @foreach($promotions as $promotion)
+                        <div class="flex flex-wrap justify-between gap-3 py-1.5">
+                            <span>{{ $promotion['name'] }} <span class="text-dim">· {{ $promotion['quantity'] }} Stück</span></span>
+                            <span class="tabular-nums text-dim">Umsatz {{ $euro($promotion['revenue']) }} · Nachlass {{ $euro($promotion['savings']) }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
+        @if($hasTips)
+            <div class="rounded-2xl border border-line bg-surface p-4">
+                <div class="flex items-baseline justify-between gap-3">
+                    <h2 class="font-display text-lg font-semibold">Trinkgeld (Karte)</h2>
+                    <span class="font-display font-semibold tabular-nums">{{ $euro(collect($tips)->sum('amount')) }}</span>
+                </div>
+                <p class="mt-1 text-xs text-dim">Kein Umsatz. Zusätzlich zur Kartenzahlung abgebucht und an die Kellner auszuzahlen.</p>
+                <div class="mt-2 divide-y divide-line text-sm">
+                    @foreach($tips as $tip)
+                        <div class="flex justify-between gap-3 py-1.5">
+                            <span>{{ $tip['name'] }} <span class="text-dim">· {{ $tip['count'] }} Zahlung{{ $tip['count'] === 1 ? '' : 'en' }}</span></span>
+                            <span class="tabular-nums">{{ $euro($tip['amount']) }}</span>
+                        </div>
+                    @endforeach
                 </div>
             </div>
         @endif

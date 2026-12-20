@@ -7,6 +7,22 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OrderItem extends Model
 {
+    /**
+     * Preis-Snapshot neben dem Preis: Preisaktion und Rabatt. Wird beim
+     * Abspalten einer Teilmenge mitkopiert.
+     */
+    public const PRICE_SNAPSHOT_FIELDS = [
+        'regular_price',
+        'price_promotion_id',
+        'promotion_name',
+        'list_price',
+        'discount_percent',
+        'discount_reason',
+        'discounted_by_device_id',
+        'discounted_by_user_id',
+        'discounted_at',
+    ];
+
     protected $fillable = [
         'order_id',
         'product_id',
@@ -15,6 +31,9 @@ class OrderItem extends Model
         'price',
         'is_deposit',
         'list_price',
+        'regular_price',
+        'price_promotion_id',
+        'promotion_name',
         'discount_percent',
         'discount_reason',
         'discounted_by_device_id',

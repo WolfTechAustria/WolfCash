@@ -113,6 +113,8 @@ class ClosingSnapshot
         $snapshot['helpers'] = $filterClub('helpers');
         $snapshot['discounts'] = $filterClub('discounts');
         $snapshot['cash_counts'] = $filterClub('cash_counts');
+        $snapshot['tips'] = $filterClub('tips');
+        $snapshot['promotions'] = $filterClub('promotions');
 
         $snapshot['summary'] = array_merge($snapshot['summary'] ?? [], [
             'orders_total' => $orders->count(),
@@ -133,6 +135,8 @@ class ClosingSnapshot
             'deposit_returned' => $depositReturned,
             'deposit_balance' => round($depositCollected - $depositReturned, 2),
             'cash_difference' => round(collect($snapshot['cash_counts'])->sum('difference'), 2),
+            'tip_amount' => round(collect($snapshot['tips'])->sum('amount'), 2),
+            'promotion_savings' => round(collect($snapshot['promotions'])->sum('savings'), 2),
             'payments_count' => $payments->count(),
             'cancellations_count' => $cancellations->count(),
             'cancelled_quantity' => (int) $cancellations->sum('quantity'),
@@ -164,6 +168,8 @@ class ClosingSnapshot
             'helpers' => [],
             'discounts' => [],
             'cash_counts' => [],
+            'tips' => [],
+            'promotions' => [],
             'club_filter' => ['id' => $club->id, 'name' => $club->name],
         ]);
     }

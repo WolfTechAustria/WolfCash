@@ -12,7 +12,13 @@
 </head>
 <body class="flex min-h-screen flex-col items-center justify-center gap-6 bg-ink px-4 text-center font-sans text-fg antialiased">
 
-<span class="inline-block h-3 w-3 rounded-full bg-accent"></span>
+@php($logoUrl = \App\Support\StartLogo::url())
+
+@if($logoUrl)
+    <img src="{{ $logoUrl }}" alt="Logo {{ \App\Support\Branding::name() }}" class="max-h-40 w-auto max-w-[16rem] object-contain sm:max-h-48 sm:max-w-xs">
+@else
+    <span class="inline-block h-3 w-3 rounded-full bg-accent"></span>
+@endif
 
 <div>
     <h1 class="font-display text-3xl font-semibold tracking-tight">WolfCash</h1>

@@ -12,6 +12,7 @@ use App\Models\Club;
 use App\Models\Device;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Setting;
 use App\Services\SumUp\SumUpClient;
 use App\Services\SumUp\SumUpOAuth;
 use Illuminate\Support\Carbon;
@@ -61,6 +62,7 @@ class CardPaymentService
         float $amount,
         ?array $invoiceRecipient = null,
         string $currency = 'EUR',
+        float $tip = 0.0,
     ): CardPayment {
         $device = EnsureFloorDevice::resolveDevice(request());
 
@@ -84,12 +86,15 @@ class CardPaymentService
             $device,
             // Das Terminal ist mit dem SumUp-Konto seines Vereins gekoppelt.
             Club::normalizeId($reader->club_id),
+            $tip,
+            // Trinkgeld-Auswahl am Terminal nur, wenn nicht schon in der Kassa eingegeben
+            Setting::terminalTipsEnabled() && $tip <= 0,
         );
 
         try {
             $checkout = $this->sumUpFor($cardPayment)->createReaderCheckout(
                 $reader->sumup_reader_id,
-                $cardPayment->amountInCents(),
+                $cardPayment->chargeInCents(),
                 $currency,
                 $cardPayment->foreign_transaction_id,
                 sprintf(
@@ -98,6 +103,7 @@ class CardPaymentService
                     $order->id
                 ),
                 $this->webhookUrl(),
+                $cardPayment->terminal_tip ? Setting::terminalTipRates() : null,
             );
         } catch (Throwable $exception) {
             report($exception);
@@ -137,6 +143,7 @@ class CardPaymentService
         float $amount,
         ?array $invoiceRecipient = null,
         string $currency = 'EUR',
+        float $tip = 0.0,
     ): CardPayment {
         $device = EnsureFloorDevice::resolveDevice(request());
 
@@ -163,6 +170,7 @@ class CardPaymentService
             null,
             $device,
             $clubId,
+            $tip,
         );
     }
 
@@ -411,7 +419,9 @@ class CardPaymentService
         }
 
         try {
-            DB::transaction(function () use ($cardPayment, $transactionId): void {
+            $tip = (float) $this->tipFromTransaction($cardPayment, $transaction);
+
+            DB::transaction(function () use ($cardPayment, $transactionId, $tip): void {
                 $locked = CardPayment::query()
                     ->whereKey($cardPayment->id)
                     ->lockForUpdate()
@@ -421,7 +431,7 @@ class CardPaymentService
                     return;
                 }
 
-                $payment = $this->book($locked);
+                $payment = $this->book($locked, $tip);
 
                 $locked->update([
                     'status' => CardPayment::STATUS_COMPLETED,
@@ -633,8 +643,43 @@ class CardPaymentService
      */
     private function transactionMatches(CardPayment $cardPayment, array $transaction): bool
     {
-        return (int) round((float) ($transaction['amount'] ?? 0) * 100) === $cardPayment->amountInCents()
-            && strtoupper((string) ($transaction['currency'] ?? '')) === strtoupper($cardPayment->currency);
+        return $this->tipFromTransaction($cardPayment, $transaction) !== null;
+    }
+
+    /**
+     * Gesamtes Trinkgeld der Transaktion (Kassa + Terminal), null wenn
+     * Betrag oder Währung nicht passen. Ohne Terminal-Trinkgeld muss
+     * der Betrag genau stimmen; mit darf er um das am Terminal gewählte
+     * Trinkgeld höher sein.
+     *
+     * @param  array<string, mixed>  $transaction
+     */
+    private function tipFromTransaction(CardPayment $cardPayment, array $transaction): ?float
+    {
+        if (strtoupper((string) ($transaction['currency'] ?? '')) !== strtoupper($cardPayment->currency)) {
+            return null;
+        }
+
+        $charged = (int) round((float) ($transaction['amount'] ?? 0) * 100);
+        $expected = $cardPayment->chargeInCents();
+        $posTip = (int) round((float) $cardPayment->tip_amount * 100);
+
+        if ($charged === $expected) {
+            return $posTip / 100;
+        }
+
+        if (! $cardPayment->terminal_tip || $charged < $expected) {
+            return null;
+        }
+
+        $terminalTip = $charged - $expected;
+
+        // Meldet SumUp das Trinkgeld, muss es zur Differenz passen.
+        if (isset($transaction['tip_amount']) && (int) round((float) $transaction['tip_amount'] * 100) !== $terminalTip) {
+            return null;
+        }
+
+        return ($posTip + $terminalTip) / 100;
     }
 
     /**
@@ -652,6 +697,8 @@ class CardPaymentService
         ?CardReader $reader,
         ?Device $device,
         ?int $clubId,
+        float $tip = 0.0,
+        bool $terminalTip = false,
     ): CardPayment {
         $this->abortOpenFor(
             $order,
@@ -666,6 +713,8 @@ class CardPaymentService
                 : null,
             'invoice_recipient' => $invoiceRecipient,
             'amount' => round($amount, 2),
+            'tip_amount' => round(max(0, $tip), 2),
+            'terminal_tip' => $terminalTip,
             'currency' => $currency,
             'channel' => $channel,
             'card_reader_id' => $reader?->id,
@@ -685,7 +734,7 @@ class CardPaymentService
         return $this->sumUp->forClub($cardPayment->club_id);
     }
 
-    private function book(CardPayment $cardPayment): Payment
+    private function book(CardPayment $cardPayment, float $tip = 0.0): Payment
     {
         $order = Order::query()->findOrFail($cardPayment->order_id);
 
@@ -720,6 +769,8 @@ class CardPaymentService
         $payment->update([
             'device_id' => $payment->device_id ?? $cardPayment->device_id,
             'user_id' => $payment->user_id ?? $cardPayment->user_id,
+            // Trinkgeld: zusätzlich abgebucht, kein Umsatz
+            'tip_amount' => round($tip, 2),
         ]);
 
         return $payment;

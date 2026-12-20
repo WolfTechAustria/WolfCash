@@ -2,6 +2,9 @@
 
 namespace App\Services;
 
+use Throwable;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use App\Models\Setting;
 use App\Support\Branding;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -19,6 +22,9 @@ use RuntimeException;
  */
 class MailSettings
 {
+    /** Ergebnis des letzten Versands. */
+    public const STATUS_CACHE = 'mail:status';
+
     public const HOST = 'mail_host';
 
     public const PORT = 'mail_port';
@@ -163,7 +169,39 @@ class MailSettings
         ]]);
 
         Mail::purge(self::MAILER);
-        Mail::mailer(self::MAILER)->to($to)->send($mailable);
+
+        try {
+            Mail::mailer(self::MAILER)->to($to)->send($mailable);
+        } catch (Throwable $exception) {
+            Cache::forever(self::STATUS_CACHE, [
+                ...(Cache::get(self::STATUS_CACHE) ?? []),
+                'last_error' => mb_substr($exception->getMessage(), 0, 300),
+                'last_error_at' => now()->toIso8601String(),
+            ]);
+
+            throw $exception;
+        }
+
+        Cache::forever(self::STATUS_CACHE, [
+            ...(Cache::get(self::STATUS_CACHE) ?? []),
+            'last_success_at' => now()->toIso8601String(),
+        ]);
+    }
+
+    /**
+     * Letzter Versand (Badge „E-Mail“ auf der Übersicht).
+     *
+     * @return array{last_success_at: ?\Illuminate\Support\Carbon, last_error: ?string, last_error_at: ?\Illuminate\Support\Carbon}
+     */
+    public function status(): array
+    {
+        $status = Cache::get(self::STATUS_CACHE) ?? [];
+
+        return [
+            'last_success_at' => isset($status['last_success_at']) ? Carbon::parse($status['last_success_at']) : null,
+            'last_error' => $status['last_error'] ?? null,
+            'last_error_at' => isset($status['last_error_at']) ? Carbon::parse($status['last_error_at']) : null,
+        ];
     }
 
     private function password(): string

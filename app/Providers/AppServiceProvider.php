@@ -31,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // Einmal pro Request bzw. Queue-Job aus der Datenbank geladen
         $this->app->scoped(SumUpSettings::class);
+        $this->app->scoped(\App\Services\PriceResolver::class);
 
         $this->app->bind(
             PrintTransport::class,

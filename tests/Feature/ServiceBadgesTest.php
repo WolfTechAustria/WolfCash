@@ -125,4 +125,118 @@ class ServiceBadgesTest extends TestCase
             ->assertDontSee(route('admin.printers').'" class="flex items-start', false)
             ->assertDontSee(route('admin.backups'), false);
     }
+
+    public function test_log_errors_badge_counts_recent_errors_and_shows_details(): void
+    {
+        $now = now();
+        $log = implode("\n", [
+            '['.$now->copy()->subDays(2)->format('Y-m-d H:i:s').'] testing.ERROR: Alter Fehler',
+            '['.$now->copy()->subHour()->format('Y-m-d H:i:s').'] testing.ERROR: Drucker nicht erreichbar {"exception":"x"}',
+            '#0 stacktrace line',
+            '['.$now->copy()->subMinutes(5)->format('Y-m-d H:i:s').'] testing.INFO: Nur Info',
+            '['.$now->copy()->subMinutes(2)->format('Y-m-d H:i:s').'] testing.CRITICAL: Datenbank weg',
+        ]);
+
+        $entries = ServerMetrics::parseLogErrors($log, $now->copy()->subDay());
+
+        $this->assertCount(2, $entries);
+        $this->assertSame('CRITICAL', $entries[1]['level']);
+        $this->assertStringStartsWith('Drucker nicht erreichbar', $entries[0]['message']);
+
+        Cache::put('metrics:log-errors', ['count' => 2, 'latest' => array_reverse($entries)], 60);
+
+        $this->actingAs($this->admin());
+
+        $this->get(route('admin.dashboard'))
+            ->assertSee('Log-Fehler (24 h)')
+            ->assertSee('2 Fehler');
+
+        \Livewire\Livewire::test(\App\Livewire\Admin\Dashboard\Index::class)
+            ->call('openLogErrors')
+            ->assertSee('Log-Fehler der letzten 24 Stunden (2)')
+            ->assertSee('Datenbank weg');
+
+        $this->actingAs(User::factory()->create(['role' => User::ROLE_STAFF]));
+        \Livewire\Livewire::test(\App\Livewire\Admin\Dashboard\Index::class)
+            ->call('openLogErrors')
+            ->assertForbidden();
+    }
+
+    public function test_tail_reads_only_end_of_large_file(): void
+    {
+        $path = storage_path('framework/testing-tail.log');
+        File::put($path, str_repeat("alte Zeile\n", 2000)."letzte Zeile\n");
+
+        $tail = ServerMetrics::tail($path, 100);
+
+        $this->assertStringEndsWith("letzte Zeile\n", $tail);
+        $this->assertLessThanOrEqual(100, strlen($tail));
+
+        File::delete($path);
+    }
+
+    public function test_mail_badge_states(): void
+    {
+        $this->actingAs($this->admin());
+
+        $this->get(route('admin.dashboard'))->assertSee('E-Mail')->assertSee('nicht eingerichtet');
+
+        app(\App\Services\MailSettings::class)->update([
+            'host' => 'smtp.example.test', 'port' => 587, 'encryption' => 'tls',
+            'username' => 'kasse@example.test', 'from_address' => 'kasse@example.test',
+            'from_name' => 'Fest', 'recipients' => 'chef@example.test',
+        ], 'geheim');
+
+        $this->get(route('admin.dashboard'))->assertSee('noch nichts gesendet');
+
+        \Illuminate\Support\Facades\Mail::fake();
+        app(\App\Services\MailSettings::class)->send(['chef@example.test'], new \App\Mail\TestMail);
+
+        $this->assertNotNull(app(\App\Services\MailSettings::class)->status()['last_success_at']);
+
+        Cache::forever(\App\Services\MailSettings::STATUS_CACHE, [
+            'last_success_at' => now()->subDay()->toIso8601String(),
+            'last_error' => 'Connection refused',
+            'last_error_at' => now()->toIso8601String(),
+        ]);
+
+        $this->get(route('admin.dashboard'))->assertSee('Connection refused');
+    }
+
+    public function test_clock_offset_and_badge(): void
+    {
+        $this->assertSame(0, ServerMetrics::clockOffset('Fri, 18 Dec 2026 10:00:00 GMT', strtotime('2026-12-18 10:00:00 UTC') + 0.3));
+        $this->assertSame(90, ServerMetrics::clockOffset('Fri, 18 Dec 2026 10:00:00 GMT', strtotime('2026-12-18 10:01:30 UTC')));
+        $this->assertNull(ServerMetrics::clockOffset('kein Datum', microtime(true)));
+
+        config(['services.clock_check.enabled' => true]);
+        \Illuminate\Support\Facades\Http::fake([
+            'github.com*' => \Illuminate\Support\Facades\Http::response('', 200, ['Date' => now()->subMinutes(2)->toRfc7231String()]),
+        ]);
+
+        $clock = app(ServerMetrics::class)->collect()['clock'];
+        $this->assertEqualsWithDelta(120, $clock['offset_seconds'], 2);
+
+        $this->actingAs($this->admin());
+        $this->get(route('admin.dashboard'))->assertSee('Systemzeit')->assertSee('Min vor');
+    }
+
+    public function test_ssl_badge_only_for_public_https_url(): void
+    {
+        config(['app.url' => 'http://kassa.example.com']);
+        $this->assertNull(app(ServerMetrics::class)->collect()['ssl']);
+
+        config(['app.url' => 'https://192.168.1.10']);
+        $this->assertNull(app(ServerMetrics::class)->collect()['ssl']);
+
+        config(['app.url' => 'https://kassa.example.com']);
+        Cache::put('metrics:ssl:kassa.example.com', ['valid_until' => now()->addDays(10)->timestamp, 'error' => null], 60);
+
+        $ssl = app(ServerMetrics::class)->collect()['ssl'];
+        $this->assertSame('kassa.example.com', $ssl['host']);
+        $this->assertContains($ssl['days_left'], [9, 10]);
+
+        $this->actingAs($this->admin());
+        $this->get(route('admin.dashboard'))->assertSee('SSL-Zertifikat')->assertSee('kassa.example.com · bis');
+    }
 }

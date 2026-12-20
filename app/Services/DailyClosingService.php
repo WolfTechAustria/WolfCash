@@ -88,7 +88,7 @@ class DailyClosingService
             }
 
             $payments = Payment::query()
-                ->with(['order.table', 'order.items', 'items', 'helper'])
+                ->with(['order.table', 'order.items', 'items', 'helper', 'device', 'user'])
                 ->whereDate('created_at', $businessDate)
                 ->lockForUpdate()
                 ->get();
@@ -162,6 +162,7 @@ class DailyClosingService
             $helperAmount = (float) $payments->where('payment_method', Payment::HELPER)->sum('amount');
 
             $discounts = FestivalFigures::discounts($orders->flatMap(fn (Order $order) => $order->items));
+            $promotions = FestivalFigures::promotions($orders->flatMap(fn (Order $order) => $order->items));
 
             $cashCounts = $this->cashCountService->snapshot($businessDate);
 
@@ -236,6 +237,10 @@ class DailyClosingService
 
                     ...$deposits,
 
+                    'tip_amount' => round((float) $payments->sum('tip_amount'), 2),
+
+                    'promotion_savings' => round(collect($promotions)->sum('savings'), 2),
+
                     'cash_difference' => round(collect($cashCounts)->sum('difference'), 2),
 
                     'payments_count' => $payments->count(),
@@ -279,6 +284,8 @@ class DailyClosingService
                                         (float) $item->price,
                                     'is_deposit' => (bool) $item->is_deposit,
                                     'list_price' => $item->list_price !== null ? (float) $item->list_price : null,
+                                    'regular_price' => $item->regular_price !== null ? (float) $item->regular_price : null,
+                                    'promotion_name' => $item->promotion_name,
                                     'note' => $item->note,
                                     'paid_at' =>
                                         $item->paid_at?->toIso8601String(),
@@ -306,6 +313,7 @@ class DailyClosingService
                             (float) $payment->amount,
                         'helper_id' => $payment->helper_id,
                         'helper_name' => $payment->helper?->name,
+                        'tip_amount' => (float) $payment->tip_amount,
                         'created_at' =>
                             $payment->created_at?->toIso8601String(),
                     ])
@@ -322,6 +330,10 @@ class DailyClosingService
                 'helpers' => FestivalFigures::helpers($payments),
 
                 'discounts' => $discounts,
+
+                'tips' => FestivalFigures::tips($payments),
+
+                'promotions' => $promotions,
 
                 'cash_counts' => $cashCounts,
 

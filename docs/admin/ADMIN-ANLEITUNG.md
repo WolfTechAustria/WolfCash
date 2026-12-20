@@ -71,7 +71,7 @@ Rufe die Adresse des Kassensystems mit `/login` auf (z. B. `https://kassa.exampl
 
 ![Anmeldeseite](screenshots/01-login.png)
 
-Die Startseite `/` bietet zwei Wege: **zum Administrationsbereich** (Anmeldung) und **zum Bonieren** (Kasse).
+Die Startseite `/` bietet zwei Wege: **zum Administrationsbereich** (Anmeldung) und **zum Bonieren** (Kasse). Darüber steht das Logo des Vereins, wenn eines unter [Einstellungen → Logo](#97-logo) hochgeladen ist.
 
 > **Hinweis:** Einen Abmelde-Button gibt es nicht. Die Sitzung läuft nach 120 Minuten ohne Aktivität automatisch ab. Ein „Passwort vergessen“ gibt es ebenfalls nicht – ein Admin vergibt unter [Benutzer](#86-benutzer) ein neues Passwort.
 
@@ -81,8 +81,8 @@ Die Menüleiste links ist in Bereiche gegliedert (Mitarbeiter sehen nur die Betr
 
 | Bereich | Menüpunkte |
 |---|---|
-| *(Stammdaten)* | Übersicht, Tische, Produkte, Produktgruppen, Kategorien, Helfer |
-| **Bestellungen** | Bestellungen, Stornos, Tagesübersicht, Tagesabschlüsse, Kassensturz, Verkaufsstatistik, Nachrichten |
+| *(Stammdaten)* | Übersicht, Tische, Produkte, Produktgruppen, Kategorien, Preisaktionen, Helfer |
+| **Bestellungen** | Bestellungen, Stornos, Tagesübersicht, Tagesabschlüsse, Kassensturz, Veranstaltungen, Verkaufsstatistik, Nachrichten |
 | **Technik** | Drucker, Arbeitsplätze, Druckjobs, Geräte, Kartenterminals, Vereine, Benutzer, Protokoll, Datensicherung, Updates |
 | **Hilfe** | Anleitung (diese Seite) |
 | **Gefahrenzone** | System zurücksetzen (rot) |
@@ -136,6 +136,10 @@ Eingelöste Bons/Gutscheine zählen nicht zum Umsatz, sie werden bei den Zahlung
 | **Datensicherung** | Zeitpunkt der letzten Sicherung; gelb, wenn sie älter als 26 Stunden ist, rot, wenn die letzte fehlgeschlagen ist (siehe [8.10 Datensicherung](#810-datensicherung)) |
 | **Code-Stand** | ob der Server den installierten Programmcode verwendet; bei **veraltet** lädt ein Klick (Admin) den Code neu |
 | **Software** | ob eine neue WolfCash-Version bereitsteht (siehe [8.8 Updates](#88-updates)) |
+| **Log-Fehler (24 h)** | Fehlermeldungen des Servers der letzten 24 Stunden; gelb ab 1, rot ab 10. Ein Klick (Admin) zeigt die letzten 10 Meldungen – bei wiederholten Fehlern diese an den Support weitergeben |
+| **E-Mail** | ob der Mailserver eingerichtet ist und wann zuletzt erfolgreich gesendet wurde; rot mit Fehlermeldung, wenn der letzte Versand fehlgeschlagen ist (siehe [9.6 E-Mail](#96-e-mail)) |
+| **Systemzeit** | aktuelle Serveruhrzeit und Abweichung gegenüber der Zeit im Internet (stündlich geprüft); gelb ab 1 Minute, rot ab 5 Minuten Abweichung. Eine falsche Uhr verschiebt Belege, Preisaktionen und Tagesabschlüsse |
+| **SSL-Zertifikat** | nur bei einer öffentlichen https-Adresse: wie lange das Zertifikat noch gilt; gelb unter 14 Tagen, rot wenn abgelaufen |
 
 > **Hinweis:** Direkt nach einem Update oder Neustart zeigen **Zeitplaner** und **Queue-Worker** bis zu einer Minute lang „keine Rückmeldung“ – das ist normal.
 
@@ -250,6 +254,37 @@ Dann bucht die Kasse zu jedem Getränk automatisch eine Pfandzeile mit derselben
 > **Bestand und Reservierung:** Sobald ein Produkt in einem Warenkorb liegt (Kellner, Stationärkasse oder Gast), wird es reserviert. Abgebucht wird erst beim Bonieren bzw. nach erfolgreicher Online-Zahlung. Nicht abgeschlossene Reservierungen verfallen nach 15 Minuten, während einer Self-Order-Zahlung nach 60 Minuten.
 
 > ⚠️ **Produkte nicht löschen, sondern deaktivieren!** **Löschen** hat keine Sicherheitsabfrage und entfernt das Produkt **aus allen bisherigen Bestellungen**. Dadurch ändern sich Bestellhistorie und Statistiken rückwirkend. Setze Produkte, die nicht mehr verkauft werden, einfach auf **Inaktiv**.
+
+### 4.4 Preisaktionen
+
+<!-- seite: admin.price-promotions -->
+
+Mit Preisaktionen gelten zu bestimmten Zeiten andere Preise, z. B. eine Happy Hour „Bier 3 € von 17 bis 19 Uhr“. Während eine Aktion läuft, rechnen Kellner-Kasse, Stationärkasse und Self Ordering automatisch mit dem Aktionspreis. Im Kassenraster steht dann der Aktionspreis in Grün neben dem durchgestrichenen Normalpreis, im Warenkorb der Name der Aktion.
+
+*[Abbildung folgt: Seite Preisaktionen mit Formular und Liste]*
+
+**Preisaktion anlegen:**
+
+1. **Name** eingeben, z. B. „Happy Hour“.
+2. **Wochentage** antippen, an denen die Aktion gilt.
+3. **Von (Uhrzeit)** und **Bis (Uhrzeit)** eintragen. Über Mitternacht geht auch (z. B. 22:00–02:00); das Fenster gehört dann zum Wochentag, an dem es beginnt. Gleiche Uhrzeit bei Von und Bis bedeutet ganztägig.
+4. Optional **Gültig ab** und **Gültig bis**, z. B. nur für das Festwochenende.
+5. Bei **Art** **Fester Aktionspreis** (Preis in €) oder **Nachlass in %** wählen und den Wert eintragen.
+6. Unter **Ganze Kategorien** und/oder **Einzelne Produkte** auswählen, wofür die Aktion gilt (Mehrfachauswahl mit Strg bzw. Cmd).
+7. **Aktiv** angehakt lassen und **Preisaktion speichern**.
+
+**Liste:** Der Status-Button zeigt **Läuft gerade**, **Geplant**, **Abgelaufen** oder **Inaktiv**; ein Klick schaltet die Aktion ein oder aus. **Bearbeiten** und **Löschen** wie gewohnt. Alle Änderungen stehen im [Protokoll](#87-protokoll).
+
+**Regeln:**
+
+- Gelten mehrere Aktionen für ein Produkt, zählt der **günstigste** Preis. Teurer als der Normalpreis wird ein Produkt nie.
+- Maßgeblich ist der Zeitpunkt des **Bonierens** bzw. bei Self Ordering der Bestellung. Liegt ein Artikel noch im Warenkorb, wenn die Aktion endet, wird er zum Normalpreis boniert.
+- Pfandartikel sind ausgenommen. Rabatte an der Kasse werden auf den Aktionspreis gerechnet.
+- Vereins-Admins sehen und bearbeiten nur Aktionen ihres Vereins und wählen nur dessen Produkte und Kategorien.
+
+Tagesübersicht und Tagesabschluss zeigen je Aktion verkaufte Stück, Umsatz und den gewährten **Nachlass** (siehe [7.4](#74-tagesubersicht-und-tagesabschluss)).
+
+> **Hinweis:** Die Aktionen richten sich nach der Uhrzeit des Servers. Die Kachel **Systemzeit** in der [Übersicht](#23-ubersicht-dashboard) zeigt, ob sie stimmt.
 
 ---
 
@@ -370,6 +405,10 @@ Oben stehen **Gesamt**, **Bezahlt**, **Offen** und **Auswahl**.
 **Pfand-Auszahlung:** Ist nur noch Pfand zurückzugeben, steht oben **Auszahlung** statt **Offen**. Ausbezahlt wird nur **bar** (**Rest · Bar**). Karte, Tap to Pay, Bon und Helfer melden „Pfand-Auszahlung nur bar möglich“.
 
 **Rabatt auf Auswahl:** Positionen auswählen, **Rabatt auf Auswahl** tippen, Prozent wählen (**10 %**, **20 %**, **50 %**, **100 %** oder frei) und eine **Begründung** eingeben (Pflicht, z. B. „Reklamation“). **Rabatt geben** senkt den Preis der ausgewählten Stück. Bei einer Teilmenge wird die Position aufgeteilt. **100 %** ist ein Freigetränk: Die Position ist damit erledigt und muss nicht mehr bezahlt werden. Auf Pfand gibt es keinen Rabatt. Jeder Rabatt steht mit Begründung im Tagesabschluss und im [Protokoll](#87-protokoll). Ein Admin kann Rabatte unter [Einstellungen → Zahlungsarten](#94-zahlungsarten) abschalten.
+
+**Trinkgeld bei Kartenzahlung:** Neben den Karten-Buttons steht **Trinkgeld**. Im Fenster schlägt **Aufrunden auf** die nächsten runden Beträge vor (z. B. 14,00 €, 15,00 €, 20,00 €), oder du trägst den Trinkgeld-Betrag selbst ein und tippst **Übernehmen**. **Kein Trinkgeld** entfernt es wieder. Das Terminal bzw. Tap to Pay bucht dann Betrag und Trinkgeld zusammen ab, der Beleg zeigt beides getrennt. Ist in den [Einstellungen](#94-zahlungsarten) **Trinkgeld am Terminal abfragen** eingeschaltet und in der Kasse kein Trinkgeld eingegeben, wählt der Gast am SumUp-Terminal selbst einen Prozentsatz.
+
+Trinkgeld ist **kein Umsatz**. Es gehört dem Kellner, der kassiert hat: Tagesübersicht und Abschluss weisen es je Kellner aus, und der [Kassensturz](#77-kassensturz) zeigt, wie viel Kartentrinkgeld bar auszuzahlen ist. Bei Barzahlung behält der Kellner das Trinkgeld wie bisher direkt.
 
 **Helfer:** **Helfer** öffnet ein Fenster. Dort die Helferkarte oder den vorhandenen QR-Code (z. B. Backstage-Karte) scannen – mit einem Hand-Scanner direkt ins Feld **Code scannen oder Name suchen** oder über **Mit Kamera scannen** – oder den Namen eintippen. Angezeigt wird, wie viel vom Kontingent heute noch übrig ist. **Auswahl · Helfer** bzw. **Rest · Helfer** bucht die Positionen auf den Helfer. Reicht das Kontingent nicht, erscheint z. B. „Kontingent reicht nicht: … hat heute nur noch 1,00 € Guthaben.“ Pfand kann nicht auf Helfer gebucht werden.
 
@@ -527,6 +566,8 @@ Alle stornierten Positionen und Teilmengen. Filter: **Zeitraum**, **Tisch**, **P
 - **Pfand** – **Eingenommen**, **Zurückgegeben** und **Offen**. Pfand zählt nicht zum Umsatz. **Bar** ist aber das echte Bargeld inklusive Pfand und Pfand-Auszahlungen, damit es zur Kassenlade passt.
 - **Helfer-Verpflegung** – Summe und Buchungen je Helfer.
 - **Rabatte** – jede rabattierte Position mit Prozent, Betrag und Begründung. Der Umsatz enthält bereits den rabattierten Preis.
+- **Preisaktionen** – je [Preisaktion](#44-preisaktionen) verkaufte Stück, Umsatz und Nachlass gegenüber dem Normalpreis.
+- **Trinkgeld (Karte)** – Kartentrinkgeld je Kellner. Es ist nicht im Umsatz enthalten.
 
 **Nach Gerät:** Die Tabelle zeigt je Gerät, was boniert und was kassiert wurde („Ohne Gerät“ = z. B. Self Order). Ein Klick auf eine Zeile – oder der Filter **Gerät** – zeigt nur die Werte dieses Geräts: Zahlungen = mit diesem Gerät kassiert, Umsatz und Stornos = mit diesem Gerät boniert. Praktisch für die Abrechnung mit einzelnen Kellnern.
 
@@ -552,7 +593,7 @@ Der Abschluss speichert alle Tageswerte **dauerhaft und unveränderlich** und he
 
 ![Tagesabschlüsse](screenshots/13-tagesabschluesse.png)
 
-Liste aller abgeschlossenen Geschäftstage mit Bestellungen, Bezahlt, Bar, Karte, Storniert und dem abschließenden Benutzer. Über **Jahr** filterst du nach Jahr. Die Kennzahlen oben summieren alle angezeigten Abschlüsse – z. B. für die Gesamtabrechnung einer Veranstaltung.
+Liste aller abgeschlossenen Geschäftstage mit Bestellungen, Bezahlt, Bar, Karte, Storniert und dem abschließenden Benutzer. Über **Jahr** filterst du nach Jahr. Die Kennzahlen oben summieren alle angezeigten Abschlüsse. Für die Gesamtabrechnung eines Fests über mehrere Tage gibt es [Veranstaltungen](#78-veranstaltungen).
 
 **Details** öffnet den gespeicherten Abschluss mit allen Bestellungen, Zahlungen und Stornos dieses Tages. Seine Werte werden nie neu berechnet, auch wenn sich später Produktnamen oder Preise ändern.
 
@@ -561,7 +602,7 @@ Liste aller abgeschlossenen Geschäftstage mit Bestellungen, Bezahlt, Bar, Karte
 - **PDF herunterladen** – Kennzahlen, verkaufte Produkte, Zahlungen und Stornos des gespeicherten Abschlusses als PDF.
 - **Per E-Mail senden** – schickt dieses PDF an die eingetragenen Empfänger (vorbelegt aus [9.6 E-Mail](#96-e-mail), mehrere Adressen durch Komma getrennt). Der Versand steht im Protokoll.
 
-Der Abschluss enthält auch Pfand, Helfer-Verpflegung, Rabatte und den [Kassensturz](#77-kassensturz) aller Kellner und Kassen des Tages samt Gesamtdifferenz. Noch nicht gezählte Kassen stehen dort als „nicht gezählt“.
+Der Abschluss enthält auch Pfand, Helfer-Verpflegung, Rabatte, Preisaktionen, Kartentrinkgeld und den [Kassensturz](#77-kassensturz) aller Kellner und Kassen des Tages samt Gesamtdifferenz. Noch nicht gezählte Kassen stehen dort als „nicht gezählt“.
 
 Ab zwei Vereinen enthält der Abschluss den Abschnitt **Je Verein** mit der Verrechnung. Links neben den Knöpfen wählst du **Alle Vereine** oder **Nur** *Verein*: Dann enthalten PDF und E-Mail nur die Positionen, Zahlungen und Stornos dieses Vereins samt seiner Verrechnung, und als Empfänger wird die **E-Mail des Kassiers** des Vereins vorgeschlagen. Benutzer mit Verein bekommen immer die Fassung ihres Vereins; auch Liste und Details zeigen ihnen nur dessen Beträge.
 
@@ -597,6 +638,7 @@ Der Kassensturz gleicht das Bargeld jedes Kellners (Gerät) bzw. jeder Kasse mit
 - **Wechselgeld** – zu Beginn ausgegebenes Wechselgeld.
 - **Bar laut System** – Barzahlungen seit der letzten Zählung, inklusive Pfand und abzüglich Pfand-Auszahlungen.
 - **Soll** – Wechselgeld + Bar laut System.
+- **Kartentrinkgeld … auszahlen** – steht unter dem Namen, wenn der Kellner an dem Tag Trinkgeld per Karte bekommen hat. Das Geld liegt bei SumUp, nicht in der Kassenlade: Zuerst zählen, dann dem Kellner den Betrag bar aus der Kasse auszahlen.
 
 **Ablauf:**
 
@@ -605,6 +647,27 @@ Der Kassensturz gleicht das Bargeld jedes Kellners (Gerät) bzw. jeder Kasse mit
 3. **Protokoll (PDF)** lädt das Zählprotokoll mit Stückelung, Abgleich und Unterschriftsfeldern für Kellner und Kassier.
 
 Nach dem Zählen beginnt für das Gerät ein neuer Zeitraum. So ist z. B. ein Schichtwechsel möglich: Der nächste Kellner bekommt neues Wechselgeld, und frühere Barzahlungen zählen nicht mehr mit. Jede Zählung und jede Wechselgeld-Ausgabe steht im [Protokoll](#87-protokoll). Nach dem Tagesabschluss sind die Zählungen nur noch einsehbar.
+
+### 7.8 Veranstaltungen
+
+<!-- seite: admin.events -->
+
+Eine Veranstaltung fasst mehrere Tage zusammen, z. B. „Zeltfest“ von Freitag bis Sonntag. Ihre **Auswertung** addiert alle Tagesabschlüsse im Zeitraum zu einer Gesamtabrechnung.
+
+*[Abbildung folgt: Liste der Veranstaltungen und Gesamtauswertung]*
+
+**Veranstaltung anlegen** (nur Admins ohne Vereinszuordnung): **Name**, **Erster Tag**, **Letzter Tag** und optional eine **Notiz** eintragen, dann **Veranstaltung speichern**. Die Liste zeigt je Veranstaltung den Zeitraum und wie viele Tage schon abgeschlossen sind (z. B. „2 von 3 Tagen“). **Bearbeiten** und **Löschen** ändern nur die Veranstaltung; die Tagesabschlüsse bleiben erhalten.
+
+**Auswertung** öffnet die Gesamtabrechnung:
+
+- **Kennzahlen** über alle Tage: Verrechenbarer Umsatz, Bezahlt, Bar, Karte, Storniert, Bons, Helfer-Verpflegung und Kassensturz-Differenz.
+- **Tage** – je Tag **abgeschlossen** (Klick öffnet den Abschluss), **noch nicht abgeschlossen** oder **kein Betrieb**.
+- **Je Verein** – Umsatz und Kassiertes je Verein und die **Verrechnung über das ganze Fest**: Zahlungen in beide Richtungen werden gegeneinander aufgerechnet, sodass nur noch eine Überweisung je Vereinspaar bleibt.
+- Pfand, Helfer, Preisaktionen, Kartentrinkgeld, **Rabatte nach Begründung**, **Kassensturz** je Tag und Kellner sowie die **verkauften Produkte**.
+
+**PDF herunterladen** und **Per E-Mail senden** funktionieren wie beim [Tagesabschluss](#75-tagesabschlusse). Mit **Alle Vereine** / **Nur** *Verein* wählst du die Fassung für einen Verein; als Empfänger wird dann die E-Mail des Kassiers vorgeschlagen. Benutzer mit Verein sehen immer nur ihren Verein. Der Versand steht im Protokoll.
+
+> ⚠️ **Achtung:** Gezählt werden nur **abgeschlossene** Tage. Steht ein Tag auf „noch nicht abgeschlossen“, fehlt er in der Auswertung – zuerst den [Tagesabschluss](#74-tagesubersicht-und-tagesabschluss) durchführen.
 
 ---
 
@@ -908,6 +971,9 @@ Barzahlung ist immer verfügbar.
 | **Kartenzahlung** | zeigt beim Abrechnen die Buttons für Karte und Tap to Pay | ein |
 | **Bon / Gutschein** | Kellner können an der Stationärkasse gekaufte Bons als Zahlung annehmen. Eingelöste Bons zählen nicht noch einmal zum Umsatz. | ein |
 | **Rabatte an der Kasse** | Kellner können beim Abrechnen einen Rabatt in Prozent oder ein Freigetränk (100 %) geben, immer mit Begründung | ein |
+| **Trinkgeld in der Kasse** | zeigt beim Abrechnen den Button **Trinkgeld** für Karte und Tap to Pay (siehe [6.5](#65-abrechnen)) | ein |
+| **Trinkgeld am Terminal abfragen** | das SumUp-Terminal fragt den Gast nach einem Trinkgeld, wenn in der Kasse keines eingegeben wurde. Braucht eine aktuelle Terminal-Software (Solo). | aus |
+| **Prozentsätze am Terminal** | genau drei verschiedene Prozentsätze von 1 bis 100, durch Komma getrennt | 5, 10, 15 |
 
 ### 9.5 Self Ordering
 
@@ -934,6 +1000,17 @@ Mailserver für den Versand des Tagesabschlusses. Der Bereich hat einen eigenen 
 
 Oben rechts steht **Eingerichtet** bzw. **Nicht eingerichtet**. Ist der Mailserver eingerichtet, prüft **Test-Mail senden** den Versand sofort; ein Fehler (z. B. falsches Passwort) wird direkt angezeigt.
 
+### 9.7 Logo
+
+Das Logo des Vereins erscheint auf der Startseite über den Buttons **zum Administrationsbereich** und **zum Bonieren**.
+
+1. Unter **Bilddatei** ein Bild auswählen – PNG, JPG oder WebP, höchstens 2 MB, am besten mit transparentem Hintergrund. Die Vorschau zeigt es sofort.
+2. **Logo hochladen** klicken. Das Logo gilt sofort, **Einstellungen speichern** ist dafür nicht nötig.
+
+Ein neues Logo ersetzt das alte. **Logo entfernen** zeigt wieder die Startseite ohne Logo. Hochladen und Entfernen stehen im [Protokoll](#87-protokoll).
+
+> **Hinweis:** SVG-Dateien werden aus Sicherheitsgründen nicht angenommen. Ein Logo als SVG vorher als PNG exportieren.
+
 ---
 
 ## 10. System zurücksetzen
@@ -948,12 +1025,12 @@ Dieser Bereich ist für das Ende einer Veranstaltung gedacht oder wenn das Syste
 
 | Bereich | Was wird gelöscht |
 |---|---|
-| Umsätze & Bestellungen | Bestellungen, Positionen, Stornos, Zahlungen, Kartenzahlungen, Self-Order-Bestellungen, Druckaufträge, Nachrichten, Kassenstürze, **Tagesabschlüsse** und **alle QR-Codes** |
+| Umsätze & Bestellungen | Bestellungen, Positionen, Stornos, Zahlungen, Kartenzahlungen, Self-Order-Bestellungen, Druckaufträge, Nachrichten, Kassenstürze, Veranstaltungen, **Tagesabschlüsse** und **alle QR-Codes** |
 | Tische | Alle Tische |
-| Produkte & Speisekarte | Produkte, Kategorien, Produktgruppen |
+| Produkte & Speisekarte | Produkte, Kategorien, Produktgruppen, Preisaktionen |
 | Drucker & Arbeitsplätze | Drucker und Arbeitsplätze, auch die Druckerauswahl in den Einstellungen |
 | Geräte | Alle registrierten Geräte – sie müssen danach neu freigegeben werden |
-| Einstellungen | Alle Einstellungen auf Standardwerte (auch die Update-Automatik und der Mailserver) |
+| Einstellungen | Alle Einstellungen auf Standardwerte (auch die Update-Automatik, der Mailserver und das Logo der Startseite) |
 | Protokoll | Alle Protokolleinträge; der Reset selbst wird als erster neuer Eintrag festgehalten |
 
 > **Hinweis:** **Vereine** (samt Aktiv/Pausiert), **Helfer**, Benutzer und die SumUp-Zugangsdaten der Vereine bleiben bei jedem Reset erhalten. Mit *Produkte & Speisekarte* entfallen bei Helfern die Stück-Kontingente der gelöschten Produktgruppen.
@@ -1003,6 +1080,8 @@ Diese Vorgänge laufen ohne Zutun:
 - Unter *Kassensturz* jedem Kellner **Wechselgeld ausgeben**
 - Bei Becherpfand: Pfandartikel angelegt und bei den Getränken als **Pfand** gewählt
 - Helfer unter *Helfer* angelegt und **Alle Helferkarten (PDF)** gedruckt (oder Backstage-Codes übernommen)
+- Unter *Preisaktionen* prüfen, welche Aktionen heute laufen (z. B. Happy Hour)
+- Für ein mehrtägiges Fest unter *Veranstaltungen* die Veranstaltung anlegen
 
 **Während des Betriebs**
 
@@ -1014,9 +1093,10 @@ Diese Vorgänge laufen ohne Zutun:
 **Nach Betriebsende**
 
 - *Tagesübersicht*: alle **offenen Bestellungen** abkassieren
-- Unter *Kassensturz* das Bargeld jedes Kellners **zählen** und das **Protokoll (PDF)** unterschreiben lassen
+- Unter *Kassensturz* das Bargeld jedes Kellners **zählen** und das **Protokoll (PDF)** unterschreiben lassen, danach angezeigtes **Kartentrinkgeld** bar auszahlen
 - **Tagesabschluss durchführen**, ggf. **PDF exportieren**
 - Bei mehreren Vereinen: die **Verrechnung** im Abschluss begleichen und jedem Kassier die Fassung **Nur** *Verein* per E-Mail senden
+- Am letzten Festtag: unter *Veranstaltungen* die **Auswertung** prüfen und das PDF per E-Mail an die Kassiere senden
 - Nach der letzten Veranstaltung: unter *Datensicherung* **Jetzt sichern** und die Datei herunterladen oder per E-Mail senden
 
 ---

@@ -271,6 +271,21 @@ class Index extends Component
      * Läuft im FPM-Prozess und leert damit genau dessen OPcache – wie
      * "systemctl reload php-fpm", nur ohne SSH.
      */
+    /** Badge „Log-Fehler“: letzte Meldungen anzeigen (nur Admins). */
+    public bool $showLogErrors = false;
+
+    public function openLogErrors(): void
+    {
+        abort_unless(auth()->user()?->isAdmin(), 403);
+
+        $this->showLogErrors = true;
+    }
+
+    public function closeLogErrors(): void
+    {
+        $this->showLogErrors = false;
+    }
+
     public function reloadCode(): void
     {
         abort_unless(auth()->user()?->isAdmin(), 403);

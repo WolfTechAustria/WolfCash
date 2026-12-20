@@ -150,6 +150,14 @@ class PaymentService
                     'club_id' => $item->club_id,
                     'quantity' => $payQuantity,
                     'price' => $item->price,
+                    'is_deposit' => (bool) $item->is_deposit,
+
+                    // Preisaktion und Rabatt gehören zur abgespaltenen Menge dazu
+                    ...$item->only(OrderItem::PRICE_SNAPSHOT_FIELDS),
+
+                    // Herkunft (bonierendes Gerät bzw. Benutzer) bleibt erhalten
+                    'device_id' => $item->device_id,
+                    'user_id' => $item->user_id,
                     'note' => $item->note,
                     'status' => $item->status,
                     'paid_at' => now(),

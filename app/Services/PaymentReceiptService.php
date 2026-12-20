@@ -120,6 +120,9 @@ class PaymentReceiptService
                 2
             ),
 
+            // Trinkgeld bei Kartenzahlung (zusätzlich zum Betrag)
+            'tip_amount' => round((float) $payment->tip_amount, 2),
+
             'paid_at' =>
                 $payment->created_at?->toIso8601String()
                 ?? now()->toIso8601String(),

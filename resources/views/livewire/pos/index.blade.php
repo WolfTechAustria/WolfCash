@@ -333,14 +333,7 @@
                                     @endif
                                 </span>
 
-                                <span class="font-display text-base font-semibold text-accent">
-                                    {{ number_format(
-                                        $product->price,
-                                        2,
-                                        ',',
-                                        '.'
-                                    ) }} €
-                                </span>
+                                <x-product-price :price="$prices[$product->id]" />
                             </button>
 
                         @endif
@@ -528,6 +521,9 @@
 
                                     <p class="truncate font-medium">
                                         {{ $item['name'] }}
+                                        @if(! empty($item['promotion_name']))
+                                            <span class="ml-1 rounded-full bg-free/15 px-2 py-0.5 text-[11px] font-semibold text-free">{{ $item['promotion_name'] }}</span>
+                                        @endif
                                     </p>
 
                                     <p class="mt-0.5 tabular-nums text-sm text-dim">

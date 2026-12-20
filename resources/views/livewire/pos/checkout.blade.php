@@ -2,9 +2,10 @@
 
     {{-- Kurzes Popup nach erfolgreicher Kartenzahlung --}}
     <div
-        x-data="{ amount: null, timer: null }"
+        x-data="{ amount: null, tip: null, timer: null }"
         x-on:card-payment-succeeded.window="
             amount = $event.detail.amount;
+            tip = $event.detail.tip;
             navigator.vibrate?.(150);
             clearTimeout(timer);
             timer = setTimeout(() => amount = null, 2500);
@@ -21,6 +22,7 @@
             </span>
             <p class="font-display text-lg font-semibold">Kartenzahlung erfolgreich</p>
             <p class="mt-1 font-display text-3xl font-semibold tabular-nums text-free"><span x-text="amount"></span> €</p>
+            <p x-show="tip" class="mt-1 text-sm text-dim">inkl. <span x-text="tip"></span> € Trinkgeld</p>
         </div>
     </div>
 
@@ -48,6 +50,9 @@
                     <p class="font-display text-3xl font-semibold tabular-nums text-free">
                         {{ number_format($lastPayment->amount, 2, ',', '.') }} €
                     </p>
+                    @if((float) $lastPayment->tip_amount > 0)
+                        <p class="text-sm text-dim">+ {{ number_format($lastPayment->tip_amount, 2, ',', '.') }} € Trinkgeld</p>
+                    @endif
                 </div>
             @endif
 
@@ -160,8 +165,13 @@
                             Kartenzahlung läuft
                         </p>
                         <p class="mt-1 font-display text-3xl font-semibold tabular-nums text-accent">
-                            {{ number_format((float) $pendingCardPayment->amount, 2, ',', '.') }} €
+                            {{ number_format((float) $pendingCardPayment->amount + (float) $pendingCardPayment->tip_amount, 2, ',', '.') }} €
                         </p>
+                        @if((float) $pendingCardPayment->tip_amount > 0)
+                            <p class="text-sm text-dim">inkl. {{ number_format((float) $pendingCardPayment->tip_amount, 2, ',', '.') }} € Trinkgeld</p>
+                        @elseif($pendingCardPayment->terminal_tip)
+                            <p class="text-sm text-dim">Der Gast kann am Terminal Trinkgeld wählen.</p>
+                        @endif
                         <p class="mt-3 text-sm text-dim">
                             @if($pendingCardPayment->isTapToPay())
                                 Tap to Pay: Karte oder Handy des Gastes an dieses Gerät halten.
@@ -308,7 +318,7 @@
                             <span class="text-dim">{{ $payment->created_at->format('H:i') }} · {{ \App\Models\Payment::methodLabel($payment->payment_method) }}@if($payment->helper) ({{ $payment->helper->name }})@endif</span>
 
                             <div class="flex items-center gap-3">
-                                <span class="font-medium tabular-nums">{{ number_format($payment->amount, 2, ',', '.') }} €</span>
+                                <span class="font-medium tabular-nums">{{ number_format($payment->amount, 2, ',', '.') }} €@if((float) $payment->tip_amount > 0)<span class="ml-1 text-xs font-normal text-dim">+ {{ number_format($payment->tip_amount, 2, ',', '.') }} Trinkgeld</span>@endif</span>
 
                                 <button
                                     type="button"
@@ -438,6 +448,23 @@
 
             </div>
 
+            @if($this->tipsEnabled && ($reader || $tapToPayButton))
+                <button
+                    type="button"
+                    wire:click="openTip"
+                    @class([
+                        'mt-2.5 flex w-full items-center justify-between rounded-xl border px-4 py-2.5 text-sm transition active:scale-[0.98]',
+                        'border-free/50 bg-free/10 text-free' => $tip > 0,
+                        'border-line text-fg' => $tip <= 0,
+                    ])
+                >
+                    <span class="font-medium">Trinkgeld</span>
+                    <span class="tabular-nums">
+                        {{ $tip > 0 ? '+ '.number_format($tip, 2, ',', '.').' € bei der nächsten Kartenzahlung' : 'keines' }}
+                    </span>
+                </button>
+            @endif
+
             @if($this->tapToPayConfigured && ! $tapToPayAvailable && $tapToPayUnavailableReason)
                 <div class="mt-2.5 flex items-start justify-between gap-3 rounded-xl border border-line px-3 py-2 text-xs text-dim">
                     <span>Tap to Pay nicht verfügbar: {{ $tapToPayUnavailableReason }}</span>
@@ -489,6 +516,62 @@
                             Rabatt auf Auswahl
                         </button>
                     @endif
+                </div>
+            @endif
+
+            {{-- Trinkgeld-Popup --}}
+            @if($showTip)
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="tip-title"
+                    class="fixed inset-0 z-[9970] flex items-end justify-center bg-black/70 sm:items-center sm:p-4"
+                    wire:keydown.escape.window="closeTip"
+                >
+                    <div class="w-full max-w-md rounded-t-3xl border border-line bg-ink-soft p-5 shadow-2xl sm:rounded-3xl">
+                        <p id="tip-title" class="font-display text-lg font-semibold">Trinkgeld</p>
+                        <p class="mt-1 text-sm text-dim">
+                            Wird bei der nächsten Kartenzahlung zusätzlich abgebucht
+                            ({{ $this->selectedForPayment !== [] ? 'Auswahl' : 'Rest' }}: {{ number_format($this->tipBase, 2, ',', '.') }} €).
+                        </p>
+
+                        @if($this->tipRoundUpOptions !== [])
+                            <p class="mt-4 text-xs font-semibold uppercase tracking-wide text-dim">Aufrunden auf</p>
+                            <div class="mt-2 grid grid-cols-3 gap-2">
+                                @foreach($this->tipRoundUpOptions as $total)
+                                    <button
+                                        type="button"
+                                        wire:click="setTipTotal({{ $total }})"
+                                        class="rounded-xl border border-line py-2.5 text-sm font-semibold tabular-nums text-fg transition active:scale-[0.98]"
+                                    >
+                                        {{ number_format($total, 2, ',', '.') }} €
+                                        <span class="block text-xs font-normal text-dim">+ {{ number_format($total - $this->tipBase, 2, ',', '.') }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
+                        @endif
+
+                        <form wire:submit="applyTip" class="mt-4">
+                            <label for="tip-input" class="text-xs font-semibold uppercase tracking-wide text-dim">Trinkgeld in €</label>
+                            <input
+                                id="tip-input"
+                                type="text"
+                                inputmode="decimal"
+                                wire:model="tipInput"
+                                placeholder="z. B. 2,50"
+                                class="mt-2 w-full rounded-xl border border-line bg-surface px-4 py-3 text-base tabular-nums text-fg focus:border-accent focus:outline-none"
+                            >
+                            @error('tipInput')
+                                <p class="mt-1 text-sm text-occupied">{{ $message }}</p>
+                            @enderror
+
+                            <div class="mt-4 grid grid-cols-3 gap-2">
+                                <button type="button" wire:click="closeTip" class="rounded-xl border border-line py-3 text-sm font-medium text-fg">Abbrechen</button>
+                                <button type="button" wire:click="clearTip" class="rounded-xl border border-line py-3 text-sm font-medium text-fg">Kein Trinkgeld</button>
+                                <button type="submit" class="rounded-xl bg-accent py-3 text-sm font-semibold text-accent-ink">Übernehmen</button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             @endif
 

@@ -31,6 +31,12 @@ class Index extends Component
 
     public bool $discountsEnabled = true;
 
+    public bool $tipsEnabled = true;
+
+    public bool $terminalTipsEnabled = false;
+
+    public string $terminalTipRates = '5, 10, 15';
+
     public string $selfOrderingTitle = 'Direkt bestellen';
 
     public string $selfOrderingSubtitle = 'Scannen · Bestellen · Bezahlen';
@@ -70,6 +76,10 @@ class Index extends Component
 
         $this->discountsEnabled =
             Setting::discountsEnabled();
+
+        $this->tipsEnabled = Setting::tipsEnabled();
+        $this->terminalTipsEnabled = Setting::terminalTipsEnabled();
+        $this->terminalTipRates = implode(', ', Setting::terminalTipRates());
 
         $this->selfOrderingEnabled =
             Setting::selfOrderingEnabled();
@@ -144,6 +154,14 @@ class Index extends Component
             ],
         ]);
 
+        $tipRates = Setting::parseTipRates($this->terminalTipRates);
+
+        if ($tipRates === null) {
+            $this->addError('terminalTipRates', 'Bitte genau drei verschiedene Prozentsätze zwischen 1 und 100 angeben, z. B. 5, 10, 15.');
+
+            return;
+        }
+
         $before = Setting::query()->pluck('value', 'key');
 
         Setting::putValue(
@@ -170,6 +188,11 @@ class Index extends Component
             Setting::DISCOUNTS_ENABLED,
             $this->discountsEnabled
         );
+
+        Setting::putValue(Setting::TIPS_ENABLED, $this->tipsEnabled);
+        Setting::putValue(Setting::TERMINAL_TIPS_ENABLED, $this->terminalTipsEnabled);
+        Setting::putValue(Setting::TERMINAL_TIP_RATES, implode(',', $tipRates));
+        $this->terminalTipRates = implode(', ', $tipRates);
 
         Setting::putValue(
             Setting::SELF_ORDERING_ENABLED,

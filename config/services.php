@@ -39,6 +39,11 @@ return [
      * SumUp: Kartenzahlung am Solo-Terminal (Cloud API) und
      * Online-Zahlung der Self-Order (Hosted Checkout).
      */
+    // Badge „Systemzeit“: Abgleich mit dem Date-Header eines Servers im Netz
+    'clock_check' => [
+        'enabled' => env('CLOCK_CHECK_ENABLED', true),
+    ],
+
     'sumup' => [
         'base_url' => env('SUMUP_BASE_URL', 'https://api.sumup.com'),
 

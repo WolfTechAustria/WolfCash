@@ -77,7 +77,7 @@ class FakeSumUp
     /**
      * Der Gast zahlt am Terminal: SumUp bucht sofort ab.
      */
-    public function payAtReader(string $clientTransactionId, ?int $chargedCents = null): void
+    public function payAtReader(string $clientTransactionId, ?int $chargedCents = null, ?int $terminalTipCents = null): void
     {
         $checkout = $this->readerCheckouts[$clientTransactionId];
 
@@ -92,6 +92,12 @@ class FakeSumUp
             'client_transaction_id' => $clientTransactionId,
             'foreign_transaction_id' => $checkout['foreign_transaction_id'],
         ];
+
+        // Gast wählt am Terminal ein Trinkgeld: SumUp bucht Betrag + Trinkgeld
+        if ($terminalTipCents !== null) {
+            $this->transactions[$clientTransactionId]['amount'] = (($chargedCents ?? $checkout['amount']) + $terminalTipCents) / 100;
+            $this->transactions[$clientTransactionId]['tip_amount'] = $terminalTipCents / 100;
+        }
     }
 
     public function declineAtReader(string $clientTransactionId): void
@@ -196,6 +202,8 @@ class FakeSumUp
                 'currency' => $request['total_amount']['currency'],
                 'status' => 'pending',
                 'return_url' => $request['return_url'] ?? null,
+                'tip_rates' => $request['tip_rates'] ?? null,
+                'tip_timeout' => $request['tip_timeout'] ?? null,
             ];
 
             return Http::response(['data' => [

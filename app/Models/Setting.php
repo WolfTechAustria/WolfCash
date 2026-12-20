@@ -32,6 +32,15 @@ class Setting extends Model
     public const DISCOUNTS_ENABLED =
         'discounts_enabled';
 
+    public const TIPS_ENABLED =
+        'tips_enabled';
+
+    public const TERMINAL_TIPS_ENABLED =
+        'terminal_tips_enabled';
+
+    public const TERMINAL_TIP_RATES =
+        'terminal_tip_rates';
+
     public const RECEIPT_TITLE =
         'receipt_title';
 
@@ -83,6 +92,9 @@ class Setting extends Model
             static::CARD_PAYMENT_ENABLED,
             static::VOUCHER_PAYMENT_ENABLED,
             static::DISCOUNTS_ENABLED,
+            static::TIPS_ENABLED,
+            static::TERMINAL_TIPS_ENABLED,
+            static::TERMINAL_TIP_RATES,
             static::RECEIPT_TITLE,
             static::RECEIPT_INTRO,
             static::RECEIPT_PRINTER_ID,
@@ -234,6 +246,51 @@ class Setting extends Model
             static::DISCOUNTS_ENABLED,
             true
         );
+    }
+
+    /**
+     * Trinkgeld bei Kartenzahlung in der Kassa eingeben.
+     */
+    public static function tipsEnabled(): bool
+    {
+        return static::boolean(static::TIPS_ENABLED, true);
+    }
+
+    /**
+     * Trinkgeld-Auswahl am SumUp-Terminal anbieten.
+     */
+    public static function terminalTipsEnabled(): bool
+    {
+        return static::boolean(static::TERMINAL_TIPS_ENABLED, false);
+    }
+
+    /**
+     * Genau drei verschiedene Prozentsätze (1–100) für das Terminal.
+     *
+     * @return list<int>
+     */
+    public static function terminalTipRates(): array
+    {
+        return static::parseTipRates((string) static::valueOf(static::TERMINAL_TIP_RATES, '5,10,15')) ?? [5, 10, 15];
+    }
+
+    /**
+     * @return list<int>|null null = ungültig
+     */
+    public static function parseTipRates(string $value): ?array
+    {
+        $rates = collect(preg_split('/[\s,;]+/', trim($value)) ?: [])
+            ->filter(fn ($rate) => $rate !== '')
+            ->map(fn ($rate) => is_numeric($rate) ? (int) $rate : -1)
+            ->unique()
+            ->sort()
+            ->values();
+
+        if ($rates->count() !== 3 || $rates->contains(fn (int $rate) => $rate < 1 || $rate > 100)) {
+            return null;
+        }
+
+        return $rates->all();
     }
 
     public static function updateCheckEnabled(): bool

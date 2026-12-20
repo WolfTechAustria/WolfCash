@@ -65,6 +65,7 @@ class Payment extends Model
     protected $fillable = [
         'order_id',
         'amount',
+        'tip_amount',
         'payment_method',
         'club_id',
         'device_id',
@@ -79,6 +80,7 @@ class Payment extends Model
     {
         return [
             'amount' => 'decimal:2',
+            'tip_amount' => 'decimal:2',
         ];
     }
 

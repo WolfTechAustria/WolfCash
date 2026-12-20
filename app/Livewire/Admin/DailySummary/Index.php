@@ -237,6 +237,8 @@ class Index extends Component
                 'clubLabel' => $this->report()['clubLabel'],
                 'helpers' => $this->report()['helpers'],
                 'discounts' => $this->report()['discounts'],
+                'tips' => $this->report()['tips'],
+                'promotions' => $this->report()['promotions'],
                 'clubs' => ! auth()->user()?->restrictedClub() && Club::isMulti() ? Club::ordered() : collect(),
                 'restrictedClub' => auth()->user()?->restrictedClub(),
                 'showSettlement' => auth()->user()?->restrictedClub() !== null || Club::isMulti(),

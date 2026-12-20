@@ -88,6 +88,12 @@ class ActivityLog extends Model
 
     public const HELPER_CHANGED = 'helper.changed';
 
+    public const PRICE_PROMOTION_CHANGED = 'price_promotion.changed';
+
+    public const EVENT_CHANGED = 'event.changed';
+
+    public const EVENT_REPORT_SENT = 'event.report_sent';
+
     public const LOGIN = 'auth.login';
 
     public const LOGIN_FAILED = 'auth.failed';
@@ -138,6 +144,9 @@ class ActivityLog extends Model
             self::CASH_FLOAT_ISSUED => 'Wechselgeld ausgegeben',
             self::CASH_COUNTED => 'Kassensturz',
             self::HELPER_CHANGED => 'Helfer geändert',
+            self::PRICE_PROMOTION_CHANGED => 'Preisaktion geändert',
+            self::EVENT_CHANGED => 'Veranstaltung geändert',
+            self::EVENT_REPORT_SENT => 'Veranstaltungsbericht gesendet',
             self::LOGIN => 'Anmeldung',
             self::LOGIN_FAILED => 'Anmeldung fehlgeschlagen',
             self::LOGOUT => 'Abmeldung',

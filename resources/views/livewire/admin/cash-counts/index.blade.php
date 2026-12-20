@@ -110,7 +110,12 @@
                     @endforeach
 
                     <tr wire:key="holder-{{ $holder['key'] }}">
-                        <td class="px-4 py-3 font-medium">{{ $holder['name'] }}</td>
+                        <td class="px-4 py-3 font-medium">
+                            {{ $holder['name'] }}
+                            @if($holder['card_tips'] > 0)
+                                <span class="block text-xs font-normal text-free">Kartentrinkgeld {{ $euro($holder['card_tips']) }} auszahlen</span>
+                            @endif
+                        </td>
                         <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">{{ $euro($holder['float']) }}</td>
                         <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">{{ $euro($holder['cash_sales']) }}</td>
                         <td class="px-4 py-3 text-right font-semibold tabular-nums whitespace-nowrap">{{ $euro($holder['expected']) }}</td>

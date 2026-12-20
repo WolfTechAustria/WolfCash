@@ -361,6 +361,13 @@ class PrintOutputRenderer
             )
         );
 
+        $tip = (float) ($payload['tip_amount'] ?? 0);
+
+        if ($tip > 0) {
+            $lines[] = sprintf('Trinkgeld: %s EUR', number_format($tip, 2, ',', '.'));
+            $lines[] = sprintf('BEZAHLT: %s EUR', number_format($amount + $tip, 2, ',', '.'));
+        }
+
         $lines[] = 'Zahlungsart: '.$paymentMethod;
 
         $lines[] = str_repeat('=', 32);

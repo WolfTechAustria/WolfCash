@@ -1,5 +1,7 @@
-{{-- Festbetrieb (PDF). Erwartet $summary, $eur, optional $helpers, $discounts, $cashCounts. --}}
+{{-- Festbetrieb (PDF). Erwartet $summary, $eur, optional $helpers, $discounts, $cashCounts, $tips, $promotions. --}}
 @php
+    $tips ??= [];
+    $promotions ??= [];
     $helpers ??= [];
     $discounts ??= [];
     $cashCounts ??= [];
@@ -43,6 +45,30 @@
                 <td>{{ $discount['reason'] }}</td>
                 <td>{{ $discount['origin'] ?? '–' }}</td>
             </tr>
+        @endforeach
+        </tbody>
+    </table>
+@endif
+
+@if($promotions !== [])
+    <h2>Preisaktionen · Nachlass {{ $eur(collect($promotions)->sum('savings')) }}</h2>
+    <table>
+        <thead><tr><th>Aktion</th><th class="num">Stück</th><th class="num">Umsatz</th><th class="num">Nachlass</th></tr></thead>
+        <tbody>
+        @foreach($promotions as $promotion)
+            <tr><td>{{ $promotion['name'] }}</td><td class="num">{{ $promotion['quantity'] }}</td><td class="num">{{ $eur($promotion['revenue']) }}</td><td class="num">{{ $eur($promotion['savings']) }}</td></tr>
+        @endforeach
+        </tbody>
+    </table>
+@endif
+
+@if($tips !== [])
+    <h2>Trinkgeld (Karte, kein Umsatz) · {{ $eur(collect($tips)->sum('amount')) }}</h2>
+    <table>
+        <thead><tr><th>Kellner / Kassa</th><th class="num">Zahlungen</th><th class="num">Trinkgeld</th></tr></thead>
+        <tbody>
+        @foreach($tips as $tip)
+            <tr><td>{{ $tip['name'] }}</td><td class="num">{{ $tip['count'] }}</td><td class="num">{{ $eur($tip['amount']) }}</td></tr>
         @endforeach
         </tbody>
     </table>

@@ -9,10 +9,61 @@ use Illuminate\Support\Collection;
 
 /**
  * Kennzahlen des Festbetriebs für Tagesübersicht und Tagesabschluss:
- * Pfand (kein Umsatz), Helfer-Verpflegung und Rabatte.
+ * Pfand (kein Umsatz), Helfer-Verpflegung, Rabatte, Trinkgeld und
+ * Preisaktionen.
  */
 class FestivalFigures
 {
+    /**
+     * Trinkgeld (Kartenzahlung) je Kellner: Gerät, sonst Benutzer.
+     * Kein Umsatz; gehört dem Kellner bzw. der Kasse.
+     *
+     * @param  Collection<int, Payment>  $payments  mit device, user
+     * @return list<array{key: string, name: string, club_id: int, amount: float, count: int}>
+     */
+    public static function tips(Collection $payments): array
+    {
+        return $payments
+            ->filter(fn (Payment $payment) => (float) $payment->tip_amount > 0)
+            ->groupBy(fn (Payment $payment) => ($payment->device_id ? 'd'.$payment->device_id : ($payment->user_id ? 'u'.$payment->user_id : 'x')).'-'.Club::resolveId($payment->club_id))
+            ->map(fn (Collection $group, string $key) => [
+                'key' => $key,
+                'name' => $group->first()->device?->name
+                    ?? $group->first()->user?->name
+                    ?? 'Ohne Gerät',
+                'club_id' => Club::resolveId($group->first()->club_id),
+                'amount' => round((float) $group->sum('tip_amount'), 2),
+                'count' => $group->count(),
+            ])
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Verkäufe zum Aktionspreis je Preisaktion: Stück, Umsatz und
+     * Nachlass gegenüber dem Normalpreis.
+     *
+     * @param  Collection<int, OrderItem>  $items
+     * @return list<array{name: string, club_id: int, quantity: int, revenue: float, savings: float}>
+     */
+    public static function promotions(Collection $items): array
+    {
+        return $items
+            ->filter(fn (OrderItem $item) => $item->regular_price !== null && $item->open_quantity > 0 && ! $item->is_deposit)
+            ->groupBy(fn (OrderItem $item) => ($item->promotion_name ?? 'Preisaktion').'|'.Club::resolveId($item->club_id))
+            ->map(fn (Collection $group) => [
+                'name' => $group->first()->promotion_name ?? 'Preisaktion',
+                'club_id' => Club::resolveId($group->first()->club_id),
+                'quantity' => (int) $group->sum(fn (OrderItem $item) => $item->open_quantity),
+                'revenue' => round((float) $group->sum(fn (OrderItem $item) => (float) $item->price * $item->open_quantity), 2),
+                'savings' => round((float) $group->sum(fn (OrderItem $item) => ((float) $item->regular_price - (float) $item->price) * $item->open_quantity), 2),
+            ])
+            ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values()
+            ->all();
+    }
+
     /**
      * Pfand in den Positionen dieser Zahlungen: eingenommen (positiv)
      * und ausbezahlt bzw. verrechnet (Rückgaben, negativ).
