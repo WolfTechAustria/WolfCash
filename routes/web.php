@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Livewire\Admin\Dashboard\Index as DashboardIndex;
 use App\Livewire\Admin\Devices\Index as DevicesIndex;
 use App\Livewire\Admin\CardReaders\Index as CardReadersIndex;
+use App\Livewire\Admin\Clubs\Index as ClubsIndex;
 use App\Livewire\Pos\Index as PosIndex;
 use App\Livewire\Pos\StationaryIndex;
 use App\Livewire\Admin\Tables\Index as TablesIndex;
@@ -232,11 +233,17 @@ Route::middleware('auth')->group(function () {
         |--------------------------------------------------------------------------
         */
 
-        Route::middleware('admin')->group(function () {
+        /*
+        |--------------------------------------------------------------------------
+        | Vereinsverwaltung (Admins und Vereins-Admins für ihren Verein)
+        |--------------------------------------------------------------------------
+        */
 
-            // Device Management (Livewire)
-            Route::get('/devices', DevicesIndex::class)
-                ->name('admin.devices');
+        Route::middleware('club-admin')->group(function () {
+
+            // Vereine (Stammdaten, Belegkopf)
+            Route::get('/clubs', ClubsIndex::class)
+                ->name('admin.clubs');
 
             // SumUp-Kartenterminals, Zugangsdaten, Tap to Pay
             Route::get('/card-readers', CardReadersIndex::class)
@@ -245,19 +252,24 @@ Route::middleware('auth')->group(function () {
             Route::get('/sumup/connect', [SumUpOAuthController::class, 'redirect'])
                 ->name('admin.sumup.connect');
 
-            // Tables Management
-            Route::get('/tables', TablesIndex::class)
-                ->name('admin.tables');
-
-            // Product Management
+            // Speisekarte (Vereins-Admins: nur eigene Kategorien/Produkte)
             Route::get('/products', ProductsIndex::class)
                 ->name('admin.products');
-
-            // Produktgruppen und Kategorien
             Route::get('/product-groups', ProductGroupsIndex::class)
                 ->name('admin.product-groups');
             Route::get('/product-categories', ProductCategoriesIndex::class)
                 ->name('admin.product-categories');
+        });
+
+        Route::middleware('admin')->group(function () {
+
+            // Device Management (Livewire)
+            Route::get('/devices', DevicesIndex::class)
+                ->name('admin.devices');
+
+            // Tables Management
+            Route::get('/tables', TablesIndex::class)
+                ->name('admin.tables');
 
             // Druckermanagement
             Route::get('/printers', PrintersIndex::class)

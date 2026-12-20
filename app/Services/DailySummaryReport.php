@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Club;
 use App\Models\Device;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -18,6 +19,10 @@ use Illuminate\Support\Collection;
  * Gerätezuordnung: Zahlungen zählen für das Gerät, mit dem kassiert
  * wurde (payments.device_id), Positionen und Stornos für das Gerät,
  * mit dem boniert wurde (order_items.device_id).
+ *
+ * Vereinsfilter: Positionen und Stornos des Vereins (order_items.club_id),
+ * vom Verein kassierte Zahlungen (payments.club_id); „Bezahlt“ ist dann
+ * der Umsatz des Vereins laut Verrechnung.
  */
 class DailySummaryReport
 {
@@ -34,9 +39,11 @@ class DailySummaryReport
      *     payments: Collection<int, Payment>,
      *     devices: Collection<int, array<string, mixed>>,
      *     deviceLabel: ?string,
+     *     clubs: array{clubs: list<array<string, mixed>>, transfers: list<array<string, mixed>>},
+     *     clubLabel: ?string,
      * }
      */
-    public function build(CarbonInterface $date, string $device = ''): array
+    public function build(CarbonInterface $date, string $device = '', ?Club $club = null): array
     {
         $orders = Order::query()
             ->whereDate('created_at', $date)
@@ -45,7 +52,7 @@ class DailySummaryReport
 
         $payments = Payment::query()
             ->whereDate('created_at', $date)
-            ->with(['order.table', 'device'])
+            ->with(['order.table', 'order.items', 'items', 'device'])
             ->latest('created_at')
             ->get();
 
@@ -54,15 +61,47 @@ class DailySummaryReport
             ->with('orderItem')
             ->get();
 
+        $settlement = app(ClubSettlement::class)->build($payments);
+
+        if ($club) {
+            $settlement = ClubSettlement::only($settlement, $club->id);
+
+            $inClub = fn (?int $clubId): bool => Club::resolveId($clubId) === $club->id;
+
+            $orders = $orders
+                ->map(function (Order $order) use ($inClub): Order {
+                    $order->setRelation(
+                        'items',
+                        $order->items->filter(fn (OrderItem $item) => $inClub($item->club_id))->values()
+                    );
+
+                    return $order;
+                })
+                ->filter(fn (Order $order) => $order->items->isNotEmpty())
+                ->values();
+
+            $payments = $payments->filter(fn (Payment $payment) => $inClub($payment->club_id))->values();
+
+            $cancellations = $cancellations->filter(fn (OrderItemCancellation $c) => $inClub($c->orderItem?->club_id))->values();
+        }
+
         $devices = $this->deviceBreakdown($orders, $payments);
 
         if ($device === '') {
+            $summary = $this->summary($orders, $payments, $cancellations, itemBased: $club !== null);
+
+            if ($club) {
+                $summary['paid_amount'] = (float) ($settlement['clubs'][0]['revenue'] ?? 0);
+            }
+
             return [
-                'summary' => $this->summary($orders, $payments, $cancellations),
+                'summary' => $summary,
                 'openOrders' => $this->openOrders($orders),
                 'payments' => $payments,
                 'devices' => $devices,
                 'deviceLabel' => null,
+                'clubs' => $settlement,
+                'clubLabel' => $club?->name,
             ];
         }
 
@@ -109,6 +148,8 @@ class DailySummaryReport
             'deviceLabel' => $deviceId === null
                 ? 'Ohne Gerät'
                 : (Device::query()->whereKey($deviceId)->value('name') ?? 'Gerät #'.$deviceId),
+            'clubs' => $settlement,
+            'clubLabel' => $club?->name,
         ];
     }
 

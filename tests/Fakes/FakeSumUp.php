@@ -299,6 +299,9 @@ class FakeSumUp
                 'redirect_url' => $request['redirect_url'],
                 'return_url' => $request['return_url'] ?? null,
                 'hosted_checkout_url' => 'https://checkout.sumup.test/'.$id,
+                // Konto, auf das gebucht wird (mehrere Vereine)
+                'merchant_code' => $request['merchant_code'] ?? null,
+                'api_key' => (string) str($request->header('Authorization')[0] ?? '')->after('Bearer '),
             ];
 
             return Http::response($this->hostedCheckouts[$id], 201);

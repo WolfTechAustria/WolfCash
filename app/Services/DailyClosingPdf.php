@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\Club;
 use App\Models\DailyClosing;
+use App\Support\ClosingSnapshot;
+use Illuminate\Support\Str;
 use App\Support\Branding;
 use Barryvdh\DomPDF\Facade\Pdf;
 
@@ -13,19 +16,30 @@ use Barryvdh\DomPDF\Facade\Pdf;
  */
 class DailyClosingPdf
 {
-    public function filename(DailyClosing $closing): string
+    public function filename(DailyClosing $closing, ?Club $club = null): string
     {
-        return 'tagesabschluss-'.$closing->business_date->format('Y-m-d').'.pdf';
+        return 'tagesabschluss-'.$closing->business_date->format('Y-m-d')
+            .($club ? '-'.Str::slug($club->short_name ?: $club->name) : '')
+            .'.pdf';
     }
 
-    public function render(DailyClosing $closing): string
+    /**
+     * @param  Club|null  $club  nur dieser Verein (Vereins-Benutzer bzw.
+     *                           Versand an den Kassier eines Vereins)
+     */
+    public function render(DailyClosing $closing, ?Club $club = null): string
     {
         $closing->loadMissing('closedByUser');
 
-        $snapshot = $closing->snapshot ?? [];
+        $snapshot = $club
+            ? ClosingSnapshot::forClub($closing->snapshot ?? [], $club)
+            : ($closing->snapshot ?? []);
 
         return Pdf::loadView('admin.daily-closings.pdf', [
             'closing' => $closing,
+            'clubFilter' => $snapshot['club_filter'] ?? null,
+            'showClubs' => $club !== null || ClosingSnapshot::hasClubs($snapshot),
+            'settlement' => $snapshot['clubs'] ?? [],
             'summary' => $snapshot['summary'] ?? [],
             'products' => $this->products($snapshot['orders'] ?? []),
             'payments' => $snapshot['payments'] ?? [],

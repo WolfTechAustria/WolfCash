@@ -46,6 +46,8 @@
         @endif
     </section>
 
+    <x-club-single-hint />
+
     <div class="overflow-x-auto rounded-2xl border border-line">
         <table class="w-full text-sm">
             <thead class="bg-surface-2 text-xs uppercase tracking-wide text-dim">
@@ -53,6 +55,9 @@
                 <th class="px-4 py-3 text-left font-medium">Name</th>
                 <th class="px-4 py-3 text-left font-medium">Plattform</th>
                 <th class="px-4 py-3 text-left font-medium">Status</th>
+                @if($clubs->isNotEmpty())
+                    <th class="px-4 py-3 text-left font-medium">Kassiert für</th>
+                @endif
                 <th class="px-4 py-3 text-right font-medium">Aktionen</th>
             </tr>
             </thead>
@@ -119,6 +124,19 @@
                                 {{ $badge[1] }}
                             </span>
                     </td>
+                    @if($clubs->isNotEmpty())
+                        <td class="px-4 py-3">
+                            <select
+                                wire:change="assignClub({{ $device->id }}, $event.target.value)"
+                                aria-label="Verein von {{ $device->name }}"
+                                class="rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-sm focus:border-accent focus:outline-none"
+                            >
+                                @foreach($clubs as $club)
+                                    <option value="{{ $club->is_default ? '' : $club->id }}" @selected(\App\Models\Club::resolveId($device->club_id) === $club->id)>{{ $club->name }}</option>
+                                @endforeach
+                            </select>
+                        </td>
+                    @endif
                     <td class="px-4 py-3 text-right">
                         <div class="flex justify-end gap-2">
                             @if($device->status !== \App\Enums\DeviceStatus::Approved)
@@ -143,7 +161,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="4" class="px-4 py-8 text-center text-dim">Keine Geräte registriert.</td>
+                    <td colspan="{{ $clubs->isNotEmpty() ? 5 : 4 }}" class="px-4 py-8 text-center text-dim">Keine Geräte registriert.</td>
                 </tr>
             @endforelse
             </tbody>

@@ -55,10 +55,12 @@ trait ManagesProductCart
 
     public function addProduct(int $productId): void
     {
+        // Nur Artikel aktiver Vereine (Speisekarte kann umgestellt worden sein)
         $product = Product::query()
-            ->findOrFail($productId);
+            ->onSale()
+            ->find($productId);
 
-        if ($product->isSoldOut()) {
+        if (! $product || $product->isSoldOut()) {
             return;
         }
 
@@ -288,6 +290,7 @@ trait ManagesProductCart
     {
         if (! $this->activeGroup) {
             $firstGroup = ProductGroup::query()
+                ->onSale()
                 ->orderBy('sort_order')
                 ->orderBy('name')
                 ->first();
@@ -304,12 +307,14 @@ trait ManagesProductCart
 
         $categoryIdsInGroup = $this->activeGroup
             ? ProductCategory::query()
+                ->onSale()
                 ->where('product_group_id', $this->activeGroup)
                 ->pluck('id')
             : collect();
 
         $products = match (true) {
             $this->activeCategory !== null => Product::query()
+                ->onSale()
                 ->where('product_category_id', $this->activeCategory)
                 ->where('is_active', true)
                 ->orderBy('sort_order')
@@ -328,12 +333,14 @@ trait ManagesProductCart
 
         return [
             'groups' => ProductGroup::query()
+                ->onSale()
                 ->orderBy('sort_order')
                 ->orderBy('name')
                 ->get(),
 
             'categories' => $this->activeGroup
                 ? ProductCategory::query()
+                    ->onSale()
                     ->where(
                         'product_group_id',
                         $this->activeGroup

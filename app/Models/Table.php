@@ -18,6 +18,7 @@ class Table extends Model
         'self_order_enabled',
         'is_stationary',
         'printer_id',
+        'club_id',
     ];
 
     protected function casts(): array
@@ -80,5 +81,10 @@ class Table extends Model
         return $this->hasMany(
             SelfOrder::class
         );
+    }
+
+    public function club(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Club::class);
     }
 }

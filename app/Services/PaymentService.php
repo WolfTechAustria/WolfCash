@@ -53,7 +53,8 @@ class PaymentService
         array $selectedForPayment,
         string $method,
         ?array $invoiceRecipient = null,
-        ?float $expectedAmount = null
+        ?float $expectedAmount = null,
+        int|false|null $clubId = false
     ): ?Payment {
         $this->dailyClosingService->assertOpen(today());
 
@@ -62,7 +63,8 @@ class PaymentService
             $selectedForPayment,
             $method,
             $invoiceRecipient,
-            $expectedAmount
+            $expectedAmount,
+            $clubId
         ): ?Payment {
             Table::lockForBooking($order->table_id);
 
@@ -139,6 +141,7 @@ class PaymentService
                 $paidItemIds[] = OrderItem::create([
                     'order_id' => $item->order_id,
                     'product_id' => $item->product_id,
+                    'club_id' => $item->club_id,
                     'quantity' => $payQuantity,
                     'price' => $item->price,
                     'note' => $item->note,
@@ -197,8 +200,9 @@ class PaymentService
                 'order_id' => $order->id,
                 'amount' => round($amount, 2),
                 'payment_method' => $method,
-                'device_id' => EnsureFloorDevice::resolveDevice(request())?->id,
+                'device_id' => $device = EnsureFloorDevice::resolveDevice(request())?->id,
                 'user_id' => auth()->id(),
+                'club_id' => Payment::collectingClubId($clubId, $device),
                 'invoice_recipient_name' => $invoiceRecipient['name'] ?? null,
                 'invoice_recipient_address' => $invoiceRecipient['address'] ?? null,
                 'invoice_recipient_vat_id' => $invoiceRecipient['vat_id'] ?? null,
@@ -231,7 +235,8 @@ class PaymentService
         Order $order,
         string $method,
         ?array $invoiceRecipient = null,
-        ?float $expectedAmount = null
+        ?float $expectedAmount = null,
+        int|false|null $clubId = false
     ): ?Payment {
         $this->dailyClosingService->assertOpen(today());
 
@@ -239,7 +244,8 @@ class PaymentService
             $order,
             $method,
             $invoiceRecipient,
-            $expectedAmount
+            $expectedAmount,
+            $clubId
         ): ?Payment {
             Table::lockForBooking($order->table_id);
 
@@ -309,8 +315,9 @@ class PaymentService
                 'order_id' => $order->id,
                 'amount' => round($amount, 2),
                 'payment_method' => $method,
-                'device_id' => EnsureFloorDevice::resolveDevice(request())?->id,
+                'device_id' => $device = EnsureFloorDevice::resolveDevice(request())?->id,
                 'user_id' => auth()->id(),
+                'club_id' => Payment::collectingClubId($clubId, $device),
                 'invoice_recipient_name' => $invoiceRecipient['name'] ?? null,
                 'invoice_recipient_address' => $invoiceRecipient['address'] ?? null,
                 'invoice_recipient_vat_id' => $invoiceRecipient['vat_id'] ?? null,

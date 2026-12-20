@@ -4,6 +4,7 @@ namespace App\Livewire\Admin\Tables;
 
 use App\Livewire\Concerns\AdminOnly;
 use Livewire\Component;
+use App\Models\Club;
 use App\Models\Printer;
 use App\Models\Setting;
 use App\Models\Table;
@@ -151,6 +152,22 @@ class Index extends Component
             ->update(['printer_id' => $printerId]);
     }
 
+    /**
+     * Verein, der die Online-Zahlungen der Self-Order dieses Tisches
+     * kassiert. Leer = wie in den Einstellungen (Self-Order). Hier wird
+     * bewusst die echte ID gespeichert, auch für den Standardverein.
+     */
+    public function setClub(int $tableId, ?string $clubId): void
+    {
+        $clubId = $clubId === null || $clubId === ''
+            ? null
+            : Club::query()->findOrFail((int) $clubId)->id;
+
+        Table::query()
+            ->findOrFail($tableId)
+            ->update(['club_id' => $clubId]);
+    }
+
     public function save()
     {
         $this->validate();
@@ -192,6 +209,10 @@ class Index extends Component
                 ->get(),
 
             'defaultStationaryPrinter' => Printer::find(Setting::stationaryPrinterId()),
+
+            'clubs' => Club::isMulti() ? Club::ordered() : collect(),
+
+            'selfOrderClub' => Club::resolve(Setting::selfOrderClubId()),
         ])->layout('components.layouts.app');
     }
 }

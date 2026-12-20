@@ -3,24 +3,33 @@
 namespace App\Livewire\Admin\CardReaders;
 
 use App\Enums\DeviceStatus;
-use App\Livewire\Concerns\AdminOnly;
+use App\Livewire\Concerns\ClubAdminOnly;
 use App\Models\ActivityLog;
 use App\Models\CardReader;
+use App\Models\Club;
 use App\Models\Device;
 use App\Services\ActivityLogger;
 use App\Services\SumUp\SumUpClient;
 use App\Services\SumUp\SumUpException;
 use App\Services\SumUp\SumUpOAuth;
 use App\Services\SumUp\SumUpSettings;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /**
  * SumUp-Solo-Terminals koppeln und Kassengeräten zuordnen; SumUp-Konto
- * für Tap to Pay verbinden.
+ * für Tap to Pay verbinden. Bei mehreren Vereinen gilt alles für den
+ * oben gewählten Verein; Vereins-Admins sehen nur ihren eigenen.
  */
 class Index extends Component
 {
-    use AdminOnly;
+    use ClubAdminOnly;
+
+    /**
+     * Gewählter Verein (ID; leer = Standardverein bzw. eigener Verein).
+     */
+    #[Url(as: 'club')]
+    public ?int $clubId = null;
 
     public string $pairingCode = '';
 
@@ -41,17 +50,67 @@ class Index extends Component
      */
     public array $credentials = [];
 
-    public function mount(SumUpSettings $settings): void
+    public function mount(): void
     {
-        $this->fillCredentials($settings);
+        // Standardverein ohne ?club= in der Adresse
+        $this->clubId = $this->club()->is_default ? null : $this->club()->id;
+
+        $this->fillCredentials($this->settings());
     }
 
-    public function saveCredentials(
-        SumUpSettings $settings,
-        SumUpClient $sumUp,
-        SumUpOAuth $oauth,
-        ActivityLogger $activityLogger,
-    ): void {
+    public function updatedClubId(): void
+    {
+        // Standardverein ohne ?club= in der Adresse
+        $this->clubId = $this->club()->is_default ? null : $this->club()->id;
+        $this->statuses = [];
+        $this->resetErrorBag();
+
+        $this->fillCredentials($this->settings());
+    }
+
+    /**
+     * Gewählter Verein; Vereins-Admins immer der eigene.
+     */
+    private function club(): Club
+    {
+        $user = auth()->user();
+
+        if (! $user->isAdmin()) {
+            return Club::resolve($user->club_id);
+        }
+
+        return Club::resolve($this->clubId);
+    }
+
+    private function settings(): SumUpSettings
+    {
+        return app(SumUpSettings::class)->forClub($this->club());
+    }
+
+    private function sumUp(): SumUpClient
+    {
+        return app(SumUpClient::class)->forClub($this->club());
+    }
+
+    private function oauth(): SumUpOAuth
+    {
+        return app(SumUpOAuth::class)->forClub($this->club());
+    }
+
+    /**
+     * Terminal des gewählten Vereins (fremde Terminals: 404).
+     */
+    private function reader(int $readerId): CardReader
+    {
+        return $this->club()
+            ->constrain(CardReader::query())
+            ->findOrFail($readerId);
+    }
+
+    public function saveCredentials(ActivityLogger $activityLogger): void
+    {
+        $settings = $this->settings();
+
         $this->resetErrorBag();
 
         $this->validate([
@@ -96,26 +155,24 @@ class Index extends Component
             return;
         }
 
-        $this->applyCredentials($values, $clear, $settings, $sumUp, $oauth, $activityLogger);
+        $this->applyCredentials($values, $clear, $settings, $activityLogger);
     }
 
     /**
-     * Admin-Wert entfernen: das Feld kommt wieder aus der .env.
+     * Admin-Wert entfernen: das Feld kommt wieder aus der .env bzw.
+     * (andere Vereine, App-Daten) vom Standardverein.
      */
-    public function resetCredential(
-        string $field,
-        SumUpSettings $settings,
-        SumUpClient $sumUp,
-        SumUpOAuth $oauth,
-        ActivityLogger $activityLogger,
-    ): void {
+    public function resetCredential(string $field, ActivityLogger $activityLogger): void
+    {
+        $settings = $this->settings();
+
         $this->resetErrorBag();
 
         if (! array_key_exists($field, SumUpSettings::FIELDS) || $settings->source($field) !== 'admin') {
             return;
         }
 
-        $this->applyCredentials([], [$field], $settings, $sumUp, $oauth, $activityLogger);
+        $this->applyCredentials([], [$field], $settings, $activityLogger);
     }
 
     /**
@@ -126,13 +183,19 @@ class Index extends Component
         array $values,
         array $clear,
         SumUpSettings $settings,
-        SumUpClient $sumUp,
-        SumUpOAuth $oauth,
         ActivityLogger $activityLogger,
     ): void {
+        $sumUp = $this->sumUp();
+        $oauth = $this->oauth();
+
+        // Wert nach dem Entfernen des Admin-Werts
+        $fallback = fn (string $field): string => $settings->clubId() === null
+            ? (string) config('services.sumup.'.$field)
+            : (in_array($field, SumUpSettings::SHARED, true) ? $settings->forClub(null)->get($field) : '');
+
         $candidate = fn (string $field): string => $values[$field]
             ?? (in_array($field, $clear, true)
-                ? (string) config('services.sumup.'.$field)
+                ? $fallback($field)
                 : $settings->get($field));
 
         $changed = [...array_keys($values), ...$clear];
@@ -168,8 +231,10 @@ class Index extends Component
             ActivityLog::SETTINGS_UPDATED,
             'SumUp-Zugangsdaten geändert: '.collect($changed)
                 ->map(fn (string $field) => SumUpSettings::FIELDS[$field]['label'])
-                ->implode(', '),
+                ->implode(', ')
+                .(Club::isMulti() ? ' ('.$this->club()->name.')' : ''),
             properties: [
+                'club_id' => $this->club()->id,
                 // Nur Feldnamen, keine Werte (Geheimnisse)
                 'sumup_fields' => $changed,
                 'reset_to_env' => $clear,
@@ -207,8 +272,10 @@ class Index extends Component
             ->all();
     }
 
-    public function pair(SumUpClient $sumUp, ActivityLogger $activityLogger): void
+    public function pair(ActivityLogger $activityLogger): void
     {
+        $sumUp = $this->sumUp();
+
         $validated = $this->validate([
             'pairingCode' => ['required', 'string', 'alpha_num', 'between:4,16'],
             'name' => ['required', 'string', 'max:100'],
@@ -234,6 +301,8 @@ class Index extends Component
                 'name' => $reader['name'] ?? $validated['name'],
                 'serial_number' => $reader['device']['identifier'] ?? null,
                 'model' => $reader['device']['model'] ?? null,
+                // gekoppelt mit dem SumUp-Konto dieses Vereins
+                'club_id' => Club::normalizeId($this->club()),
             ]
         );
 
@@ -248,18 +317,19 @@ class Index extends Component
 
     public function assign(int $readerId, ?string $deviceId): void
     {
-        $cardReader = CardReader::findOrFail($readerId);
+        $cardReader = $this->reader($readerId);
 
         $deviceId = $deviceId === '' || $deviceId === null
             ? null
             : (int) $deviceId;
 
         /*
-         * Ein Gerät hat höchstens ein Terminal: eine bestehende
-         * Zuordnung wird übernommen.
+         * Ein Gerät hat je Verein höchstens ein Terminal: eine
+         * bestehende Zuordnung dieses Vereins wird übernommen.
          */
         if ($deviceId !== null) {
-            CardReader::query()
+            Club::resolve($cardReader->club_id)
+                ->constrain(CardReader::query())
                 ->where('device_id', $deviceId)
                 ->whereKeyNot($cardReader->id)
                 ->update(['device_id' => null]);
@@ -268,12 +338,12 @@ class Index extends Component
         $cardReader->update(['device_id' => $deviceId]);
     }
 
-    public function checkStatus(int $readerId, SumUpClient $sumUp): void
+    public function checkStatus(int $readerId): void
     {
-        $cardReader = CardReader::findOrFail($readerId);
+        $cardReader = $this->reader($readerId);
 
         try {
-            $status = $sumUp->readerStatus($cardReader->sumup_reader_id);
+            $status = $this->sumUp()->readerStatus($cardReader->sumup_reader_id);
         } catch (SumUpException $exception) {
             $this->statuses[$readerId] = [
                 'online' => false,
@@ -295,12 +365,12 @@ class Index extends Component
         ];
     }
 
-    public function remove(int $readerId, SumUpClient $sumUp, ActivityLogger $activityLogger): void
+    public function remove(int $readerId, ActivityLogger $activityLogger): void
     {
-        $cardReader = CardReader::findOrFail($readerId);
+        $cardReader = $this->reader($readerId);
 
         try {
-            $sumUp->deleteReader($cardReader->sumup_reader_id);
+            $this->sumUp()->deleteReader($cardReader->sumup_reader_id);
         } catch (SumUpException $exception) {
             // Bei SumUp bereits entfernt: lokal trotzdem löschen.
             if ($exception->status !== 404) {
@@ -325,8 +395,10 @@ class Index extends Component
      * Trennt das per OAuth verbundene SumUp-Konto: Geräte bekommen
      * danach keine Tap-to-Pay-Tokens mehr.
      */
-    public function disconnectSumUp(SumUpOAuth $oauth, ActivityLogger $activityLogger): void
+    public function disconnectSumUp(ActivityLogger $activityLogger): void
     {
+        $oauth = $this->oauth();
+
         $connection = $oauth->connection();
 
         if (! $connection) {
@@ -341,9 +413,17 @@ class Index extends Component
         );
     }
 
-    public function render(SumUpClient $sumUp, SumUpOAuth $oauth, SumUpSettings $settings)
+    public function render()
     {
+        $sumUp = $this->sumUp();
+        $oauth = $this->oauth();
+        $settings = $this->settings();
+        $club = $this->club();
+
         return view('livewire.admin.card-readers.index', [
+            'club' => $club,
+            'clubs' => auth()->user()->isAdmin() && Club::isMulti() ? Club::ordered() : collect(),
+            'isDefaultClub' => $club->is_default,
             'configured' => $sumUp->isConfigured(),
             'oauthConfigured' => $oauth->isConfigured(),
             'affiliateConfigured' => filled($settings->get('affiliate_key')),
@@ -355,7 +435,7 @@ class Index extends Component
                 ->all(),
             'connection' => $oauth->connection(),
             'redirectUri' => $oauth->redirectUri(),
-            'readers' => CardReader::query()->with('device')->orderBy('name')->get(),
+            'readers' => $club->constrain(CardReader::query())->with('device')->orderBy('name')->get(),
             'devices' => Device::query()
                 ->where('status', DeviceStatus::Approved)
                 ->orderBy('name')

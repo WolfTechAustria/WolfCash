@@ -14,6 +14,7 @@ class SumUpCredential extends Model
 
     protected $fillable = [
         'key',
+        'club_id',
         'value',
         'updated_by',
     ];
@@ -27,5 +28,10 @@ class SumUpCredential extends Model
         return [
             'value' => 'encrypted',
         ];
+    }
+
+    public function club(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Club::class);
     }
 }

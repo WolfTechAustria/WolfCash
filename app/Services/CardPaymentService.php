@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureFloorDevice;
 use App\Models\ActivityLog;
 use App\Models\CardPayment;
 use App\Models\CardReader;
+use App\Models\Club;
 use App\Models\Device;
 use App\Models\Order;
 use App\Models\Payment;
@@ -81,10 +82,12 @@ class CardPaymentService
             CardPayment::CHANNEL_READER,
             $reader,
             $device,
+            // Das Terminal ist mit dem SumUp-Konto seines Vereins gekoppelt.
+            Club::normalizeId($reader->club_id),
         );
 
         try {
-            $checkout = $this->sumUp->createReaderCheckout(
+            $checkout = $this->sumUpFor($cardPayment)->createReaderCheckout(
                 $reader->sumup_reader_id,
                 $cardPayment->amountInCents(),
                 $currency,
@@ -135,9 +138,17 @@ class CardPaymentService
         ?array $invoiceRecipient = null,
         string $currency = 'EUR',
     ): CardPayment {
-        if (! $this->sumUp->isConfigured() || ! $this->oauth->isConnected()) {
+        $device = EnsureFloorDevice::resolveDevice(request());
+
+        // Tap to Pay bucht auf das SumUp-Konto des kassierenden Vereins
+        // (Verein des Geräts bzw. bei eigener Veranstaltung der aktive).
+        $clubId = Club::collectorId($device?->club_id);
+
+        if (! $this->sumUp->forClub($clubId)->isConfigured() || ! $this->oauth->forClub($clubId)->isConnected()) {
             throw new CardPaymentException(
-                'Tap to Pay ist am Server nicht eingerichtet (Admin → Kartenterminals). Bitte bar kassieren.'
+                Club::isMulti()
+                    ? 'Tap to Pay ist für den Verein „'.Club::resolve($clubId)->name.'“ nicht eingerichtet (Admin → Kartenterminals). Bitte bar kassieren.'
+                    : 'Tap to Pay ist am Server nicht eingerichtet (Admin → Kartenterminals). Bitte bar kassieren.'
             );
         }
 
@@ -150,7 +161,8 @@ class CardPaymentService
             $currency,
             CardPayment::CHANNEL_TAP_TO_PAY,
             null,
-            EnsureFloorDevice::resolveDevice(request()),
+            $device,
+            $clubId,
         );
     }
 
@@ -297,7 +309,7 @@ class CardPaymentService
         }
 
         try {
-            $this->sumUp->terminateReaderCheckout(
+            $this->sumUpFor($cardPayment)->terminateReaderCheckout(
                 $cardPayment->cardReader->sumup_reader_id
             );
         } catch (Throwable $exception) {
@@ -468,7 +480,7 @@ class CardPaymentService
     private function refundCharged(CardPayment $cardPayment, string $transactionId, string $reason): void
     {
         try {
-            $this->sumUp->refund($transactionId);
+            $this->sumUpFor($cardPayment)->refund($transactionId);
         } catch (Throwable $exception) {
             report($exception);
 
@@ -539,7 +551,7 @@ class CardPaymentService
             ? ['client_transaction_id' => $cardPayment->sumup_client_transaction_id]
             : ['foreign_transaction_id' => $cardPayment->foreign_transaction_id];
 
-        return $this->sumUp->findTransaction($query);
+        return $this->sumUpFor($cardPayment)->findTransaction($query);
     }
 
     /**
@@ -552,7 +564,7 @@ class CardPaymentService
      */
     private function findTapToPayTransaction(CardPayment $cardPayment): ?array
     {
-        $transaction = $this->sumUp->findTransaction([
+        $transaction = $this->sumUpFor($cardPayment)->findTransaction([
             'foreign_transaction_id' => $cardPayment->foreign_transaction_id,
         ]);
 
@@ -560,7 +572,7 @@ class CardPaymentService
             return $transaction;
         }
 
-        $transaction = $this->sumUp->findTransaction([
+        $transaction = $this->sumUpFor($cardPayment)->findTransaction([
             'transaction_code' => $cardPayment->sumup_transaction_code,
         ]);
 
@@ -605,7 +617,7 @@ class CardPaymentService
         }
 
         try {
-            return $this->sumUp->readerCheckout(
+            return $this->sumUpFor($cardPayment)->readerCheckout(
                 $cardPayment->cardReader->sumup_reader_id,
                 $cardPayment->sumup_checkout_id
             );
@@ -639,6 +651,7 @@ class CardPaymentService
         string $channel,
         ?CardReader $reader,
         ?Device $device,
+        ?int $clubId,
     ): CardPayment {
         $this->abortOpenFor(
             $order,
@@ -660,7 +673,16 @@ class CardPaymentService
             'status' => CardPayment::STATUS_PENDING,
             'device_id' => $device?->id,
             'user_id' => auth()->id(),
+            'club_id' => $clubId,
         ]);
+    }
+
+    /**
+     * SumUp-Konto, über das diese Kartenzahlung läuft.
+     */
+    private function sumUpFor(CardPayment $cardPayment): SumUpClient
+    {
+        return $this->sumUp->forClub($cardPayment->club_id);
     }
 
     private function book(CardPayment $cardPayment): Payment
@@ -673,13 +695,15 @@ class CardPaymentService
                 $cardPayment->selection ?? [],
                 Payment::CARD,
                 $cardPayment->invoice_recipient,
-                (float) $cardPayment->amount
+                (float) $cardPayment->amount,
+                $cardPayment->club_id,
             )
             : $this->paymentService->payRemaining(
                 $order,
                 Payment::CARD,
                 $cardPayment->invoice_recipient,
-                (float) $cardPayment->amount
+                (float) $cardPayment->amount,
+                $cardPayment->club_id,
             );
 
         if (! $payment) {

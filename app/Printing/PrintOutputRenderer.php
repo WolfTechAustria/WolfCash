@@ -226,6 +226,19 @@ class PrintOutputRenderer
         $title = Setting::receiptTitle();
         $intro = Setting::receiptIntro();
 
+        /*
+         * Mehrere Vereine: Hat der kassierende Verein einen eigenen
+         * Belegkopf, ersetzt dieser Überschrift und Vortext.
+         */
+        if (array_key_exists('club_id', $payload)) {
+            $club = \App\Models\Club::resolve($payload['club_id']);
+
+            if (filled($club->receipt_title) || filled($club->receipt_intro)) {
+                $title = trim((string) $club->receipt_title);
+                $intro = trim((string) $club->receipt_intro);
+            }
+        }
+
         $headerLines = $intro === ''
             ? []
             : array_map('rtrim', preg_split('/\r\n|\r|\n/', $intro));

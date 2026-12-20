@@ -9,6 +9,9 @@
 
         <p class="mt-1 text-sm text-dim">
             Verkaufte Mengen, Umsätze und Stornos nach Produkt.
+            @if($restrictedClub)
+                Nur <span class="font-medium text-ink">{{ $restrictedClub->name }}</span>.
+            @endif
         </p>
 
     </div>
@@ -35,6 +38,27 @@
                     <option value="custom">Benutzerdefiniert</option>
                 </select>
             </div>
+
+            @if($clubs->isNotEmpty())
+                <div>
+                    <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-dim">
+                        Verein
+                    </label>
+
+                    <select
+                        wire:model.live="club"
+                        class="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm focus:border-accent focus:outline-none"
+                    >
+                        <option value="">Alle Vereine</option>
+
+                        @foreach($clubs as $clubOption)
+                            <option value="{{ $clubOption->id }}">
+                                {{ $clubOption->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
 
             <div>
                 <label class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-dim">

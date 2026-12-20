@@ -33,8 +33,28 @@ class Index extends Component
      */
     private function revenuePayments(): Builder
     {
-        return Payment::query()
+        return $this->clubPayments(Payment::query())
             ->where('payment_method', '!=', Payment::VOUCHER);
+    }
+
+    /**
+     * Vereins-Benutzer: nur vom eigenen Verein kassierte Zahlungen.
+     */
+    private function clubPayments(Builder $query): Builder
+    {
+        $club = auth()->user()?->restrictedClub();
+
+        return $club ? $club->constrain($query, 'payments.club_id') : $query;
+    }
+
+    /**
+     * Vereins-Benutzer: nur Positionen des eigenen Vereins.
+     */
+    private function clubItems(Builder $query): Builder
+    {
+        $club = auth()->user()?->restrictedClub();
+
+        return $club ? $club->constrain($query, 'order_items.club_id') : $query;
     }
 
     private function kpis(): array
@@ -65,7 +85,7 @@ class Index extends Component
         $openOrders = Order::query()
             ->where('status', Order::STATUS_OPEN);
 
-        $openAmount = (float) OrderItem::query()
+        $openAmount = (float) $this->clubItems(OrderItem::query())
             ->whereIn('order_id', (clone $openOrders)->select('id'))
             ->whereNull('paid_at')
             ->selectRaw('COALESCE(SUM((quantity - cancelled_quantity) * price), 0) AS open_amount')
@@ -155,7 +175,7 @@ class Index extends Component
 
     private function paymentMethods(): array
     {
-        return Payment::query()
+        return $this->clubPayments(Payment::query())
             ->whereDate('created_at', today())
             ->select('payment_method', DB::raw('SUM(amount) AS total'), DB::raw('COUNT(*) AS count'))
             ->groupBy('payment_method')
@@ -172,7 +192,7 @@ class Index extends Component
 
     private function topProducts(): array
     {
-        return OrderItem::query()
+        return $this->clubItems(OrderItem::query())
             ->whereDate('order_items.created_at', today())
             ->join('products', 'products.id', '=', 'order_items.product_id')
             /*

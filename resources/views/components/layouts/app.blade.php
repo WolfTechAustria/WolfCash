@@ -50,9 +50,9 @@
             'items' => [
                 ['route' => 'admin.dashboard', 'label' => 'Übersicht', 'icon' => 'home'],
                 ['route' => 'admin.tables', 'label' => 'Tische', 'icon' => 'building-storefront', 'admin' => true],
-                ['route' => 'admin.products', 'label' => 'Produkte', 'icon' => 'shopping-bag', 'admin' => true],
-                ['route' => 'admin.product-groups', 'label' => 'Produktgruppen', 'icon' => 'queue-list', 'admin' => true],
-                ['route' => 'admin.product-categories', 'label' => 'Kategorien', 'icon' => 'list-bullet', 'admin' => true],
+                ['route' => 'admin.products', 'label' => 'Produkte', 'icon' => 'shopping-bag', 'clubAdmin' => true],
+                ['route' => 'admin.product-groups', 'label' => 'Produktgruppen', 'icon' => 'queue-list', 'clubAdmin' => true],
+                ['route' => 'admin.product-categories', 'label' => 'Kategorien', 'icon' => 'list-bullet', 'clubAdmin' => true],
             ],
         ],
         [
@@ -73,7 +73,8 @@
                 ['route' => 'admin.production-stations', 'label' => 'Arbeitsplätze', 'icon' => 'building-office', 'admin' => true],
                 ['route' => 'admin.print-jobs', 'label' => 'Druckjobs', 'icon' => 'inbox-stack'],
                 ['route' => 'admin.devices', 'label' => 'Geräte', 'icon' => 'device-tablet', 'admin' => true],
-                ['route' => 'admin.card-readers', 'label' => 'Kartenterminals', 'icon' => 'credit-card', 'admin' => true],
+                ['route' => 'admin.card-readers', 'label' => 'Kartenterminals', 'icon' => 'credit-card', 'clubAdmin' => true],
+                ['route' => 'admin.clubs', 'label' => 'Vereine', 'icon' => 'flag', 'clubAdmin' => true],
                 ['route' => 'admin.users', 'label' => 'Benutzer', 'icon' => 'users', 'admin' => true],
                 ['route' => 'admin.activity-log', 'label' => 'Protokoll', 'icon' => 'document-text', 'admin' => true],
                 ['route' => 'admin.backups', 'label' => 'Datensicherung', 'icon' => 'circle-stack', 'admin' => true],
@@ -100,11 +101,16 @@
      */
     $isAdmin = auth()->user()?->isAdmin() ?? false;
 
+    // Vereins-Admins: zusätzlich Vereinsdaten und SumUp ihres Vereins
+    $isAnyAdmin = auth()->user()?->isAnyAdmin() ?? false;
+
     $navGroups = collect($navGroups)
-        ->map(function (array $group) use ($isAdmin) {
+        ->map(function (array $group) use ($isAdmin, $isAnyAdmin) {
             $group['items'] = array_values(array_filter(
                 $group['items'],
-                fn (array $link) => $isAdmin || ! ($link['admin'] ?? false)
+                fn (array $link) => ($link['clubAdmin'] ?? false)
+                    ? $isAnyAdmin
+                    : ($isAdmin || ! ($link['admin'] ?? false))
             ));
 
             return $group;

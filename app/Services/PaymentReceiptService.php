@@ -104,6 +104,9 @@ class PaymentReceiptService
 
             'payment_id' => $payment->id,
 
+            // kassierender Verein (Belegkopf)
+            'club_id' => $payment->club_id,
+
             'order_id' => $order->id,
 
             'table_number' =>

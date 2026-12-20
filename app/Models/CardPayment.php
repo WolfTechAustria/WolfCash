@@ -54,6 +54,7 @@ class CardPayment extends Model
         'currency',
         'channel',
         'card_reader_id',
+        'club_id',
         'foreign_transaction_id',
         'sumup_checkout_id',
         'sumup_client_transaction_id',
@@ -105,5 +106,10 @@ class CardPayment extends Model
     public function cardReader(): BelongsTo
     {
         return $this->belongsTo(CardReader::class);
+    }
+
+    public function club(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Club::class);
     }
 }

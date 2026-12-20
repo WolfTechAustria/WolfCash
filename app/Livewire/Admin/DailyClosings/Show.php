@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\DailyClosings;
 
 use App\Models\DailyClosing;
+use App\Support\ClosingSnapshot;
 use Livewire\Component;
 
 class Show extends Component
@@ -18,8 +19,11 @@ class Show extends Component
             'closedByUser'
         );
 
-        $this->snapshot =
-            $this->dailyClosing->snapshot ?? [];
+        // Vereins-Benutzer sehen nur ihren Verein
+        $this->snapshot = ClosingSnapshot::for(
+            $this->dailyClosing,
+            auth()->user()
+        );
     }
 
     public function render()

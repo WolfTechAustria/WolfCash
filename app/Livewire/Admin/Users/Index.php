@@ -4,6 +4,7 @@ namespace App\Livewire\Admin\Users;
 
 use App\Livewire\Concerns\AdminOnly;
 use App\Models\ActivityLog;
+use App\Models\Club;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Support\Facades\DB;
@@ -12,8 +13,10 @@ use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
 
 /**
- * Verwaltung der Benutzer und ihrer Rollen (Admin / Mitarbeiter).
- * Es bleibt immer mindestens ein Admin.
+ * Verwaltung der Benutzer und ihrer Rollen (Admin / Mitarbeiter) sowie
+ * ihres Vereins: Benutzer mit Verein sehen Berichte nur für diesen
+ * Verein, Admins mit Verein sind Vereins-Admins. Es bleibt immer
+ * mindestens ein Gesamt-Admin (Admin ohne Verein).
  */
 class Index extends Component
 {
@@ -29,6 +32,9 @@ class Index extends Component
 
     public string $role = User::ROLE_STAFF;
 
+    /** Verein ('' = alle Vereine). Gespeichert wird die echte ID. */
+    public string $clubId = '';
+
     public string $password = '';
 
     public string $password_confirmation = '';
@@ -38,6 +44,7 @@ class Index extends Component
         return [
             'name' => ['required', 'string', 'max:255'],
             'role' => ['required', Rule::in(array_keys(User::roleLabels()))],
+            'clubId' => ['nullable', Rule::exists('clubs', 'id')],
             'email' => [
                 'required',
                 'string',
@@ -81,6 +88,7 @@ class Index extends Component
         $this->name = $user->name;
         $this->email = $user->email;
         $this->role = $user->role;
+        $this->clubId = (string) ($user->club_id ?? '');
         $this->showForm = true;
     }
 
@@ -100,6 +108,7 @@ class Index extends Component
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role,
+            'club_id' => $this->clubId !== '' ? (int) $this->clubId : null,
         ];
 
         if ($this->password !== '') {
@@ -108,12 +117,13 @@ class Index extends Component
 
         if ($this->editingId) {
             $user = User::findOrFail($this->editingId);
-            $before = $user->only(['name', 'email', 'role']);
+            $before = $user->only(['name', 'email', 'role', 'club_id']);
 
-            $demoted = $user->isAdmin() && $this->role !== User::ROLE_ADMIN;
+            // Gesamt-Admin wird Mitarbeiter oder Vereins-Admin
+            $demoted = $user->isAdmin() && ($this->role !== User::ROLE_ADMIN || $data['club_id'] !== null);
 
             if ($demoted && $user->id === auth()->id()) {
-                $this->addError('role', 'Du kannst dir die Admin-Rolle nicht selbst entziehen.');
+                $this->addError('role', 'Du kannst dir die Rolle als Gesamt-Admin nicht selbst entziehen.');
 
                 return;
             }
@@ -133,12 +143,12 @@ class Index extends Component
             });
 
             if (! $saved) {
-                $this->addError('role', 'Es muss mindestens ein Admin bleiben.');
+                $this->addError('role', 'Es muss mindestens ein Admin ohne Verein bleiben.');
 
                 return;
             }
 
-            $changed = array_keys(array_diff_assoc($user->only(['name', 'email', 'role']), $before));
+            $changed = array_keys(array_diff_assoc($user->only(['name', 'email', 'role', 'club_id']), $before));
 
             if ($this->password !== '') {
                 $changed[] = 'password';
@@ -185,7 +195,7 @@ class Index extends Component
              * Unter Sperre zählen, damit zwei gleichzeitige Löschungen
              * nicht gemeinsam den letzten Benutzer entfernen.
              */
-            $users = User::query()->lockForUpdate()->get(['id', 'name', 'email', 'role']);
+            $users = User::query()->lockForUpdate()->get(['id', 'name', 'email', 'role', 'club_id']);
 
             $user = $users->firstWhere('id', $id);
 
@@ -232,6 +242,7 @@ class Index extends Component
     {
         return User::query()
             ->where('role', User::ROLE_ADMIN)
+            ->whereNull('club_id')
             ->whereKeyNot($exceptUserId)
             ->lockForUpdate()
             ->get(['id'])
@@ -246,6 +257,7 @@ class Index extends Component
             'name',
             'email',
             'role',
+            'clubId',
             'password',
             'password_confirmation',
         ]);
@@ -257,8 +269,11 @@ class Index extends Component
     {
         return view('livewire.admin.users.index', [
             'users' => User::query()
+                ->with('club')
                 ->orderBy('name')
                 ->get(),
+            'clubs' => Club::ordered(),
+            'showClubs' => Club::isMulti() || User::query()->whereNotNull('club_id')->exists(),
         ])->layout('components.layouts.app');
     }
 }

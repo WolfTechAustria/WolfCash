@@ -2,6 +2,7 @@
 
 namespace App\Services\SumUp;
 
+use App\Models\Club;
 use App\Models\SumUpConnection;
 use App\Models\User;
 use Illuminate\Http\Client\ConnectionException;
@@ -32,15 +33,41 @@ class SumUpOAuth
      */
     private const REFRESH_BEFORE_EXPIRY_SECONDS = 600;
 
+    /**
+     * Gespeicherte Vereins-ID (NULL = Standardverein).
+     */
+    private ?int $clubId = null;
+
+    /**
+     * Verbindung des SumUp-Kontos eines Vereins (NULL = Standardverein).
+     */
+    public function forClub(Club|int|string|null $club): static
+    {
+        $oauth = clone $this;
+        $oauth->clubId = Club::normalizeId($club);
+
+        return $oauth;
+    }
+
+    public function clubId(): ?int
+    {
+        return $this->clubId;
+    }
+
+    private function settings(): SumUpSettings
+    {
+        return app(SumUpSettings::class)->forClub($this->clubId);
+    }
+
     public function isConfigured(): bool
     {
-        return filled(app(SumUpSettings::class)->get('oauth_client_id'))
-            && filled(app(SumUpSettings::class)->get('oauth_client_secret'));
+        return filled($this->settings()->get('oauth_client_id'))
+            && filled($this->settings()->get('oauth_client_secret'));
     }
 
     public function connection(): ?SumUpConnection
     {
-        return SumUpConnection::current();
+        return SumUpConnection::forClub($this->clubId);
     }
 
     public function isConnected(): bool
@@ -71,11 +98,15 @@ class SumUpOAuth
     {
         $state = Str::random(40);
 
-        Cache::put($this->stateKey($state), $user->id, self::STATE_TTL_SECONDS);
+        Cache::put(
+            $this->stateKey($state),
+            ['user' => $user->id, 'club' => $this->clubId],
+            self::STATE_TTL_SECONDS
+        );
 
         return $this->baseUrl().'/authorize?'.http_build_query([
             'response_type' => 'code',
-            'client_id' => app(SumUpSettings::class)->get('oauth_client_id'),
+            'client_id' => $this->settings()->get('oauth_client_id'),
             'redirect_uri' => $this->redirectUri(),
             'scope' => config('services.sumup.oauth_scopes'),
             'state' => $state,
@@ -87,12 +118,25 @@ class SumUpOAuth
      */
     public function connect(string $code, string $state): SumUpConnection
     {
-        $userId = Cache::pull($this->stateKey($state));
+        $pending = Cache::pull($this->stateKey($state));
 
-        if ($userId === null) {
+        if ($pending === null) {
             throw new SumUpException('Die Anfrage ist ungültig oder abgelaufen. Bitte erneut verbinden.');
         }
 
+        // Der Verein steht im state, nicht in der Rücksprung-Adresse.
+        $userId = is_array($pending) ? $pending['user'] : $pending;
+        $clubId = is_array($pending) ? ($pending['club'] ?? null) : null;
+
+        if ($clubId !== null && Club::normalizeId($clubId) === null) {
+            throw new SumUpException('Der Verein dieser Verbindung existiert nicht mehr.');
+        }
+
+        return $this->forClub($clubId)->store($code, $userId);
+    }
+
+    private function store(string $code, int $userId): SumUpConnection
+    {
         $tokens = $this->tokenRequest([
             'grant_type' => 'authorization_code',
             'code' => $code,
@@ -100,7 +144,7 @@ class SumUpOAuth
         ]);
 
         $merchantCode = $this->merchantCodeFor($tokens['access_token']);
-        $expected = (string) app(SumUpSettings::class)->get('merchant_code');
+        $expected = (string) $this->settings()->get('merchant_code');
 
         /*
          * Tap-to-Pay-Zahlungen prüft der Server mit dem API-Key bei
@@ -114,9 +158,10 @@ class SumUpOAuth
         }
 
         return DB::transaction(function () use ($tokens, $merchantCode, $userId): SumUpConnection {
-            SumUpConnection::query()->delete();
+            $this->connections()->delete();
 
             return SumUpConnection::create([
+                'club_id' => $this->clubId,
                 'merchant_code' => $merchantCode,
                 'access_token' => $tokens['access_token'],
                 'refresh_token' => $tokens['refresh_token'] ?? '',
@@ -129,7 +174,19 @@ class SumUpOAuth
 
     public function disconnect(): void
     {
-        SumUpConnection::query()->delete();
+        $this->connections()->delete();
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<SumUpConnection>
+     */
+    private function connections()
+    {
+        return SumUpConnection::query()->when(
+            $this->clubId === null,
+            fn ($query) => $query->whereNull('club_id'),
+            fn ($query) => $query->where('club_id', $this->clubId),
+        );
     }
 
     /**
@@ -146,7 +203,7 @@ class SumUpOAuth
         }
 
         if ($this->needsRefresh($connection)) {
-            $connection = Cache::lock('sumup-oauth-refresh', 20)->block(
+            $connection = Cache::lock('sumup-oauth-refresh:'.($this->clubId ?? 'default'), 20)->block(
                 15,
                 fn () => $this->refresh()
             );
@@ -224,8 +281,8 @@ class SumUpOAuth
             ->acceptJson()
             ->timeout(self::TIMEOUT_SECONDS)
             ->post($this->baseUrl().'/token', $params + [
-                'client_id' => app(SumUpSettings::class)->get('oauth_client_id'),
-                'client_secret' => app(SumUpSettings::class)->get('oauth_client_secret'),
+                'client_id' => $this->settings()->get('oauth_client_id'),
+                'client_secret' => $this->settings()->get('oauth_client_secret'),
             ]));
 
         $tokens = $response->json() ?? [];

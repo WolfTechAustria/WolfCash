@@ -19,6 +19,31 @@ class Payment extends Model
 
     public const HOUSE = 'house';
 
+    /*
+     * Zahlungsarten, bei denen tatsächlich Geld beim kassierenden
+     * Verein ankommt (Kassenlade, SumUp-Konto, offene Rechnung). Nur
+     * diese fließen in die Verrechnung zwischen Vereinen ein.
+     */
+    public const MONEY_METHODS = [self::CASH, self::CARD, self::INVOICE];
+
+    /**
+     * Kassierender Verein einer neuen Zahlung (gespeichert, d. h. NULL
+     * = Standardverein). false = vom bedienenden Gerät übernehmen; bei
+     * einer eigenen Veranstaltung (nur ein Verein aktiv) kassiert dieser.
+     */
+    public static function collectingClubId(int|false|null $clubId, ?int $deviceId): ?int
+    {
+        if ($clubId !== false) {
+            return Club::normalizeId($clubId);
+        }
+
+        if ($deviceId === null) {
+            return Club::collectorId(null);
+        }
+
+        return Club::collectorId(Device::query()->whereKey($deviceId)->value('club_id'));
+    }
+
     public static function methodLabel(?string $method): string
     {
         return match ($method) {
@@ -35,6 +60,7 @@ class Payment extends Model
         'order_id',
         'amount',
         'payment_method',
+        'club_id',
         'device_id',
         'user_id',
         'invoice_recipient_name',
@@ -84,5 +110,10 @@ class Payment extends Model
             'type',
             PrintJob::TYPE_RECEIPT
         );
+    }
+
+    public function club(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Club::class);
     }
 }

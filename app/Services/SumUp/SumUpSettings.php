@@ -2,17 +2,58 @@
 
 namespace App\Services\SumUp;
 
+use App\Models\Club;
 use App\Models\SumUpCredential;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * SumUp-Zugangsdaten: im Admin gepflegte Werte haben Vorrang, sonst
- * gilt die .env (config/services.php). Geheimnisse werden nie
+ * SumUp-Zugangsdaten je Verein: im Admin gepflegte Werte haben
+ * Vorrang. Der Standardverein fällt auf die .env (config/services.php)
+ * zurück. Andere Vereine übernehmen nur die App-Daten (SHARED) vom
+ * Standardverein – Händlercode und API-Key nie, sonst landete Geld
+ * auf dem Konto eines anderen Vereins. Geheimnisse werden nie
  * vollständig angezeigt, nur maskiert.
  */
 class SumUpSettings
 {
+    /*
+     * Gehören zur WolfCash-App (OAuth-App, Affiliate-Key), nicht zu
+     * einem Händlerkonto, und gelten daher für alle Vereine.
+     */
+    public const SHARED = ['affiliate_app_id', 'affiliate_key', 'oauth_client_id', 'oauth_client_secret'];
+
+    /**
+     * Gespeicherte Vereins-ID (NULL = Standardverein).
+     */
+    private ?int $clubId = null;
+
+    /**
+     * Einstellungen eines Vereins (NULL = Standardverein).
+     */
+    public function forClub(Club|int|string|null $club): self
+    {
+        $clubId = Club::normalizeId($club);
+
+        if ($clubId === $this->clubId) {
+            return $this;
+        }
+
+        $settings = new self;
+        $settings->clubId = $clubId;
+
+        return $settings;
+    }
+
+    public function clubId(): ?int
+    {
+        return $this->clubId;
+    }
+
+    public function club(): Club
+    {
+        return Club::resolve($this->clubId);
+    }
     /**
      * Im Admin pflegbare Felder.
      *
@@ -34,12 +75,22 @@ class SumUpSettings
     {
         $this->assertField($field);
 
-        return $this->stored()[$field]
-            ?? (string) config('services.sumup.'.$field);
+        if (isset($this->stored()[$field])) {
+            return $this->stored()[$field];
+        }
+
+        if ($this->clubId === null) {
+            return (string) config('services.sumup.'.$field);
+        }
+
+        return in_array($field, self::SHARED, true)
+            ? $this->forClub(null)->get($field)
+            : '';
     }
 
     /**
-     * Woher der aktuelle Wert kommt: 'admin', 'env' oder null (leer).
+     * Woher der aktuelle Wert kommt: 'admin', 'env', 'default'
+     * (vom Standardverein übernommen) oder null (leer).
      */
     public function source(string $field): ?string
     {
@@ -47,6 +98,12 @@ class SumUpSettings
 
         if (isset($this->stored()[$field])) {
             return 'admin';
+        }
+
+        if ($this->clubId !== null) {
+            return in_array($field, self::SHARED, true) && $this->forClub(null)->source($field) !== null
+                ? 'default'
+                : null;
         }
 
         return filled(config('services.sumup.'.$field)) ? 'env' : null;
@@ -78,16 +135,24 @@ class SumUpSettings
             foreach ($values as $field => $value) {
                 $this->assertField($field);
 
-                SumUpCredential::query()->updateOrCreate(
-                    ['key' => $field],
-                    ['value' => $value, 'updated_by' => $userId],
-                );
+                $existing = $this->query()->where('key', $field)->first();
+
+                if ($existing) {
+                    $existing->update(['value' => $value, 'updated_by' => $userId]);
+                } else {
+                    SumUpCredential::query()->create([
+                        'club_id' => $this->clubId,
+                        'key' => $field,
+                        'value' => $value,
+                        'updated_by' => $userId,
+                    ]);
+                }
             }
 
             foreach ($clear as $field) {
                 $this->assertField($field);
 
-                SumUpCredential::query()->where('key', $field)->delete();
+                $this->query()->where('key', $field)->delete();
             }
         });
 
@@ -104,7 +169,7 @@ class SumUpSettings
         }
 
         try {
-            $this->stored = SumUpCredential::query()
+            $this->stored = $this->query()
                 ->get()
                 ->filter(fn (SumUpCredential $credential) => $credential->value !== '')
                 ->mapWithKeys(fn (SumUpCredential $credential) => [$credential->key => $credential->value])
@@ -117,6 +182,18 @@ class SumUpSettings
         }
 
         return $this->stored;
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<SumUpCredential>
+     */
+    private function query()
+    {
+        return SumUpCredential::query()->when(
+            $this->clubId === null,
+            fn ($query) => $query->whereNull('club_id'),
+            fn ($query) => $query->where('club_id', $this->clubId),
+        );
     }
 
     private function assertField(string $field): void

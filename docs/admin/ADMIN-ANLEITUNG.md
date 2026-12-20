@@ -51,6 +51,16 @@ Es gibt zwei Benutzerrollen. Kellner brauchen kein eigenes Konto: Sie arbeiten a
 
 Menüpunkte, die nur Admins bedienen dürfen, sehen Mitarbeiter gar nicht. Auch ein direkter Aufruf wird mit „Nur für Admins.“ abgewiesen.
 
+Nutzen mehrere Vereine das System (siehe [Mehrere Vereine](#811-mehrere-vereine)), kann jeder Benutzer zusätzlich einem **Verein** zugeordnet werden:
+
+| Zuordnung | Darf |
+|---|---|
+| **Admin ohne Verein** (Gesamt-Admin) | alles wie oben, für alle Vereine |
+| **Admin mit Verein** (Vereins-Admin) | **Vereine**, **Kartenterminals** und die **Speisekarte** (Produktgruppen, Kategorien, Produkte) nur für den eigenen Verein; Berichte nur für den eigenen Verein. Geräte, Tische, Drucker, Benutzer, Einstellungen usw. bleiben beim Gesamt-Admin. |
+| **Mitarbeiter mit Verein** | den Betrieb wie ein Mitarbeiter, Übersicht, Tagesübersicht, Tagesabschlüsse und Verkaufsstatistik aber nur für den eigenen Verein |
+
+> **Hinweis:** Den **Tagesabschluss durchführen** können nur Benutzer ohne Verein, weil er alle Vereine gemeinsam abschließt.
+
 ---
 
 ## 2. Anmelden, Navigation und Übersicht
@@ -73,7 +83,7 @@ Die Menüleiste links ist in Bereiche gegliedert (Mitarbeiter sehen nur die Betr
 |---|---|
 | *(Stammdaten)* | Übersicht, Tische, Produkte, Produktgruppen, Kategorien |
 | **Bestellungen** | Bestellungen, Stornos, Tagesübersicht, Tagesabschlüsse, Verkaufsstatistik, Nachrichten |
-| **Technik** | Drucker, Arbeitsplätze, Druckjobs, Geräte, Kartenterminals, Benutzer, Protokoll, Datensicherung, Updates |
+| **Technik** | Drucker, Arbeitsplätze, Druckjobs, Geräte, Kartenterminals, Vereine, Benutzer, Protokoll, Datensicherung, Updates |
 | **Hilfe** | Anleitung (diese Seite) |
 | **Gefahrenzone** | System zurücksetzen (rot) |
 
@@ -149,6 +159,8 @@ Viele Einträge bauen aufeinander auf: Ein Produkt braucht eine Kategorie, eine 
 | 10 | QR-Tischkarten erzeugen und drucken (nur bei Self Ordering) | Tische |
 | 11 | Kassengeräte und Küchenmonitore einrichten und **freigeben** | Technik → Geräte |
 
+> **Hinweis:** Teilen sich mehrere Vereine das System, zuerst unter **Technik → Vereine** die Vereine anlegen und je Verein einen Vereins-Admin unter **Benutzer**. Die Vereins-Admins legen dann ihre Speisekarte und ihre SumUp-Zugangsdaten selbst an; der Gesamt-Admin ordnet Geräte und ggf. Tische zu (siehe [Mehrere Vereine](#811-mehrere-vereine)).
+
 ---
 
 ## 4. Speisekarte
@@ -176,6 +188,8 @@ Produktgruppen sind die oberste Ebene, meist „Getränke“ und „Speisen“. 
 - **Reihenfolge ändern:** Zeile am Griff **⠿** an die gewünschte Position ziehen – wird sofort gespeichert.
 - **Löschen** geht nur, wenn der Gruppe keine Kategorien mehr zugeordnet sind. Es erfolgt **keine Sicherheitsabfrage**.
 
+Bei mehreren Vereinen wählt der Gesamt-Admin zusätzlich den **Verein**: **Gemeinsam (alle Vereine)** – z. B. „Getränke“ und „Speisen“ für alle – oder ein bestimmter Verein. Vereins-Admins sehen gemeinsame Gruppen (Spalte **Verein**: „Gemeinsam“) und können darin eigene Kategorien anlegen; ändern können sie nur Gruppen ihres Vereins, neue Gruppen gehören automatisch ihrem Verein. An der Kasse erscheint eine Gruppe nur, wenn sie Kategorien eines aktiven Vereins enthält.
+
 ### 4.2 Kategorien
 
 <!-- seite: admin.product-categories -->
@@ -190,6 +204,7 @@ Die Kategorie (Seitentitel „Produktkategorien“) bestimmt, **wo** ein Produkt
 | Drucker | nein | Bondrucker für die Bestellbons |
 | Arbeitsplatz | nein* | Station in Küche/Schank (z. B. Grill) |
 | Name | ja | z. B. „Bier“, „Vom Grill“ |
+| Verein | nein | nur ab zwei Vereinen: wem der Umsatz der Produkte gehört (leer = Standardverein), siehe [Mehrere Vereine](#811-mehrere-vereine). Vereins-Admins sehen das Feld nicht – ihre Kategorien gehören immer ihrem Verein. |
 
 > **Wichtig – Arbeitsplatz nicht vergessen:** Bons werden **pro Arbeitsplatz** erstellt. Eine Kategorie **ohne Arbeitsplatz** erzeugt keinen Bon und erscheint nicht am Küchenmonitor – auch wenn ein Drucker ausgewählt ist. Hat sie einen Arbeitsplatz, aber keinen Drucker, wird die Bestellung nur am Küchenmonitor angezeigt.
 
@@ -198,6 +213,8 @@ Mit **Filter nach Gruppe** blendest du nur die Kategorien einer Gruppe ein. Die 
 ### 4.3 Produkte
 
 <!-- seite: admin.products -->
+
+Vereins-Admins sehen hier nur die Produkte ihres Vereins und können nur Kategorien ihres Vereins wählen. So kann jeder Verein seine Speisekarte schon vor der Veranstaltung vorbereiten – an der Kasse erscheint sie erst, wenn der Verein **aktiv** ist (siehe [Mehrere Vereine](#811-mehrere-vereine)).
 
 ![Produkte](screenshots/07-produkte.png)
 
@@ -247,7 +264,7 @@ Klicke auf **Tisch anlegen**. Neue Tische sind sofort in der Kasse wählbar, Sel
 ### 5.2 Spalten und Schalter in der Liste
 
 - **Status** – „Belegt“, solange der Tisch eine offene Rechnung hat, sonst „Frei“ (nur Anzeige). Bezahlte Self-Order-Bestellungen belegen den Tisch nicht.
-- **Self Ordering** – Schalter **Self Order aktiv / aus** für diesen Tisch, darunter „QR vorhanden“ bzw. „QR fehlt“.
+- **Self Ordering** – Schalter **Self Order aktiv / aus** für diesen Tisch, darunter „QR vorhanden“ bzw. „QR fehlt“. Ab zwei Vereinen wählst du darunter bei **Kassiert online**, über welches SumUp-Konto die Gäste an diesem Tisch zahlen; **Standard** übernimmt den Verein aus den [Einstellungen](#95-self-ordering).
 - **Stationäre Kasse** – Schalter **Stationär aktiv / aus**. Wenn aktiv, öffnet **Kasse öffnen** die stationäre Kasse dieses Tisches in einem neuen Tab.
 - **Drucker (Bons & Belege)** – nur bei stationären Kassen: Hier kommen die Bestellbons **und** die Zahlungsbelege dieser Kasse heraus. **Standard** verwendet den Standard-Drucker aus den [Einstellungen](#91-drucker).
 - **Aktion** – **Löschen** (mit Rückfrage „Tisch wirklich löschen?“) und **QR erzeugen / QR anzeigen**.
@@ -462,9 +479,11 @@ Alle stornierten Positionen und Teilmengen. Filter: **Zeitraum**, **Tisch**, **P
 
 **Nach Gerät:** Die Tabelle zeigt je Gerät, was boniert und was kassiert wurde („Ohne Gerät“ = z. B. Self Order). Ein Klick auf eine Zeile – oder der Filter **Gerät** – zeigt nur die Werte dieses Geräts: Zahlungen = mit diesem Gerät kassiert, Umsatz und Stornos = mit diesem Gerät boniert. Praktisch für die Abrechnung mit einzelnen Kellnern.
 
-**PDF exportieren** lädt die Tagesübersicht als PDF herunter.
+**Je Verein:** Ab zwei Vereinen zeigt die Seite je Verein den **Umsatz** und was er **bar**, mit **Karte**, per **Rechnung** und **Auf Haus** kassiert hat, darunter die **Verrechnung** (z. B. „Feuerwehr zahlt an Musikverein 12,00 €“). Der Filter **Verein** zeigt nur die Werte eines Vereins: Umsatz und Stornos = Positionen dieses Vereins, Zahlungen = vom Verein kassiert, **Bezahlt** = Umsatz des Vereins. Benutzer mit Verein sehen immer nur ihren Verein.
 
-**Tagesabschluss durchführen** (auch Mitarbeiter dürfen das):
+**PDF exportieren** lädt die Tagesübersicht als PDF herunter (mit dem gewählten Filter).
+
+**Tagesabschluss durchführen** (auch Mitarbeiter dürfen das, aber nur ohne Vereinszuordnung):
 
 1. Alle **offenen Bestellungen** in der Kasse abkassieren. Solange etwas offen ist, ist der Button gesperrt („Es sind noch N Bestellungen offen.“).
 2. Gerätefilter aufheben – abgeschlossen wird immer der ganze Tag.
@@ -491,6 +510,8 @@ Liste aller abgeschlossenen Geschäftstage mit Bestellungen, Bezahlt, Bar, Karte
 - **PDF herunterladen** – Kennzahlen, verkaufte Produkte, Zahlungen und Stornos des gespeicherten Abschlusses als PDF.
 - **Per E-Mail senden** – schickt dieses PDF an die eingetragenen Empfänger (vorbelegt aus [9.6 E-Mail](#96-e-mail), mehrere Adressen durch Komma getrennt). Der Versand steht im Protokoll.
 
+Ab zwei Vereinen enthält der Abschluss den Abschnitt **Je Verein** mit der Verrechnung. Links neben den Knöpfen wählst du **Alle Vereine** oder **Nur** *Verein*: Dann enthalten PDF und E-Mail nur die Positionen, Zahlungen und Stornos dieses Vereins samt seiner Verrechnung, und als Empfänger wird die **E-Mail des Kassiers** des Vereins vorgeschlagen. Benutzer mit Verein bekommen immer die Fassung ihres Vereins; auch Liste und Details zeigen ihnen nur dessen Beträge.
+
 > **Hinweis:** An der Kasse mit Bildschirm (Kiosk) landet ein Download auf dem Gerät und ist dort nicht erreichbar – dort den Abschluss **per E-Mail senden**. Dafür muss ein Admin einmal den Mailserver unter **Einstellungen → E-Mail** eintragen; sonst erscheint „E-Mail ist noch nicht eingerichtet“.
 
 ![Tagesabschluss im Detail](screenshots/14-tagesabschluss-details.png)
@@ -504,7 +525,7 @@ Liste aller abgeschlossenen Geschäftstage mit Bestellungen, Bezahlt, Bar, Karte
 Die Produktauswertung zeigt pro Produkt die bestellte, verkaufte und stornierte Menge, den Durchschnittspreis, den Stornowert und den Umsatz – mit Gesamtzeile und den Kennzahlen Verkaufte Produkte, Verkaufte Stück, Verrechenbarer Umsatz und Storniert.
 
 - **Zeitraum** – Heute, Gestern, Diese Woche, Dieser Monat, Dieses Jahr oder **Benutzerdefiniert** (Von/Bis).
-- **Produktgruppe**, **Kategorie** und **Produktsuche** schränken die Liste ein.
+- **Produktgruppe**, **Kategorie** und **Produktsuche** schränken die Liste ein; ab zwei Vereinen auch **Verein** (Verein der Position beim Bonieren).
 - Die Spalten **Produkt**, **Verkauft**, **Storniert**, **Stornowert** und **Umsatz** lassen sich per Klick sortieren.
 - **PDF exportieren** lädt die aktuelle Auswertung als PDF herunter.
 
@@ -593,6 +614,7 @@ Jedes Tablet, Handy oder jeder Browser, der Kasse oder Küchenmonitor öffnet, m
 | **Freigeben** | Gerät darf Kasse und Küchenmonitor benutzen. Die WolfCash-App erhält erst jetzt ihren Zugang. |
 | **Sperren** | Gerät wird blockiert (z. B. bei Verlust eines Handys) |
 | **Umbenennen** | Sprechenden Namen vergeben, z. B. „Kellner-Handy 1“ (Enter oder **Speichern**) |
+| **Kassiert für** | nur ab zwei Vereinen: für welchen Verein das Gerät Bargeld und Tap to Pay kassiert |
 
 **WolfCash-App einrichten:**
 
@@ -619,13 +641,17 @@ Freigaben, Sperren und Umbenennungen stehen im Protokoll. Geräte lassen sich ni
 
 Hier verbindest du WolfCash mit SumUp, koppelst SumUp-Solo-Terminals und ordnest sie den Kassengeräten zu. Gibt es nur ein Terminal, verwenden es alle Geräte. Die vollständige Schritt-für-Schritt-Einrichtung im SumUp-Portal steht in der Datei `docs/admin/SUMUP-EINRICHTUNG.md`.
 
+**Mehrere Vereine:** Oben wählst du den **Verein**. Zugangsdaten, Terminals und Tap to Pay gelten dann nur für diesen Verein – so landet jede Kartenzahlung auf dem Konto des Vereins, der kassiert. Ein Terminal gehört dem Verein, für den es gekoppelt wurde. Vereins-Admins sehen nur ihren eigenen Verein.
+
+> **Wichtig:** Händlercode und API-Key werden nie vom Standardverein übernommen – jeder Verein trägt seine eigenen ein. Affiliate- und OAuth-Daten gehören zur WolfCash-App und gelten automatisch für alle Vereine („vom Standardverein“), solange sie leer bleiben.
+
 **SumUp-Zugangsdaten:** Händlercode, API-Key, Affiliate App-ID, Affiliate Key, OAuth Client-ID und OAuth Client-Secret. Neben jedem Feld steht die Herkunft: „im Admin gesetzt“ (mit **zurücksetzen**), „aus .env“ oder „fehlt“. Geheime Werte werden nur maskiert angezeigt – leer lassen behält den gespeicherten Wert. Beim Speichern eines neuen API-Keys oder Händlercodes prüft WolfCash die Daten direkt bei SumUp.
 
 **Terminal koppeln:**
 
 1. Am Solo-Terminal abmelden, dann **Verbindungen → API → Verbinden** wählen. Das Terminal zeigt einen Pairing-Code (5 Minuten gültig).
 2. **Pairing-Code** und einen **Namen** (z. B. „Bar“) eintragen und **Koppeln** klicken.
-3. In der Liste das **Kassengerät** wählen, das dieses Terminal verwendet. Ein Gerät hat höchstens ein Terminal.
+3. In der Liste das **Kassengerät** wählen, das dieses Terminal verwendet. Ein Gerät hat höchstens ein Terminal – bei mehreren Vereinen eines je Verein. Verwendet wird das Terminal eines aktiven Vereins, bei einer gemeinsamen Veranstaltung das des Vereins, für den das Gerät kassiert.
 
 Mit **Status prüfen** siehst du, ob das Terminal online ist und wie voll der Akku ist. **Entfernen** löscht die Kopplung nach Rückfrage.
 
@@ -644,11 +670,12 @@ Mit **Status prüfen** siehst du, ob das Terminal online ist und wie voll der Ak
 | Name | Anzeigename, erscheint im Protokoll und bei Stornos |
 | E-Mail (Anmeldename) | muss eindeutig sein |
 | Rolle | **Admin** oder **Mitarbeiter** (siehe [Rollen und Rechte](#12-rollen-und-rechte)) |
+| Verein | nur bei mehreren Vereinen: **Alle Vereine** oder ein Verein. Mit Verein sieht der Benutzer Berichte nur für diesen Verein; ein Admin mit Verein ist **Vereins-Admin**. |
 | Passwort / Passwort wiederholen | mindestens 8 Zeichen; beim Bearbeiten leer lassen = Passwort bleibt |
 
 **Bearbeiten** ändert Name, E-Mail, Rolle oder Passwort. **Löschen** fragt nach – die Person kann sich danach nicht mehr anmelden, ihre offenen Sitzungen werden sofort beendet. Bestellungen, Zahlungen und Stornos bleiben erhalten, im Protokoll bleibt der Name sichtbar.
 
-Schutzregeln: Du kannst dich nicht selbst löschen und dir die Admin-Rolle nicht selbst entziehen. Es muss immer mindestens ein Admin bleiben. Dein eigener Eintrag ist mit **Du** markiert.
+Schutzregeln: Du kannst dich nicht selbst löschen und dir die Admin-Rolle nicht selbst entziehen (auch nicht, indem du dich einem Verein zuordnest). Es muss immer mindestens ein Admin **ohne Verein** bleiben. Dein eigener Eintrag ist mit **Du** markiert.
 
 ### 8.7 Protokoll
 
@@ -717,6 +744,45 @@ Fehlgeschlagene Sicherungen werden oben rot mit der Fehlermeldung angezeigt. All
 
 ---
 
+### 8.11 Mehrere Vereine
+
+<!-- seite: admin.clubs -->
+
+Nutzen mehrere Vereine dasselbe System – abwechselnd mit eigenen Veranstaltungen oder gemeinsam auf einem Fest (z. B. Bar = Feuerwehr, Küche = Musikverein) –, legst du sie unter **Vereine** an. Beim Update auf diese Version wurde automatisch ein **Standardverein** angelegt, dem alle bisherigen Daten gehören. Solange es nur einen Verein gibt, bleibt die Kasse unverändert.
+
+**Verein anlegen** öffnet das Formular:
+
+| Feld | Bedeutung |
+|---|---|
+| Name | z. B. „Freiwillige Feuerwehr Musterdorf“ |
+| Kurzname | z. B. „FF“, für enge Tabellen |
+| Farbe | Kennfarbe in Listen und in der Abrechnung |
+| E-Mail des Kassiers | wird beim Versenden des Tagesabschlusses vorgeschlagen, mehrere mit Komma trennen |
+| Belegkopf – Überschrift / Vortext | auf Zahlungsbelegen, die dieser Verein kassiert; leer = aus den [Einstellungen](#93-zahlungsbelege) |
+
+**So wird abgerechnet:**
+
+1. **Wem der Umsatz gehört**, bestimmt die [Kategorie](#42-kategorien) des Produkts (Feld **Verein**). Jede Position merkt sich ihren Verein beim Bonieren – spätere Änderungen an der Kategorie ändern alte Umsätze nicht.
+2. **Wer das Geld einnimmt**, bestimmt das Gerät (**Kassiert für** unter [Geräte](#84-gerate-und-wolfcash-app)), das Kartenterminal (gekoppelt für einen Verein unter [Kartenterminals](#85-kartenterminals-und-sumup)) bzw. bei Self Ordering der Tisch oder die [Einstellung](#95-self-ordering).
+3. Der Tagesabschluss zeigt **Je Verein** den Umsatz und das Kassierte und rechnet aus, wer wem wie viel schuldet (**Verrechnung**). Jede Zahlung wird dabei anteilig auf die Vereine ihrer Positionen verteilt. Bar, Karte und Rechnung werden verrechnet, Bons und „Auf Haus“ nicht.
+
+> **Hinweis:** SumUp kann eine Zahlung nicht auf zwei Konten aufteilen. Deshalb läuft jede Kartenzahlung über das Konto des kassierenden Vereins, und die Verrechnung gleicht die Differenz aus – genau wie bei Bargeld in der Kassenlade.
+
+**Abwechselnde oder gemeinsame Veranstaltung – Aktiv / Pausiert:** In der Spalte **An der Kasse** schaltet der Gesamt-Admin jeden Verein mit einem Klick auf **Aktiv** bzw. **Pausiert**. Der Kasten über der Liste zeigt, was gerade gilt:
+
+| Aktive Vereine | Kasse und Self Order zeigen | Kassiert wird für |
+|---|---|---|
+| nur einer (**Eigene Veranstaltung**) | nur die Artikel dieses Vereins | diesen Verein – auf allen Geräten, Terminals und bei Online-Zahlungen, egal was dort eingestellt ist |
+| mehrere (**Gemeinsame Veranstaltung**) | die Artikel aller aktiven Vereine | den Verein des Geräts, Terminals bzw. Tisches; der Tagesabschluss weist die Verrechnung aus |
+
+Beispiel: Heute hat der Musikverein sein Fest – Feuerwehr auf **Pausiert**, Musikverein auf **Aktiv**. Übermorgen umgekehrt. Beide Vereine können ihre Speisekarte vorher in Ruhe anlegen; pausierte Artikel sieht an der Kasse niemand. Mindestens ein Verein muss aktiv bleiben.
+
+> **Hinweis:** Umstellen erst nach dem Abkassieren der letzten Bestellungen. Offene Bestellungen lassen sich zwar weiter abrechnen, neue Artikel des pausierten Vereins können aber nicht mehr boniert werden.
+
+**SumUp** öffnet die Kartenterminals dieses Vereins. **Löschen** ist nur möglich, solange der Verein keine Umsätze oder Zahlungen hat und ihm keine Produktgruppen, Kategorien, Geräte, Terminals, Tische oder Benutzer zugeordnet sind. Der Standardverein lässt sich nicht löschen.
+
+Vereins-Admins (Admin mit Verein, siehe [Benutzer](#86-benutzer)) sehen hier nur ihren eigenen Verein und können ihn bearbeiten, aber keine Vereine anlegen, löschen oder aktiv schalten.
+
 ## 9. Einstellungen
 
 <!-- seite: admin.settings -->
@@ -752,6 +818,8 @@ Tischnummer und Produkte auf Produktions-, Storno- und Selbstbedienungsbons lass
 | **Überschrift auf dem Zahlungsbeleg** | max. 32 Zeichen, leer = „Zahlungsbeleg“ | – |
 | **Vortext** | max. 300 Zeichen, z. B. Veranstaltung, Adresse, UID; Zeilenumbrüche werden übernommen | – |
 
+Bei mehreren Vereinen kann jeder Verein unter [Vereine](#811-mehrere-vereine) einen eigenen **Belegkopf** haben; er ersetzt Überschrift und Vortext auf den Belegen, die dieser Verein kassiert.
+
 Die Belegvorschau zeigt das Ergebnis. Empfehlung für Vereinsfeste: automatischen Belegdruck **aus**, manuellen Belegdruck **ein** – so wird nur auf Wunsch des Gastes gedruckt.
 
 ### 9.4 Zahlungsarten
@@ -770,6 +838,7 @@ Barzahlung ist immer verfügbar.
 | **Self Ordering aktivieren** | Bestellung per QR-Code für das ganze System ein/aus (Standard: aus) |
 | **Überschrift auf der QR-Tischkarte** | max. 80 Zeichen, Standard „Direkt bestellen“ |
 | **Untertitel auf der QR-Tischkarte** | max. 120 Zeichen, Standard „Scannen · Bestellen · Bezahlen“ |
+| **Kassierender Verein (Online-Zahlung)** | nur ab zwei Vereinen: über wessen SumUp-Konto die Gäste zahlen. Einzelne Tische können unter [Tische](#52-spalten-und-schalter-in-der-liste) abweichen. |
 
 Beim Speichern mit aktivem Self Ordering werden fehlende QR-Codes automatisch erzeugt („Für N Tische wurden QR-Codes erzeugt.“).
 
@@ -808,6 +877,8 @@ Dieser Bereich ist für das Ende einer Veranstaltung gedacht oder wenn das Syste
 | Geräte | Alle registrierten Geräte – sie müssen danach neu freigegeben werden |
 | Einstellungen | Alle Einstellungen auf Standardwerte (auch die Update-Automatik und der Mailserver) |
 | Protokoll | Alle Protokolleinträge; der Reset selbst wird als erster neuer Eintrag festgehalten |
+
+> **Hinweis:** **Vereine** (samt Aktiv/Pausiert), Benutzer und die SumUp-Zugangsdaten der Vereine bleiben bei jedem Reset erhalten.
 
 Neben jedem Bereich steht, wie viele Einträge betroffen sind. Wählst du *Tische*, *Produkte* oder *Drucker*, wird *Umsätze & Bestellungen* automatisch mit einbezogen. **Nie gelöscht werden** Benutzerkonten, SumUp-Zugangsdaten und -Verbindung, gekoppelte Kartenterminals sowie die [Datensicherungen](#810-datensicherung). Die fortlaufenden Nummern beginnen wieder bei **#1**.
 
@@ -850,6 +921,7 @@ Diese Vorgänge laufen ohne Zutun:
 - Neue Kassengeräte unter *Geräte* freigegeben
 - Ausverkaufte oder neue Produkte aktiviert/deaktiviert, Bestände gesetzt
 - Self Ordering in den *Einstellungen* ein- bzw. ausgeschaltet
+- Bei mehreren Vereinen: unter *Vereine* die Vereine der heutigen Veranstaltung auf **Aktiv**, die übrigen auf **Pausiert**
 
 **Während des Betriebs**
 
@@ -863,6 +935,7 @@ Diese Vorgänge laufen ohne Zutun:
 - *Tagesübersicht*: alle **offenen Bestellungen** abkassieren
 - Barbestand mit dem Wert **Bar** abgleichen, bei Bedarf **Nach Gerät** je Kellner
 - **Tagesabschluss durchführen**, ggf. **PDF exportieren**
+- Bei mehreren Vereinen: die **Verrechnung** im Abschluss begleichen und jedem Kassier die Fassung **Nur** *Verein* per E-Mail senden
 - Nach der letzten Veranstaltung: unter *Datensicherung* **Jetzt sichern** und die Datei herunterladen oder per E-Mail senden
 
 ---

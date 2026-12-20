@@ -4,6 +4,7 @@ namespace App\Livewire\Pos;
 
 use App\Exceptions\CardPaymentException;
 use App\Http\Middleware\EnsureFloorDevice;
+use App\Models\Club;
 use App\Models\CardPayment;
 use App\Models\CardReader;
 use App\Models\Order;
@@ -525,9 +526,11 @@ class Checkout extends Component
         }
 
         try {
-            $oauth = app(SumUpOAuth::class);
+            // SumUp-Konto des Vereins, für den dieses Gerät kassiert
+            $clubId = Club::collectorId(EnsureFloorDevice::resolveDevice(request())?->club_id);
+            $oauth = app(SumUpOAuth::class)->forClub($clubId);
 
-            return (string) app(SumUpSettings::class)->get('affiliate_key') !== ''
+            return (string) app(SumUpSettings::class)->forClub($clubId)->get('affiliate_key') !== ''
                 && $oauth->isConfigured()
                 && $oauth->isConnected();
         } catch (Throwable $exception) {

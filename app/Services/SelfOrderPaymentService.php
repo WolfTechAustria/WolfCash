@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\SelfOrder;
+use App\Models\Club;
+use App\Models\Setting;
 use App\Services\SumUp\SumUpClient;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -80,8 +82,20 @@ class SelfOrderPaymentService
             false
         );
 
+        /*
+         * Kassierender Verein: am Tisch eingestellt, sonst der für die
+         * Self-Order gewählte. Wird festgehalten, damit der Abgleich
+         * dasselbe SumUp-Konto fragt. Bei einer eigenen Veranstaltung
+         * kassiert der aktive Verein.
+         */
+        $clubId = Club::collectorId(
+            $selfOrder->table?->club_id ?? Setting::selfOrderClubId()
+        );
+
+        $selfOrder->update(['club_id' => $clubId]);
+
         try {
-            $checkout = $this->sumUp->createHostedCheckout(
+            $checkout = $this->sumUp->forClub($clubId)->createHostedCheckout(
                 reference: 'self-order-'.$selfOrder->id.'-'.now()->timestamp,
                 amount: (float) $selfOrder->amount,
                 currency: $selfOrder->currency,
@@ -146,7 +160,7 @@ class SelfOrderPaymentService
         }
 
         try {
-            $checkout = $this->sumUp->checkout($selfOrder->provider_payment_id);
+            $checkout = $this->sumUp->forClub($selfOrder->club_id)->checkout($selfOrder->provider_payment_id);
         } catch (Throwable $exception) {
             report($exception);
 

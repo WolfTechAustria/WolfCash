@@ -591,6 +591,28 @@
 
             </div>
 
+            @if($clubs->isNotEmpty())
+                <div class="mt-4">
+                    <label for="selfOrderClubId" class="mb-2 block text-sm font-medium">
+                        Kassierender Verein (Online-Zahlung)
+                    </label>
+
+                    <select
+                        id="selfOrderClubId"
+                        wire:model.defer="selfOrderClubId"
+                        class="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-fg outline-none transition focus:border-accent"
+                    >
+                        @foreach($clubs as $club)
+                            <option value="{{ $club->is_default ? '' : $club->id }}">{{ $club->name }}</option>
+                        @endforeach
+                    </select>
+
+                    <p class="mt-1 text-xs text-dim">
+                        Über dessen SumUp-Konto zahlen die Gäste. Einzelne Tische können unter Tische abweichen.
+                    </p>
+                </div>
+            @endif
+
         </section>
 
         <div class="flex justify-end">

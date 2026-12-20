@@ -2,7 +2,9 @@
 
 namespace App\Mail;
 
+use App\Models\Club;
 use App\Models\DailyClosing;
+use App\Support\ClosingSnapshot;
 use App\Services\DailyClosingPdf;
 use App\Support\Branding;
 use Illuminate\Mail\Attachment;
@@ -16,12 +18,16 @@ use Illuminate\Mail\Mailables\Envelope;
  */
 class DailyClosingMail extends Mailable
 {
-    public function __construct(public DailyClosing $closing) {}
+    /**
+     * @param  Club|null  $club  nur dieser Verein
+     */
+    public function __construct(public DailyClosing $closing, public ?Club $club = null) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Tagesabschluss '.$this->closing->business_date->format('d.m.Y').' – '.Branding::name(),
+            subject: 'Tagesabschluss '.$this->closing->business_date->format('d.m.Y')
+                .' – '.($this->club?->name ?? Branding::name()),
         );
     }
 
@@ -31,8 +37,11 @@ class DailyClosingMail extends Mailable
             text: 'mail.daily-closing',
             with: [
                 'closing' => $this->closing,
-                'summary' => $this->closing->snapshot['summary'] ?? [],
-                'businessName' => Branding::name(),
+                'summary' => ($this->club
+                    ? ClosingSnapshot::forClub($this->closing->snapshot ?? [], $this->club)
+                    : ($this->closing->snapshot ?? []))['summary'] ?? [],
+                'businessName' => $this->club?->name ?? Branding::name(),
+                'clubMail' => $this->club !== null,
             ],
         );
     }
@@ -45,7 +54,7 @@ class DailyClosingMail extends Mailable
         $pdf = app(DailyClosingPdf::class);
 
         return [
-            Attachment::fromData(fn () => $pdf->render($this->closing), $pdf->filename($this->closing))
+            Attachment::fromData(fn () => $pdf->render($this->closing, $this->club), $pdf->filename($this->closing, $this->club))
                 ->withMime('application/pdf'),
         ];
     }

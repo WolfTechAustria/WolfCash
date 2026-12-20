@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Admin\Products;
 
-use App\Livewire\Concerns\AdminOnly;
+use App\Livewire\Concerns\ClubAdminOnly;
+use App\Models\User;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use App\Models\ActivityLog;
 use App\Models\Product;
@@ -11,7 +13,7 @@ use App\Services\ActivityLogger;
 
 class Index extends Component
 {
-    use AdminOnly;
+    use ClubAdminOnly;
 
     public string $name = '';
 
@@ -36,7 +38,10 @@ class Index extends Component
         return [
             'name' => 'required',
 
-            'product_category_id' => 'required|exists:product_categories,id',
+            'product_category_id' => [
+                'required',
+                Rule::in(ProductCategory::query()->managedBy($this->user())->pluck('id')->all()),
+            ],
 
             'price' => 'required|numeric|min:0',
 
@@ -44,6 +49,20 @@ class Index extends Component
 
             'available_quantity' => 'required|integer|min:-1',
         ];
+    }
+
+    private function user(): User
+    {
+        return auth()->user();
+    }
+
+    /**
+     * Produkt, das dieser Benutzer bearbeiten darf (Vereins-Admins: nur
+     * Produkte aus Kategorien des eigenen Vereins).
+     */
+    private function managed(int $id): Product
+    {
+        return Product::query()->managedBy($this->user())->findOrFail($id);
     }
 
     public function save(): void
@@ -60,7 +79,7 @@ class Index extends Component
         ];
 
         if ($this->editingId) {
-            $product = Product::findOrFail($this->editingId);
+            $product = $this->managed($this->editingId);
             $product->update($data);
 
             $this->logChanges($product);
@@ -99,14 +118,18 @@ class Index extends Component
      */
     public function reorder(array $orderedIds): void
     {
+        $allowed = Product::query()->managedBy($this->user())->whereKey($orderedIds)->pluck('id')->all();
+
         foreach ($orderedIds as $index => $id) {
-            Product::whereKey($id)->update(['sort_order' => $index]);
+            if (in_array((int) $id, $allowed, true)) {
+                Product::whereKey($id)->update(['sort_order' => $index]);
+            }
         }
     }
 
     public function delete(int $id)
     {
-        $product = Product::findOrFail($id);
+        $product = $this->managed($id);
         $product->delete();
 
         app(ActivityLogger::class)->log(
@@ -119,7 +142,7 @@ class Index extends Component
 
     public function toggleActive(int $id): void
     {
-        $product = Product::findOrFail($id);
+        $product = $this->managed($id);
 
         $product->update([
             'is_active' => ! $product->is_active,
@@ -155,7 +178,7 @@ class Index extends Component
 
     public function edit(int $id): void
     {
-        $product = Product::findOrFail($id);
+        $product = $this->managed($id);
 
         $this->editingId = $product->id;
 
@@ -178,10 +201,11 @@ class Index extends Component
     {
         return view('livewire.admin.products.index', [
             'categories' => ProductCategory::with('group')
+                ->managedBy($this->user())
                 ->orderBy('name')
                 ->get(),
 
-            'products' => Product::with([
+            'products' => Product::query()->managedBy($this->user())->with([
                 'category.group',
                 'category.printer',
                 'category.productionStation',

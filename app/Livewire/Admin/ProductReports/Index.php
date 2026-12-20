@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\ProductReports;
 
+use App\Models\Club;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\ProductCategory;
@@ -43,6 +44,23 @@ class Index extends Component
 
     #[Url]
     public string $search = '';
+
+    /**
+     * Vereinsfilter ('' = alle). Vereins-Benutzer immer ihr Verein.
+     */
+    #[Url]
+    public string $club = '';
+
+    private function selectedClub(): ?Club
+    {
+        if ($restricted = auth()->user()?->restrictedClub()) {
+            return $restricted;
+        }
+
+        return $this->club !== '' && Club::ordered()->contains('id', (int) $this->club)
+            ? Club::resolve($this->club)
+            : null;
+    }
 
     public function mount(): void
     {
@@ -94,6 +112,7 @@ class Index extends Component
                 ? ProductCategory::query()->whereKey($this->categoryId)->value('name')
                 : null,
             'Suche' => trim($this->search) !== '' ? trim($this->search) : null,
+            'Verein' => $this->selectedClub()?->name,
         ]);
 
         $pdf = Pdf::loadView('admin.product-reports.pdf', [
@@ -126,6 +145,7 @@ class Index extends Component
         $this->sort = 'revenue';
         $this->direction = 'desc';
         $this->search = '';
+        $this->club = '';
     }
 
     public function sortBy(string $column): void
@@ -249,6 +269,13 @@ class Index extends Component
                     'payment_method',
                     Payment::VOUCHER
                 )
+            )
+            /*
+             * Verein der Position (Snapshot beim Bonieren).
+             */
+            ->when(
+                $this->selectedClub(),
+                fn (Builder $query, Club $club) => $club->constrain($query, 'order_items.club_id')
             )
             ->when(
                 $this->categoryId,
@@ -438,6 +465,8 @@ class Index extends Component
 
                 'selectedFrom' => $this->startDate(),
                 'selectedTo' => $this->endDate(),
+                'clubs' => ! auth()->user()?->restrictedClub() && Club::isMulti() ? Club::ordered() : collect(),
+                'restrictedClub' => auth()->user()?->restrictedClub(),
             ]
         )->layout('components.layouts.app');
     }

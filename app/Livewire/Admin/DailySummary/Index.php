@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\DailySummary;
 
+use App\Models\Club;
 use App\Models\DailyClosing;
 use App\Services\DailyClosingService;
 use App\Services\DailySummaryReport;
@@ -25,6 +26,12 @@ class Index extends Component
      */
     #[Url]
     public string $device = '';
+
+    /**
+     * Vereinsfilter ('' = alle). Vereins-Benutzer immer ihr Verein.
+     */
+    #[Url]
+    public string $club = '';
 
     public ?DailyClosing $dailyClosing = null;
 
@@ -96,8 +103,25 @@ class Index extends Component
     {
         return $this->report ??= app(DailySummaryReport::class)->build(
             $this->selectedDate(),
-            $this->device
+            $this->device,
+            $this->selectedClub()
         );
+    }
+
+    private function selectedClub(): ?Club
+    {
+        if ($restricted = auth()->user()?->restrictedClub()) {
+            return $restricted;
+        }
+
+        return $this->club !== '' && Club::ordered()->contains('id', (int) $this->club)
+            ? Club::resolve($this->club)
+            : null;
+    }
+
+    public function updatedClub(): void
+    {
+        $this->report = null;
     }
 
     public function updatedDevice(): void
@@ -139,11 +163,11 @@ class Index extends Component
             'selectedDate' => $date,
             'dailyClosing' => $this->dailyClosing,
             'generatedAt' => now(),
+            'showSettlement' => auth()->user()?->restrictedClub() !== null || Club::isMulti(),
         ])->setPaper('a4', 'portrait');
 
-        $suffix = $report['deviceLabel'] !== null
-            ? '-'.Str::slug($report['deviceLabel'])
-            : '';
+        $suffix = ($report['clubLabel'] !== null ? '-'.Str::slug($report['clubLabel']) : '')
+            .($report['deviceLabel'] !== null ? '-'.Str::slug($report['deviceLabel']) : '');
 
         return response()->streamDownload(
             fn () => print($pdf->output()),
@@ -155,6 +179,16 @@ class Index extends Component
     public function closeDay(
         DailyClosingService $dailyClosingService
     ): void {
+        /*
+         * Der Abschluss gilt für alle Vereine gemeinsam: nur Benutzer
+         * ohne Vereinszuordnung.
+         */
+        if (auth()->user()?->restrictedClub()) {
+            throw ValidationException::withMessages([
+                'dailyClosing' => 'Den Tagesabschluss führt ein Benutzer ohne Vereinszuordnung durch, weil er alle Vereine betrifft.',
+            ]);
+        }
+
         try {
             $closing = $dailyClosingService->close(
                 businessDate: $this->selectedDate(),
@@ -199,6 +233,11 @@ class Index extends Component
                 'payments' => $this->payments,
                 'devices' => $this->report()['devices'],
                 'deviceLabel' => $this->report()['deviceLabel'],
+                'settlement' => $this->report()['clubs'],
+                'clubLabel' => $this->report()['clubLabel'],
+                'clubs' => ! auth()->user()?->restrictedClub() && Club::isMulti() ? Club::ordered() : collect(),
+                'restrictedClub' => auth()->user()?->restrictedClub(),
+                'showSettlement' => auth()->user()?->restrictedClub() !== null || Club::isMulti(),
                 'selectedDate' => $this->selectedDate(),
             ]
         )->layout('components.layouts.app');

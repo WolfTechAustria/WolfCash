@@ -65,6 +65,25 @@
 
         <div class="flex flex-wrap items-end gap-2">
 
+            @if($clubs->isNotEmpty())
+                <div>
+                    <label for="clubFilter" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-dim">
+                        Verein
+                    </label>
+
+                    <select
+                        id="clubFilter"
+                        wire:model.live="club"
+                        class="rounded-xl border border-line bg-surface-2 px-3 py-2 text-sm focus:border-accent focus:outline-none"
+                    >
+                        <option value="">Alle Vereine</option>
+                        @foreach($clubs as $clubOption)
+                            <option value="{{ $clubOption->id }}">{{ $clubOption->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @endif
+
             <div>
                 <label for="deviceFilter" class="mb-1 block text-xs font-semibold uppercase tracking-wide text-dim">
                     Gerät
@@ -99,6 +118,26 @@
         </div>
 
     </div>
+
+    @if($clubLabel !== null)
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm">
+            <span>
+                Nur <strong>{{ $clubLabel }}</strong>:
+                Umsatz und Stornos = Positionen dieses Vereins, Zahlungen = vom Verein kassiert,
+                <strong>Bezahlt</strong> = Umsatz des Vereins.
+            </span>
+
+            @unless($restrictedClub)
+                <button
+                    type="button"
+                    wire:click="$set('club', '')"
+                    class="text-accent hover:underline"
+                >
+                    Filter aufheben
+                </button>
+            @endunless
+        </div>
+    @endif
 
     @if($deviceLabel !== null)
         <div class="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 py-2.5 text-sm">
@@ -245,6 +284,11 @@
 
                     </div>
 
+                    @if($restrictedClub)
+                        <p class="max-w-xs text-sm text-dim">
+                            Den Tagesabschluss führt ein Benutzer ohne Vereinszuordnung durch, weil er alle Vereine betrifft.
+                        </p>
+                    @else
                     <button
                         type="button"
                         wire:click="closeDay"
@@ -265,6 +309,7 @@
                         Wird abgeschlossen …
                     </span>
                     </button>
+                    @endif
 
                 </div>
 
@@ -482,6 +527,11 @@
         </div>
 
     </div>
+
+    {{-- Abrechnung je Verein und Verrechnung (laufender Tag) --}}
+    @if($showSettlement && $deviceLabel === null)
+        <x-club-settlement :settlement="$settlement" :filter="$restrictedClub ? ['name' => $restrictedClub->name] : null" />
+    @endif
 
     {{-- Umsatz nach Gerät (Kellnerabrechnung) --}}
     @if($deviceLabel === null && $devices->isNotEmpty())

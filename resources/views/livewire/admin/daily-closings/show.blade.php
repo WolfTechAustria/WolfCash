@@ -5,6 +5,8 @@
         $orders = $snapshot['orders'] ?? [];
         $payments = $snapshot['payments'] ?? [];
         $cancellations = $snapshot['cancellations'] ?? [];
+        $clubFilter = $snapshot['club_filter'] ?? null;
+        $showClubs = $clubFilter || \App\Support\ClosingSnapshot::hasClubs($snapshot);
 
         $user = $dailyClosing->closedByUser;
 
@@ -58,6 +60,13 @@
         </span>
 
     </div>
+
+    @if($clubFilter)
+        <div class="mb-4 rounded-lg border border-line bg-surface-2 px-4 py-2.5 text-sm">
+            Eingeschränkt auf <span class="font-medium">{{ $clubFilter['name'] }}</span>: Positionen und Stornos dieses Vereins, vom Verein kassierte Zahlungen.
+            <span class="font-medium">Bezahlt</span> ist der Umsatz des Vereins.
+        </div>
+    @endif
 
     {{-- PDF und E-Mail (auch für die Kasse mit Bildschirm) --}}
     <div class="mb-6">
@@ -208,6 +217,10 @@
         </div>
 
     </div>
+
+    @if($showClubs)
+        <x-club-settlement :settlement="$snapshot['clubs'] ?? []" :filter="$clubFilter" />
+    @endif
 
     {{-- Snapshot-Bestellungen --}}
     <section class="mb-6">

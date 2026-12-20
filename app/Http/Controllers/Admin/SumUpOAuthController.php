@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Club;
 use App\Models\ActivityLog;
 use App\Services\ActivityLogger;
 use App\Services\SumUp\SumUpException;
@@ -18,9 +19,15 @@ class SumUpOAuthController extends Controller
 {
     public function redirect(Request $request, SumUpOAuth $oauth): RedirectResponse
     {
+        $club = Club::resolve($request->query('club') ?? $request->user()->club_id);
+
+        abort_unless($request->user()->canManageClub($club), 403, 'Nur für Admins dieses Vereins.');
+
+        $oauth = $oauth->forClub($club);
+
         if (! $oauth->isConfigured()) {
             return redirect()
-                ->route('admin.card-readers')
+                ->route('admin.card-readers', $club->is_default ? [] : ['club' => $club->id])
                 ->with('error', 'SumUp-OAuth ist nicht eingerichtet (SUMUP_OAUTH_CLIENT_ID, SUMUP_OAUTH_CLIENT_SECRET).');
         }
 
@@ -57,12 +64,17 @@ class SumUpOAuthController extends Controller
             return $back->with('error', 'SumUp-Verbindung fehlgeschlagen.');
         }
 
+        $club = Club::resolve($connection->club_id);
+
         $activityLogger->log(
             ActivityLog::SUMUP_CONNECTED,
-            "SumUp-Konto {$connection->merchant_code} für Tap to Pay verbunden",
+            "SumUp-Konto {$connection->merchant_code} für Tap to Pay verbunden"
+                .(Club::isMulti() ? " ({$club->name})" : ''),
             $connection,
             userId: $connection->connected_by,
         );
+
+        $back = redirect()->route('admin.card-readers', $club->is_default ? [] : ['club' => $club->id]);
 
         return $back->with('success', "SumUp-Konto {$connection->merchant_code} verbunden. Tap to Pay ist bereit.");
     }

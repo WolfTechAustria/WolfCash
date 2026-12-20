@@ -90,6 +90,9 @@
 <div class="muted">
     Abschluss #{{ $closing->id }} · abgeschlossen am {{ $closing->closed_at->format('d.m.Y H:i') }} durch {{ $closedBy }}
 </div>
+@if($clubFilter)
+    <div style="margin-top: 4px;"><strong>Nur {{ $clubFilter['name'] }}:</strong> Positionen und Stornos dieses Vereins, vom Verein kassierte Zahlungen. „Bezahlt“ ist der Umsatz des Vereins.</div>
+@endif
 
 <h2>Kennzahlen</h2>
 <table class="kpis">
@@ -115,6 +118,10 @@
         <td>Stornovorgänge: {{ $summary['cancellations_count'] ?? $closing->cancellations_count }} ({{ $summary['cancelled_quantity'] ?? $closing->cancelled_quantity }} Stk.)</td>
     </tr>
 </table>
+
+@if($showClubs)
+    @include('admin.partials.club-settlement-pdf', ['clubTitle' => $clubFilter ? 'Abrechnung '.$clubFilter['name'] : 'Je Verein'])
+@endif
 
 <h2>Verkaufte Produkte ({{ count($products) }})</h2>
 @if($products === [])

@@ -9,6 +9,9 @@
 
             <p class="mt-1 text-sm text-dim">
                 Historie aller dauerhaft gespeicherten Geschäftstage.
+                @if($restrictedClub = auth()->user()?->restrictedClub())
+                    Beträge für <span class="font-medium text-ink">{{ $restrictedClub->name }}</span>.
+                @endif
             </p>
         </div>
 

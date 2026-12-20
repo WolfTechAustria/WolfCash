@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\StockService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
@@ -41,6 +42,36 @@ class Product extends Model
                 app(StockService::class)->broadcast([$product->id]);
             }
         });
+    }
+
+    /**
+     * Nur Produkte aus Kategorien aktiver Vereine.
+     */
+    public function scopeOnSale(Builder $query): Builder
+    {
+        if (Club::allActive()) {
+            return $query;
+        }
+
+        return $query->whereIn(
+            $query->qualifyColumn('product_category_id'),
+            ProductCategory::query()->onSale()->select('id')
+        );
+    }
+
+    /**
+     * Produkte, die dieser Benutzer bearbeiten darf.
+     */
+    public function scopeManagedBy(Builder $query, ?User $user): Builder
+    {
+        if (! $user?->restrictedClub()) {
+            return $query;
+        }
+
+        return $query->whereIn(
+            $query->qualifyColumn('product_category_id'),
+            ProductCategory::query()->managedBy($user)->select('id')
+        );
     }
 
     public function category()

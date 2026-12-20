@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\DailyClosings;
 
 use App\Models\DailyClosing;
+use App\Support\ClosingSnapshot;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -38,7 +39,29 @@ class Index extends Component
                 )
             )
             ->latest('business_date')
-            ->paginate(25);
+            ->paginate(25)
+            ->through(fn (DailyClosing $closing) => $this->scoped($closing));
+    }
+
+    /**
+     * Vereins-Benutzer: Kennzahlen ihres Vereins statt der Gesamtsummen
+     * (nur zur Anzeige, wird nicht gespeichert).
+     */
+    private function scoped(DailyClosing $closing): DailyClosing
+    {
+        $club = auth()->user()?->restrictedClub();
+
+        if (! $club) {
+            return $closing;
+        }
+
+        $summary = ClosingSnapshot::forClub($closing->snapshot ?? [], $club)['summary'] ?? [];
+
+        foreach (['orders_total', 'paid_amount', 'cash_amount', 'card_amount', 'cancelled_amount'] as $key) {
+            $closing->setAttribute($key, $summary[$key] ?? 0);
+        }
+
+        return $closing;
     }
 
     public function getSummaryProperty(): array
@@ -51,6 +74,18 @@ class Index extends Component
                     (int) $this->year
                 )
             );
+
+        if (auth()->user()?->restrictedClub()) {
+            $closings = $query->get()->map(fn (DailyClosing $closing) => $this->scoped($closing));
+
+            return [
+                'count' => $closings->count(),
+                'paid_amount' => round((float) $closings->sum('paid_amount'), 2),
+                'cash_amount' => round((float) $closings->sum('cash_amount'), 2),
+                'card_amount' => round((float) $closings->sum('card_amount'), 2),
+                'cancelled_amount' => round((float) $closings->sum('cancelled_amount'), 2),
+            ];
+        }
 
         return [
             'count' => (clone $query)->count(),

@@ -43,6 +43,17 @@
             </select>
         </div>
 
+        @if($clubs->isNotEmpty())
+            <div class="flex flex-col gap-1">
+                <label class="text-xs font-medium text-dim">Verein</label>
+                <select wire:model="club_id" class="w-44 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm focus:border-accent focus:outline-none">
+                    @foreach($clubs as $club)
+                        <option value="{{ $club->is_default ? '' : $club->id }}">{{ $club->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+        @endif
+
         <div class="flex flex-col gap-1">
             <label class="text-xs font-medium text-dim">Name</label>
             <input
@@ -87,6 +98,9 @@
                 <th class="px-4 py-3 text-left font-medium">Gruppe</th>
                 <th class="px-4 py-3 text-left font-medium">Drucker</th>
                 <th class="px-4 py-3 text-left font-medium">Station</th>
+                @if($clubs->isNotEmpty())
+                    <th class="px-4 py-3 text-left font-medium">Verein</th>
+                @endif
                 <th class="px-4 py-3 text-left font-medium">Name</th>
                 <th class="px-4 py-3 text-right font-medium">Aktion</th>
             </tr>
@@ -108,6 +122,9 @@
                     <td class="px-4 py-3 text-dim">{{ $category->group?->name }}</td>
                     <td class="px-4 py-3 text-dim">{{ $category->printer?->name }}</td>
                     <td class="px-4 py-3 text-dim">{{ $category->productionStation?->name }}</td>
+                    @if($clubs->isNotEmpty())
+                        <td class="px-4 py-3 text-dim">{{ \App\Models\Club::resolve($category->club_id)->label() }}</td>
+                    @endif
                     <td class="px-4 py-3 font-medium">{{ $category->name }}</td>
                     <td class="px-4 py-3 text-right">
                         <div class="flex justify-end gap-2">

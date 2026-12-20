@@ -103,6 +103,13 @@
     </div>
 @endif
 
+@if(($clubLabel ?? null) !== null)
+    <div class="filter">
+        Verein: <strong>{{ $clubLabel }}</strong> –
+        Umsatz und Stornos = Positionen dieses Vereins, Zahlungen = vom Verein kassiert, „Bezahlt“ = Umsatz des Vereins.
+    </div>
+@endif
+
 <h2>Kennzahlen</h2>
 <table class="kpis">
     <tr>
@@ -129,6 +136,10 @@
         <td>Stornovorgänge: {{ $summary['cancellations_count'] }} ({{ $summary['cancelled_quantity'] }} Stk.)</td>
     </tr>
 </table>
+
+@if(($showSettlement ?? false) && $deviceLabel === null)
+    @include('admin.partials.club-settlement-pdf', ['settlement' => $clubs, 'clubTitle' => ($clubLabel ?? null) !== null ? 'Abrechnung '.$clubLabel : 'Je Verein'])
+@endif
 
 @if($deviceLabel === null && $devices->isNotEmpty())
     <h2>Nach Gerät</h2>

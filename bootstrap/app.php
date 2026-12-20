@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'device.auth' => AuthenticateDevice::class,
             'device.floor' => \App\Http\Middleware\EnsureFloorDevice::class,
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
+            'club-admin' => \App\Http\Middleware\EnsureUserIsClubAdmin::class,
         ]);
         $middleware->trustProxies(at: '*');
 

@@ -38,6 +38,13 @@ class Setting extends Model
     public const RECEIPT_PRINTER_ID =
         'receipt_printer_id';
 
+    /*
+     * Verein, der Online-Zahlungen der Self-Order kassiert (leer =
+     * Standardverein). Einzelne Tische können abweichen.
+     */
+    public const SELF_ORDER_CLUB_ID =
+        'self_order_club_id';
+
     public const STATIONARY_PRINTER_ID =
         'stationary_printer_id';
 
@@ -78,6 +85,7 @@ class Setting extends Model
             static::STATIONARY_PRINTER_ID,
             static::PRINT_TABLE_TEXT_SIZE,
             static::PRINT_PRODUCT_TEXT_SIZE,
+            static::SELF_ORDER_CLUB_ID,
         ];
     }
 
@@ -228,6 +236,14 @@ class Setting extends Model
     {
         return static::updateCheckEnabled()
             && static::boolean(static::UPDATE_AUTO_INSTALL, false);
+    }
+
+    /**
+     * Gespeicherte Vereins-ID (NULL = Standardverein).
+     */
+    public static function selfOrderClubId(): ?int
+    {
+        return Club::normalizeId(static::valueOf(static::SELF_ORDER_CLUB_ID));
     }
 
     public static function selfOrderingEnabled(): bool

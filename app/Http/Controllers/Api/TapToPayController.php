@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\Club;
 use App\Models\Device;
 use App\Models\Setting;
 use App\Models\User;
@@ -25,13 +26,22 @@ use Throwable;
  */
 class TapToPayController extends Controller
 {
-    public function credentials(SumUpOAuth $oauth): JsonResponse
+    public function credentials(Request $request, SumUpOAuth $oauth): JsonResponse
     {
         if (! Setting::cardPaymentEnabled()) {
             return $this->unavailable('Kartenzahlung ist deaktiviert.');
         }
 
-        $affiliateKey = (string) app(SumUpSettings::class)->get('affiliate_key');
+        /*
+         * Das Gerät kassiert für seinen Verein: Token und Händlercode
+         * kommen vom SumUp-Konto dieses Vereins.
+         */
+        $device = $request->attributes->get('device');
+        $clubId = Club::collectorId($device instanceof Device ? $device->club_id : null);
+
+        $oauth = $oauth->forClub($clubId);
+
+        $affiliateKey = (string) app(SumUpSettings::class)->forClub($clubId)->get('affiliate_key');
 
         if ($affiliateKey === '' || ! $oauth->isConfigured() || ! $oauth->isConnected()) {
             return $this->unavailable('Tap to Pay ist am Server nicht eingerichtet.');
@@ -88,7 +98,8 @@ class TapToPayController extends Controller
             return response()->json(['message' => 'E-Mail oder Passwort ist falsch.'], 422);
         }
 
-        if (! $user->isAdmin()) {
+        // Auch Vereins-Admins: sie verantworten das SumUp-Konto ihres Vereins.
+        if (! $user->isAnyAdmin()) {
             $logger->log(
                 ActivityLog::TAP_TO_PAY_ACTIVATION,
                 "Tap to Pay: Admin-Freigabe abgelehnt, {$user->name} ist kein Admin".$this->deviceSuffix($device),

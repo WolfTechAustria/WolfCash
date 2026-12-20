@@ -202,6 +202,8 @@
 
     <p class="mb-3 text-xs font-semibold uppercase tracking-wide text-dim">Vorhandene Tische</p>
 
+    <x-club-single-hint />
+
     <div class="overflow-x-auto rounded-2xl border border-line">
         <table class="w-full text-sm">
             <thead class="bg-surface-2 text-xs uppercase tracking-wide text-dim">
@@ -263,6 +265,28 @@
                                     QR fehlt
                                 </span>
 
+                            @endif
+
+                            @if($clubs->isNotEmpty() && $table->self_order_enabled)
+                                <label class="mt-1 block text-[11px] font-medium uppercase tracking-wide text-dim" for="table-club-{{ $table->id }}">
+                                    Kassiert online
+                                </label>
+
+                                <select
+                                    id="table-club-{{ $table->id }}"
+                                    wire:key="table-club-{{ $table->id }}"
+                                    wire:change="setClub({{ $table->id }}, $event.target.value)"
+                                    class="w-48 rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-xs focus:border-accent focus:outline-none"
+                                >
+                                    <option value="" @selected(! $table->club_id)>
+                                        Standard ({{ $selfOrderClub->label() }})
+                                    </option>
+                                    @foreach($clubs as $club)
+                                        <option value="{{ $club->id }}" @selected((int) $table->club_id === $club->id)>
+                                            {{ $club->name }}
+                                        </option>
+                                    @endforeach
+                                </select>
                             @endif
 
                         </div>

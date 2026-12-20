@@ -31,6 +31,7 @@ class SelfOrder extends Model
     protected $fillable = [
         'table_order_session_id',
         'table_id',
+        'club_id',
         'order_id',
         'status',
         'amount',
@@ -88,5 +89,10 @@ class SelfOrder extends Model
         $this->update([
             'amount' => $amount,
         ]);
+    }
+
+    public function club(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Club::class);
     }
 }

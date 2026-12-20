@@ -55,6 +55,11 @@
                 {{ now()->locale('de')->translatedFormat('l, d. F Y') }}
                 · aktualisiert {{ $updatedAt->format('H:i:s') }}
             </p>
+            @if($dashboardClub = auth()->user()?->restrictedClub())
+                <p class="mt-1 text-sm">
+                    Umsätze für <span class="font-medium">{{ $dashboardClub->name }}</span> (vom Verein kassiert).
+                </p>
+            @endif
         </div>
 
         <div class="flex flex-wrap items-center gap-2">

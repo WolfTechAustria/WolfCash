@@ -10,6 +10,7 @@ class OrderItem extends Model
     protected $fillable = [
         'order_id',
         'product_id',
+        'club_id',
         'quantity',
         'price',
         'status',
@@ -26,6 +27,26 @@ class OrderItem extends Model
         'cancelled_by',
         'cancellation_reason',
     ];
+
+    protected static function booted(): void
+    {
+        /*
+         * Verein der Position als Snapshot (wie Preis): aus der Kategorie
+         * des Produkts, außer er wurde ausdrücklich übergeben (z. B. beim
+         * Abspalten einer Teilzahlung).
+         */
+        static::creating(function (OrderItem $item): void {
+            if (array_key_exists('club_id', $item->getAttributes()) || ! $item->product_id) {
+                return;
+            }
+
+            $categoryId = Product::query()->whereKey($item->product_id)->value('product_category_id');
+
+            $item->club_id = $categoryId
+                ? Club::normalizeId(ProductCategory::query()->whereKey($categoryId)->value('club_id'))
+                : null;
+        });
+    }
 
     public const STATUS_PENDING = 'pending';
     public const STATUS_PREPARED = 'prepared';
@@ -126,5 +147,10 @@ class OrderItem extends Model
         return $this->hasMany(
             OrderItemCancellation::class
         );
+    }
+
+    public function club(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Club::class);
     }
 }

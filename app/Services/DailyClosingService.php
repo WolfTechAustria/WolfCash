@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ActivityLog;
+use App\Models\Club;
 use App\Models\DailyClosing;
 use App\Models\Order;
 use App\Models\OrderItemCancellation;
@@ -16,6 +17,7 @@ class DailyClosingService
     public function __construct(
         private readonly ActivityLogger $activityLogger,
         private readonly StockService $stockService,
+        private readonly ClubSettlement $clubSettlement,
     ) {
     }
 
@@ -82,7 +84,7 @@ class DailyClosingService
             }
 
             $payments = Payment::query()
-                ->with('order.table')
+                ->with(['order.table', 'order.items', 'items'])
                 ->whereDate('created_at', $businessDate)
                 ->lockForUpdate()
                 ->get();
@@ -156,7 +158,7 @@ class DailyClosingService
                 ->sum('amount');
 
             $snapshot = [
-                'version' => 1,
+                'version' => 2,
 
                 'business_date' =>
                     $businessDate->format('Y-m-d'),
@@ -243,6 +245,8 @@ class DailyClosingService
                                     'product_id' => $item->product_id,
                                     'product_name' =>
                                         $item->product?->name,
+                                    'club_id' =>
+                                        Club::resolveId($item->club_id),
                                     'quantity' =>
                                         (int) $item->quantity,
                                     'cancelled_quantity' =>
@@ -252,6 +256,8 @@ class DailyClosingService
                                     'note' => $item->note,
                                     'paid_at' =>
                                         $item->paid_at?->toIso8601String(),
+                                    'payment_id' =>
+                                        $item->payment_id,
                                 ])
                                 ->values()
                                 ->all(),
@@ -268,6 +274,8 @@ class DailyClosingService
                             $payment->order?->table?->number,
                         'payment_method' =>
                             $payment->payment_method,
+                        'club_id' =>
+                            Club::resolveId($payment->club_id),
                         'amount' =>
                             (float) $payment->amount,
                         'created_at' =>
@@ -275,6 +283,12 @@ class DailyClosingService
                     ])
                     ->values()
                     ->all(),
+
+                /*
+                 * Abrechnung je Verein und Verrechnung zwischen den
+                 * Vereinen (bei nur einem Verein ein Eintrag).
+                 */
+                'clubs' => $this->clubSettlement->build($payments),
 
                 'cancellations' => $cancellations
                     ->map(
@@ -292,6 +306,8 @@ class DailyClosingService
                                     $item?->order?->table?->number,
                                 'product_name' =>
                                     $item?->product?->name,
+                                'club_id' =>
+                                    Club::resolveId($item?->club_id),
                                 'quantity' =>
                                     (int) $cancellation->quantity,
                                 'price' =>

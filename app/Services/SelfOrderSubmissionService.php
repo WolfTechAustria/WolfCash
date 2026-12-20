@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Club;
 use App\Models\Payment;
 use App\Models\SelfOrder;
 use App\Models\Order;
@@ -194,7 +195,23 @@ class SelfOrderSubmissionService
 
                 'user_id' =>
                     null,
+
+                /*
+                 * Kassiert hat der Verein, über dessen SumUp-Konto
+                 * die Zahlungsseite lief.
+                 */
+                'club_id' =>
+                    Club::normalizeId($lockedSelfOrder->club_id),
             ]);
+
+            /*
+             * Positionen der Zahlung zuordnen (wie an der Kasse), damit
+             * Berichte und die Verrechnung zwischen Vereinen wissen,
+             * was mit dieser Zahlung bezahlt wurde.
+             */
+            $order->items()
+                ->whereNull('payment_id')
+                ->update(['payment_id' => $payment->id]);
 
             /*
              * Diese Order wurde bereits vor ihrer Übernahme

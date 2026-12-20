@@ -2,6 +2,7 @@
 
 namespace App\Services\SumUp;
 
+use App\Models\Club;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -15,15 +16,38 @@ class SumUpClient
 {
     private const TIMEOUT_SECONDS = 15;
 
+    private ?SumUpSettings $settings = null;
+
+    /**
+     * Client für das SumUp-Konto eines Vereins (NULL = Standardverein).
+     */
+    public function forClub(Club|int|string|null $club): static
+    {
+        $client = clone $this;
+        $client->settings = app(SumUpSettings::class)->forClub($club);
+
+        return $client;
+    }
+
+    public function clubId(): ?int
+    {
+        return $this->settings()->clubId();
+    }
+
+    private function settings(): SumUpSettings
+    {
+        return $this->settings ?? app(SumUpSettings::class);
+    }
+
     public function isConfigured(): bool
     {
-        return filled(app(SumUpSettings::class)->get('api_key'))
-            && filled(app(SumUpSettings::class)->get('merchant_code'));
+        return filled($this->settings()->get('api_key'))
+            && filled($this->settings()->get('merchant_code'));
     }
 
     public function merchantCode(): string
     {
-        return (string) app(SumUpSettings::class)->get('merchant_code');
+        return (string) $this->settings()->get('merchant_code');
     }
 
     /*
@@ -80,8 +104,8 @@ class SumUpClient
             ],
             'description' => $description,
             'affiliate' => [
-                'app_id' => (string) app(SumUpSettings::class)->get('affiliate_app_id'),
-                'key' => (string) app(SumUpSettings::class)->get('affiliate_key'),
+                'app_id' => (string) $this->settings()->get('affiliate_app_id'),
+                'key' => (string) $this->settings()->get('affiliate_key'),
                 'foreign_transaction_id' => $foreignTransactionId,
             ],
         ];
@@ -282,7 +306,7 @@ class SumUpClient
     private function request(): PendingRequest
     {
         return Http::baseUrl(rtrim((string) config('services.sumup.base_url'), '/'))
-            ->withToken((string) app(SumUpSettings::class)->get('api_key'))
+            ->withToken((string) $this->settings()->get('api_key'))
             ->acceptJson()
             ->asJson()
             ->timeout(self::TIMEOUT_SECONDS);

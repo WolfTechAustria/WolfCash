@@ -89,6 +89,29 @@
                     @enderror
                 </div>
 
+                @if($showClubs)
+                    <div class="sm:col-span-2">
+                        <label for="userClub" class="mb-1.5 block text-sm font-medium">Verein</label>
+                        <select
+                            id="userClub"
+                            wire:model="clubId"
+                            class="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm focus:border-accent focus:outline-none sm:w-auto"
+                        >
+                            <option value="">Alle Vereine</option>
+                            @foreach($clubs as $club)
+                                <option value="{{ $club->id }}">{{ $club->name }}</option>
+                            @endforeach
+                        </select>
+                        <p class="mt-1 text-xs text-dim">
+                            Mit Verein sieht der Benutzer Berichte und Tagesabschlüsse nur für diesen Verein.
+                            Ein Admin mit Verein ist Vereins-Admin: Er verwaltet nur Vereinsdaten und SumUp seines Vereins.
+                        </p>
+                        @error('clubId')
+                            <p class="mt-1 text-xs text-occupied">{{ $message }}</p>
+                        @enderror
+                    </div>
+                @endif
+
                 <div>
                     <label for="userPassword" class="mb-1.5 block text-sm font-medium">
                         {{ $editingId ? 'Neues Passwort' : 'Passwort' }}
@@ -182,6 +205,9 @@
                             'bg-accent/15 text-accent' => $user->isAdmin(),
                             'bg-surface-2 text-dim' => ! $user->isAdmin(),
                         ])>{{ $user->roleLabel() }}</span>
+                        @if($user->club)
+                            <span class="ml-1 text-xs text-dim">{{ $user->club->label() }}</span>
+                        @endif
                     </td>
                     <td class="px-4 py-3 tabular-nums text-dim">{{ $user->created_at?->format('d.m.Y') }}</td>
                     <td class="px-4 py-3 text-right">

@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\Devices;
 use App\Livewire\Concerns\AdminOnly;
 use App\Enums\DeviceStatus;
 use App\Models\ActivityLog;
+use App\Models\Club;
 use App\Models\Device;
 use App\Services\ActivityLogger;
 use App\Services\MobileSetupLink;
@@ -101,6 +102,22 @@ class Index extends Component
         );
     }
 
+    /**
+     * Verein, für den dieses Gerät kassiert (Bar, Tap to Pay).
+     */
+    public function assignClub(int $id, ?string $clubId, ActivityLogger $activityLogger): void
+    {
+        $device = Device::findOrFail($id);
+
+        $device->update(['club_id' => Club::normalizeId($clubId)]);
+
+        $activityLogger->log(
+            ActivityLog::SETTINGS_UPDATED,
+            "Gerät „{$device->name}“ kassiert für „".Club::resolve($device->club_id)->name.'“',
+            $device,
+        );
+    }
+
     public function render()
     {
         $setupLink = app(MobileSetupLink::class);
@@ -109,6 +126,7 @@ class Index extends Component
             'livewire.admin.devices.index',
             [
                 'devices' => Device::latest()->get(),
+                'clubs' => Club::isMulti() ? Club::ordered() : collect(),
                 'setupLink' => $setupLink->isAvailable() ? $setupLink : null,
                 'setupQr' => $setupLink->isAvailable()
                     ? QrCode::format('svg')->size(200)->margin(1)->generate($setupLink->url())

@@ -99,6 +99,7 @@ class Articles extends Component
     public function render()
     {
         $categories = ProductCategory::query()
+            ->onSale()
             ->when(
                 $this->station !== null,
                 fn ($query) => $query->where('production_station_id', $this->station)

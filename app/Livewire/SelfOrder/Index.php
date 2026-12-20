@@ -118,6 +118,7 @@ class Index extends Component
          * Produktgruppen-/Kategorie-Initialisierung.
          */
         $firstGroup = ProductGroup::query()
+            ->onSale()
             ->orderBy('sort_order')
             ->orderBy('name')
             ->first();
@@ -141,6 +142,7 @@ class Index extends Component
     ): void {
         $groupExists =
             ProductGroup::query()
+                ->onSale()
                 ->whereKey($groupId)
                 ->exists();
 
@@ -164,6 +166,7 @@ class Index extends Component
         }
 
         $category = ProductCategory::query()
+            ->onSale()
             ->whereKey($categoryId)
             ->where(
                 'product_group_id',
@@ -183,6 +186,7 @@ class Index extends Component
         int $productId
     ): void {
         $product = Product::query()
+            ->onSale()
             ->whereKey($productId)
             ->where('is_active', true)
             ->first();
@@ -258,6 +262,7 @@ class Index extends Component
          * Immer erneut DB prüfen.
          */
         $product = Product::query()
+            ->onSale()
             ->whereKey($productId)
             ->where('is_active', true)
             ->first();
@@ -471,6 +476,7 @@ class Index extends Component
                      * werden nicht vertraut.
                      */
                     $product = Product::query()
+                        ->onSale()
                         ->whereKey((int) $productId)
                         ->where('is_active', true)
                         ->lockForUpdate()
@@ -706,6 +712,7 @@ class Index extends Component
         }
 
         return ProductCategory::query()
+            ->onSale()
             ->where('product_group_id', $this->activeGroup)
             ->pluck('id')
             ->map(fn ($id): int => (int) $id)
@@ -718,6 +725,7 @@ class Index extends Component
 
         $products = $categoryIds !== []
             ? Product::query()
+                ->onSale()
                 ->whereIn(
                     'product_category_id',
                     $categoryIds
@@ -736,6 +744,7 @@ class Index extends Component
             [
                 'groups' =>
                     ProductGroup::query()
+                        ->onSale()
                         ->orderBy('sort_order')
                         ->orderBy('name')
                         ->get(),
@@ -743,6 +752,7 @@ class Index extends Component
                 'categories' =>
                     $this->activeGroup
                         ? ProductCategory::query()
+                        ->onSale()
                         ->where(
                             'product_group_id',
                             $this->activeGroup

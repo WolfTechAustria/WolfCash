@@ -6,6 +6,7 @@ use App\Livewire\Concerns\AdminOnly;
 use App\Enums\PrintTextSize;
 use App\Models\ActivityLog;
 use App\Models\Printer;
+use App\Models\Club;
 use App\Models\Setting;
 use App\Printing\PrintLine;
 use App\Printing\RenderedPrint;
@@ -31,6 +32,9 @@ class Index extends Component
     public string $selfOrderingTitle = 'Direkt bestellen';
 
     public string $selfOrderingSubtitle = 'Scannen · Bestellen · Bezahlen';
+
+    /** Verein, der Online-Zahlungen der Self-Order kassiert ('' = Standardverein). */
+    public string $selfOrderClubId = '';
 
     public string $receiptTitle = '';
 
@@ -70,6 +74,8 @@ class Index extends Component
 
         $this->selfOrderingSubtitle =
             Setting::selfOrderingSubtitle();
+
+        $this->selfOrderClubId = (string) (Setting::selfOrderClubId() ?? '');
 
         $this->receiptTitle = Setting::receiptTitle();
 
@@ -202,6 +208,11 @@ class Index extends Component
             $this->printProductTextSize
         );
 
+        Setting::putValue(
+            Setting::SELF_ORDER_CLUB_ID,
+            (string) (Club::normalizeId($this->selfOrderClubId) ?? '')
+        );
+
         $changes = Setting::query()
             ->pluck('value', 'key')
             ->filter(fn (?string $value, string $key) => $before->get($key) !== $value)
@@ -275,6 +286,7 @@ class Index extends Component
                     ->get(),
                 'textSizes' => PrintTextSize::cases(),
                 'productionPreview' => $this->productionPreview(),
+                'clubs' => Club::isMulti() ? Club::ordered() : collect(),
             ]
         )->layout('components.layouts.app');
     }

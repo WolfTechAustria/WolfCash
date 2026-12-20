@@ -12,6 +12,7 @@ class Device extends Model
     protected $fillable = [
         'uuid',
         'name',
+        'club_id',
         'fingerprint',
         'platform',
         'app_version',
@@ -48,5 +49,10 @@ class Device extends Model
             User::class,
             'approved_by'
         );
+    }
+
+    public function club(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Club::class);
     }
 }

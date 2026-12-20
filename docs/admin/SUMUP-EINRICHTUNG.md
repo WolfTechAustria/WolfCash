@@ -58,7 +58,7 @@ Die Verbindung gilt dauerhaft; WolfCash erneuert die Zugriffe selbst. Über **Tr
 
 - iPhone XS oder neuer mit aktuellem iOS, WolfCash-App installiert und mit der Kasse verbunden.
 - Beim ersten Start zeigt die App einmal den Hinweis **Tap to Pay auf dem iPhone**. **Jetzt aktivieren** (oder später im Kassenmenü ⋮ → **Tap to Pay** bzw. über den Tap-to-Pay-Knopf beim Abrechnen) startet die Aktivierung.
-- Die Aktivierung darf nur ein **Admin** bestätigen (Vorgabe von Apple): E-Mail und Passwort eines WolfCash-Admins eingeben. Die Freigabe steht im Aktivitätsprotokoll (**Tap-to-Pay-Freigabe**). Danach erklärt die App den Standort-Zugriff, Apple zeigt die Nutzungsbedingungen und anschließend eine kurze Anleitung.
+- Die Aktivierung darf nur ein **Admin** bestätigen (Vorgabe von Apple): E-Mail und Passwort eines WolfCash-Admins eingeben (bei mehreren Vereinen auch ein Vereins-Admin). Die Freigabe steht im Aktivitätsprotokoll (**Tap-to-Pay-Freigabe**). Danach erklärt die App den Standort-Zugriff, Apple zeigt die Nutzungsbedingungen und anschließend eine kurze Anleitung.
 - Die Bedingungen gelten für das ganze SumUp-Konto: weitere iPhones desselben Betriebs sind danach sofort bereit.
 - iOS fragt nach dem Standort: SumUp verlangt ihn für Kartenzahlungen.
 - Beim Abrechnen stehen **Auswahl · Tap to Pay** und **Rest · Tap to Pay** ganz oben. Geht Tap to Pay gerade nicht, nennt der Knopf den Grund (z. B. iOS aktualisieren).

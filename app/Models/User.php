@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'role'])]
+#[Fillable(['name', 'email', 'password', 'role', 'club_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -38,13 +38,73 @@ class User extends Authenticatable
         ];
     }
 
+    /**
+     * Gesamt-Admin: Admin ohne Vereinszuordnung, darf alles.
+     */
     public function isAdmin(): bool
+    {
+        return $this->role === self::ROLE_ADMIN && $this->club_id === null;
+    }
+
+    /**
+     * Vereins-Admin: verwaltet nur Vereinsdaten und SumUp des eigenen
+     * Vereins, Berichte nur für den eigenen Verein.
+     */
+    public function isClubAdmin(): bool
+    {
+        return $this->role === self::ROLE_ADMIN && $this->club_id !== null;
+    }
+
+    /**
+     * Gesamt-Admin oder Vereins-Admin.
+     */
+    public function isAnyAdmin(): bool
     {
         return $this->role === self::ROLE_ADMIN;
     }
 
+    /**
+     * Auf einen Verein eingeschränkter Benutzer (Admin oder Mitarbeiter):
+     * sieht Berichte und Abschlüsse nur für diesen Verein.
+     */
+    public function restrictedClub(): ?Club
+    {
+        return $this->club_id !== null ? Club::resolve($this->club_id) : null;
+    }
+
+    /**
+     * Darf Vereinsdaten und SumUp dieses Vereins verwalten?
+     */
+    public function canManageClub(Club|int|null $club): bool
+    {
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        return $this->isClubAdmin()
+            && Club::resolveId($this->club_id) === Club::resolveId($club);
+    }
+
+    /**
+     * Darf Berichte dieses Vereins sehen? Benutzer ohne Verein sehen alle.
+     */
+    public function canSeeClub(Club|int|null $club): bool
+    {
+        return $this->club_id === null
+            || Club::resolveId($this->club_id) === Club::resolveId($club);
+    }
+
+    public function club(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Club::class);
+    }
+
     public function roleLabel(): string
     {
+        if ($this->isClubAdmin()) {
+            return 'Vereins-Admin';
+        }
+
         return self::roleLabels()[$this->role] ?? $this->role;
     }
 

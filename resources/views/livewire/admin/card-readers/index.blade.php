@@ -8,6 +8,26 @@
         </p>
     </div>
 
+    @if($clubs->isNotEmpty())
+        <div class="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface p-4">
+            <label for="card-readers-club" class="text-sm font-medium">Verein</label>
+            <select
+                id="card-readers-club"
+                wire:model.live="clubId"
+                class="rounded-lg border border-line bg-surface-2 px-2.5 py-1.5 text-sm focus:border-accent focus:outline-none"
+            >
+                @foreach($clubs as $option)
+                    <option value="{{ $option->is_default ? '' : $option->id }}">{{ $option->name }}</option>
+                @endforeach
+            </select>
+            <span class="text-xs text-dim">Zugangsdaten, Terminals und Tap to Pay gelten nur für diesen Verein.</span>
+        </div>
+    @elseif(! auth()->user()->isAdmin())
+        <div class="mb-5 rounded-2xl border border-line bg-surface p-4 text-sm">
+            Verein: <span class="font-medium">{{ $club->name }}</span>
+        </div>
+    @endif
+
     @unless($configured)
         <div class="mb-5 rounded-lg bg-occupied-soft px-3 py-2 text-sm text-occupied">
             SumUp ist nicht eingerichtet: Händlercode und API-Key unten unter „SumUp-Zugangsdaten“ eintragen.
@@ -22,6 +42,13 @@
             Vorrang vor der <span class="font-mono">.env</span> und werden verschlüsselt abgelegt. Geheime Werte
             werden nie vollständig angezeigt; leer lassen behält den bisherigen Wert.
         </p>
+
+        @unless($isDefaultClub)
+            <p class="mt-2 text-sm text-dim">
+                Für <span class="font-medium text-ink">{{ $club->name }}</span> eigenen <span class="font-medium text-ink">Händlercode</span> und <span class="font-medium text-ink">API-Key</span> eintragen – sie werden nie vom Standardverein übernommen.
+                Affiliate- und OAuth-Daten gehören zur WolfCash-App und gelten automatisch auch hier, solange sie leer bleiben.
+            </p>
+        @endunless
 
         @if(session('credentialsSaved'))
             <div class="mt-3 rounded-lg border border-free/40 bg-free-soft px-3 py-2 text-sm text-free">{{ session('credentialsSaved') }}</div>
@@ -39,7 +66,7 @@
                                 <button
                                     type="button"
                                     wire:click="resetCredential('{{ $field }}')"
-                                    wire:confirm="{{ $meta['label'] }} wieder aus der .env verwenden?"
+                                    wire:confirm="{{ $meta['label'] }} {{ $isDefaultClub ? 'wieder aus der .env verwenden' : 'entfernen' }}?"
                                     class="underline decoration-dotted transition hover:text-accent"
                                 >
                                     zurücksetzen
@@ -47,6 +74,8 @@
                             </span>
                         @elseif($meta['source'] === 'env')
                             <span class="text-xs text-dim">aus .env</span>
+                        @elseif($meta['source'] === 'default')
+                            <span class="text-xs text-dim">vom Standardverein</span>
                         @else
                             <span class="text-xs text-occupied">fehlt</span>
                         @endif
@@ -154,7 +183,7 @@
                 </button>
             @elseif($oauthConfigured)
                 <a
-                    href="{{ route('admin.sumup.connect') }}"
+                    href="{{ route('admin.sumup.connect', $club->is_default ? [] : ['club' => $club->id]) }}"
                     class="shrink-0 rounded-xl bg-accent px-4 py-2 text-center text-sm font-semibold text-accent-ink transition active:scale-[0.98]"
                 >
                     Mit SumUp verbinden
