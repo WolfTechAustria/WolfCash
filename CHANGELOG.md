@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.5.0 (2026-12-20)
+
+Mehrere Vereine: eigene Speisekarten je Verein, Umschalten zwischen eigener und gemeinsamer Veranstaltung, SumUp und Kartenterminals je Verein, Verrechnung im Tagesabschluss, Vereins-Admins
+
+- Mehrere Vereine: eigene Speisekarten, Verrechnung und SumUp je Verein
+
 ## v2.4.13 (2026-12-20)
 
 Tap to Pay nach Apples Vorgaben: Knöpfe ganz oben, Aktivierung nur durch einen Admin, Kassenmenü „Tap to Pay“
