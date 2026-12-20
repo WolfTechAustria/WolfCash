@@ -312,6 +312,93 @@ class TapToPayTest extends TestCase
             ->assertSee('Rest · Tap to Pay');
     }
 
+    public function test_iphone_button_stays_on_top_when_tap_to_pay_is_not_ready(): void
+    {
+        $this->connect();
+
+        // Apple: auf dem iPhone nie ausgeblendet, Grund per Popup.
+        $component = $this->checkout()
+            ->call('nativeTapToPayStatus', false, 'Bitte iOS aktualisieren.', true, true);
+
+        $html = $component->html();
+        $this->assertLessThan(strpos($html, 'Auswahl · Bar'), strpos($html, 'Rest · Tap to Pay'));
+
+        $component
+            ->assertSeeHtml('wire:click="tapToPayUnavailable"')
+            ->call('tapToPayUnavailable')
+            ->assertSet('paymentErrorMessage', 'Tap to Pay nicht verfügbar: Bitte iOS aktualisieren.')
+            ->assertDispatched('tap-to-pay-recheck')
+            ->assertSet('cardPaymentCanceled', false);
+
+        $this->assertSame(0, CardPayment::count());
+    }
+
+    public function test_button_starts_activation_until_terms_are_accepted(): void
+    {
+        $this->connect();
+
+        $this->checkout()
+            ->call('nativeTapToPayStatus', true, null, true, false)
+            ->assertSee('Rest · Tap to Pay')
+            ->assertSee('noch nicht aktiviert')
+            ->assertSeeHtml('window.__wolfcashTapToPayActivate?.()')
+            ->assertDontSeeHtml("startRemainingCardPayment('tap_to_pay')")
+            ->call('nativeTapToPayStatus', true, null, true, true)
+            ->assertDontSee('noch nicht aktiviert')
+            ->assertSeeHtml("startRemainingCardPayment('tap_to_pay')");
+    }
+
+    public function test_no_tap_to_pay_button_without_server_setup_or_on_android(): void
+    {
+        $this->checkout()
+            ->call('nativeTapToPayStatus', false, 'Tap to Pay ist am Server nicht eingerichtet.', true, false)
+            ->assertDontSee('Rest · Tap to Pay')
+            ->assertDontSee('Tap to Pay nicht verfügbar');
+
+        $this->connect();
+
+        $this->checkout()
+            ->call('nativeTapToPayStatus', false, null, false, false)
+            ->assertDontSee('Rest · Tap to Pay')
+            ->assertSee('Rest · Karte');
+    }
+
+    public function test_admin_grants_activation_from_the_app(): void
+    {
+        $device = $this->device();
+        $admin = User::factory()->create(['name' => 'Chefin', 'email' => 'chefin@example.com', 'role' => User::ROLE_ADMIN]);
+        User::factory()->create(['email' => 'kellner@example.com', 'role' => User::ROLE_STAFF]);
+
+        $grant = fn (string $email, string $password) => $this->withToken('device-token')
+            ->postJson('/api/sumup/tap-to-pay/activation-grant', ['email' => $email, 'password' => $password]);
+
+        $grant('chefin@example.com', 'falsch')
+            ->assertStatus(422)
+            ->assertJson(['message' => 'E-Mail oder Passwort ist falsch.']);
+
+        $grant('kellner@example.com', 'password')
+            ->assertStatus(403)
+            ->assertJson(['message' => 'Tap to Pay kann nur ein Admin aktivieren.']);
+
+        $grant('chefin@example.com', 'password')
+            ->assertOk()
+            ->assertJson(['granted' => true, 'name' => 'Chefin']);
+
+        $log = ActivityLog::query()
+            ->where('event', ActivityLog::TAP_TO_PAY_ACTIVATION)
+            ->latest('id')
+            ->first();
+
+        $this->assertSame($admin->id, $log->user_id);
+        $this->assertSame($device->id, $log->subject_id);
+        $this->assertTrue($log->properties['granted']);
+        $this->assertSame(3, ActivityLog::query()->where('event', ActivityLog::TAP_TO_PAY_ACTIVATION)->count());
+
+        $this->withToken('wrong')
+            ->postJson('/api/sumup/tap-to-pay/activation-grant', ['email' => 'chefin@example.com', 'password' => 'password'])
+            ->assertStatus(401);
+    }
+
     public function test_start_sends_server_side_amount_to_app(): void
     {
         $this->connect();
