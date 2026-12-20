@@ -17,6 +17,7 @@ class Table extends Model
         'status',
         'self_order_enabled',
         'is_stationary',
+        'pickup_numbers',
         'printer_id',
         'club_id',
     ];
@@ -26,6 +27,7 @@ class Table extends Model
         return [
             'self_order_enabled' => 'boolean',
             'is_stationary' => 'boolean',
+            'pickup_numbers' => 'boolean',
         ];
     }
 

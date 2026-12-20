@@ -125,6 +125,13 @@ Route::middleware('device.floor')->group(function () {
     Route::get('/production/articles', ProductionArticles::class)
         ->name('production.articles');
 
+    // Abholnummern: Ausgabe (Personal) und Abholanzeige (Gäste)
+    Route::get('/production/pickup', \App\Livewire\Production\Pickup::class)
+        ->name('production.pickup');
+
+    Route::get('/pickup', \App\Livewire\Pickup\Display::class)
+        ->name('pickup.display');
+
     // Stationsauswahl in deploy/install-kuechenmonitor.sh
     Route::get('/production/stations', fn () => response()->json(
         \App\Models\ProductionStation::query()->orderBy('name')->get(['id', 'name'])

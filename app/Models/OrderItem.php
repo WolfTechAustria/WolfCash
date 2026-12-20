@@ -49,6 +49,7 @@ class OrderItem extends Model
         'production_completed_quantity',
         'production_printed_quantity',
         'cancelled_quantity',
+        'pickup_ticket_id',
         'cancelled_at',
         'cancelled_by',
         'cancellation_reason',
@@ -88,6 +89,11 @@ class OrderItem extends Model
     public const PRODUCTION_PROGRESS = 'in_progress';
 
     public const PRODUCTION_DONE = 'done';
+
+    public function pickupTicket()
+    {
+        return $this->belongsTo(PickupTicket::class);
+    }
 
     public function product()
     {

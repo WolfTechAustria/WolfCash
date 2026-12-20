@@ -30,6 +30,9 @@ class Index extends Component
      */
     public bool $cartOpen = false;
 
+    /** Abholnummer des letzten Bonierens (Popup) */
+    public ?int $pickupNumber = null;
+
     /*
      * Storno-Modal
      */
@@ -191,7 +194,7 @@ class Index extends Component
         $tableId = $this->selectedTable;
 
         try {
-            $orderService->createOrder(
+            $order = $orderService->createOrder(
                 $tableId,
                 $this->pricedCart(),
                 $printService,
@@ -216,6 +219,13 @@ class Index extends Component
          * Auf mobilen Geräten nach erfolgreicher Bonierung schließen.
          */
         $this->cartOpen = false;
+
+        $this->pickupNumber = $order->getRelation('issuedPickupTicket')?->number;
+    }
+
+    public function closePickupNumber(): void
+    {
+        $this->pickupNumber = null;
     }
 
     public function openCancellationModal(int $itemId): void

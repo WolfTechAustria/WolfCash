@@ -702,6 +702,44 @@
 
         </section>
 
+        <section class="rounded-2xl border border-line bg-surface p-5">
+
+            <div class="mb-5">
+                <h2 class="font-display text-lg font-semibold">
+                    Abholnummern
+                </h2>
+
+                <p class="mt-1 text-sm text-dim">
+                    Eingeschaltet wird die Abholnummer je Tisch oder Kasse unter Tische.
+                    Angezeigt wird sie auf der Abholanzeige und an der Ausgabe.
+                </p>
+            </div>
+
+            <div class="rounded-xl bg-surface-2 p-4">
+                <label for="pickupReadyMinutes" class="font-medium">
+                    Abholbereite Nummern ausblenden nach (Minuten)
+                </label>
+
+                <input
+                    id="pickupReadyMinutes"
+                    type="number"
+                    min="0"
+                    max="240"
+                    wire:model="pickupReadyMinutes"
+                    class="mt-2 w-32 rounded-xl border border-line bg-surface px-3 py-2.5 text-fg outline-none transition focus:border-accent"
+                >
+
+                <p class="mt-1 text-xs text-dim">
+                    Nicht abgeholte Nummern verschwinden danach von selbst. 0 = nur durch Antippen an der Ausgabe.
+                </p>
+
+                @error('pickupReadyMinutes')
+                    <p class="mt-1 text-xs text-occupied">{{ $message }}</p>
+                @enderror
+            </div>
+
+        </section>
+
         <div class="flex justify-end">
 
             <button

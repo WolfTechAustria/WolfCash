@@ -65,6 +65,7 @@ class SystemResetService
             'daily_closings',
             'cash_counts',
             'events',
+            'pickup_tickets',
         ],
         self::CATEGORY_TABLES => ['tables'],
         self::CATEGORY_PRODUCTS => [
@@ -186,6 +187,7 @@ class SystemResetService
             $data['daily_closings'] = DB::table('daily_closings')->get();
             $data['cash_counts'] = DB::table('cash_counts')->get();
             $data['events'] = DB::table('events')->get();
+            $data['pickup_tickets'] = DB::table('pickup_tickets')->get();
         }
 
         if (in_array(self::CATEGORY_TABLES, $categories, true)) {
@@ -255,6 +257,7 @@ class SystemResetService
                  * Tischen selbst fallen auch die aktiven per Kaskade weg.
                  */
                 DB::table('table_order_sessions')->where('active', false)->delete();
+                DB::table('pickup_tickets')->delete();
                 DB::table('orders')->delete();
                 DB::table('daily_closings')->delete();
                 DB::table('cash_counts')->delete();

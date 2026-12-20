@@ -37,6 +37,8 @@ class Index extends Component
 
     public string $terminalTipRates = '5, 10, 15';
 
+    public int $pickupReadyMinutes = 10;
+
     public string $selfOrderingTitle = 'Direkt bestellen';
 
     public string $selfOrderingSubtitle = 'Scannen · Bestellen · Bezahlen';
@@ -80,6 +82,8 @@ class Index extends Component
         $this->tipsEnabled = Setting::tipsEnabled();
         $this->terminalTipsEnabled = Setting::terminalTipsEnabled();
         $this->terminalTipRates = implode(', ', Setting::terminalTipRates());
+
+        $this->pickupReadyMinutes = Setting::pickupReadyMinutes();
 
         $this->selfOrderingEnabled =
             Setting::selfOrderingEnabled();
@@ -144,6 +148,12 @@ class Index extends Component
                 'integer',
                 Rule::exists('printers', 'id'),
             ],
+            'pickupReadyMinutes' => [
+                'required',
+                'integer',
+                'min:0',
+                'max:240',
+            ],
             'printTableTextSize' => [
                 'required',
                 Rule::enum(PrintTextSize::class),
@@ -193,6 +203,8 @@ class Index extends Component
         Setting::putValue(Setting::TERMINAL_TIPS_ENABLED, $this->terminalTipsEnabled);
         Setting::putValue(Setting::TERMINAL_TIP_RATES, implode(',', $tipRates));
         $this->terminalTipRates = implode(', ', $tipRates);
+
+        Setting::putValue(Setting::PICKUP_READY_MINUTES, $this->pickupReadyMinutes);
 
         Setting::putValue(
             Setting::SELF_ORDERING_ENABLED,

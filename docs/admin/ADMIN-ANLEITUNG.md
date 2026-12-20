@@ -311,6 +311,7 @@ Klicke auf **Tisch anlegen**. Neue Tische sind sofort in der Kasse wählbar, Sel
 - **Status** – „Belegt“, solange der Tisch eine offene Rechnung hat, sonst „Frei“ (nur Anzeige). Bezahlte Self-Order-Bestellungen belegen den Tisch nicht.
 - **Self Ordering** – Schalter **Self Order aktiv / aus** für diesen Tisch, darunter „QR vorhanden“ bzw. „QR fehlt“. Ab zwei Vereinen wählst du darunter bei **Kassiert online**, über welches SumUp-Konto die Gäste an diesem Tisch zahlen; **Standard** übernimmt den Verein aus den [Einstellungen](#95-self-ordering).
 - **Stationäre Kasse** – Schalter **Stationär aktiv / aus**. Wenn aktiv, öffnet **Kasse öffnen** die stationäre Kasse dieses Tisches in einem neuen Tab.
+- **Abholnummer** – Schalter **Abholnummer an / aus**. Wenn an, bekommt jedes Bonieren an diesem Tisch bzw. dieser Kasse eine fortlaufende Abholnummer (siehe [Abholnummern](#611-abholnummern)).
 - **Drucker (Bons & Belege)** – nur bei stationären Kassen: Hier kommen die Bestellbons **und** die Zahlungsbelege dieser Kasse heraus. **Standard** verwendet den Standard-Drucker aus den [Einstellungen](#91-drucker).
 - **Aktion** – **Löschen** (mit Rückfrage „Tisch wirklich löschen?“) und **QR erzeugen / QR anzeigen**.
 
@@ -384,6 +385,7 @@ Die stationäre Kasse öffnest du unter **Tische → Kasse öffnen** (oder am Ka
 
 - **Bonieren · Bon drucken** druckt einen Bestellbon auf dem Drucker dieser Kasse (statt auf den Druckern der Arbeitsplätze).
 - **Bons einzeln drucken (1 Bon pro Stück)** gilt nur für den aktuellen Vorgang – praktisch für den Verkauf von Getränke- oder Essensbons.
+- Ist für die Kasse die **Abholnummer** eingeschaltet, zeigt sie nach dem Bonieren die Nummer groß an (mit **OK** schließen); sie steht auch auf Bestellbon und Beleg (siehe [6.11](#611-abholnummern)).
 - **Abrechnen** wie bei der Kellner-Kasse. Die Zahlungsart **Bon** gibt es hier nicht, weil an der Stationärkasse Bons verkauft und nicht eingelöst werden.
 
 ### 6.5 Abrechnen
@@ -433,6 +435,7 @@ Der Küchenmonitor (`/production`) zeigt die Bons zum Abarbeiten. Oben filterst 
 - **Position antippen** = fertig, erneut antippen = zurücksetzen. Bei Einzelbons wird jedes Stück einzeln abgehakt.
 - **Gesamten Bon fertigstellen** markiert nach Rückfrage alle Positionen, **Bon abschließen** entfernt einen fertigen Bon.
 - Stornierte Mengen erscheinen als „STORNO …“.
+- Bons mit Abholnummer zeigen oben **ABHOLNUMMER** und die Nummer. Sobald es Tische mit Abholnummer gibt, führt **Ausgabe** zur [Ausgabe](#611-abholnummern).
 
 > **Wichtig – was erscheint am Monitor?** Nur Bons, die **nicht sofort gedruckt** werden: Der Drucker der Kategorie druckt „Erst wenn der gesamte Bon fertig ist“ oder „Sobald eine Position fertig ist“, oder es gibt keinen (aktiven) Drucker. Mit dem Fertigmelden wird dann gedruckt.
 
@@ -473,6 +476,8 @@ Gäste scannen den QR-Code auf der Tischkarte und bestellen auf ihrem Handy:
 3. Auf der SumUp-Zahlungsseite online bezahlen.
 4. Die Statusseite zeigt „Zahlung wird geprüft“, dann **Bestellung übermittelt**. Mit **Weitere Bestellung aufgeben** geht es zurück zur Karte.
 
+Ist am Tisch die **Abholnummer** eingeschaltet, zeigt die Statusseite **Deine Abholnummer** und aktualisiert sich von selbst: „In Arbeit“, dann grün „Abholbereit – bitte an der Ausgabe abholen“.
+
 Erst nach bestätigter Zahlung entstehen Bestellung, Bons und Zahlung. Die Bestellung erscheint als bezahlte **Self Order** (Zahlungsart Karte) und wird automatisch gedruckt bzw. am Monitor angezeigt. Nicht bezahlte Bestellungen verfallen.
 
 > **Hinweis:** Self Ordering braucht eine SumUp-Verbindung (siehe [Kartenterminals](#85-kartenterminals-und-sumup)) und eine öffentlich per HTTPS erreichbare Adresse.
@@ -502,6 +507,46 @@ Ein neuer Helfer übernimmt das Kontingent des zuletzt angelegten – praktisch,
 **Liste:** Kontingent, **Heute übrig**, Code und Status (**Aktiv**/**Inaktiv** per Klick umschalten). **Karte** lädt die Helferkarte als PDF, **Alle Helferkarten (PDF)** alle aktiven Helfer zum Ausdrucken und Ausschneiden (Scheckkartenformat mit Name, Kontingent und QR-Code).
 
 > **Hinweis:** Gelöschte Helfer verschwinden aus der Liste, ihre bisherigen Buchungen bleiben in Tagesübersicht und Abschluss erhalten.
+
+### 6.11 Abholnummern
+
+An Ständen ohne Tischservice holen die Gäste ihre Bestellung selbst ab. Dafür bekommt jedes Bonieren eine **Abholnummer**, die auf einem Bildschirm an der Ausgabe erscheint, sobald die Bestellung fertig ist.
+
+**Einschalten:** unter [Tische](#52-spalten-und-schalter-in-der-liste) je Tisch bzw. Stationärkasse **Abholnummer an**. Die Nummern zählen pro Tag ab **1** und gelten für alle Kassen gemeinsam. Jedes Bonieren bekommt eine eigene Nummer, auch wenn am selben Tisch schon bestellt wurde. Reines Pfand (z. B. Becherrückgabe) bekommt keine Nummer.
+
+**Wo die Nummer erscheint:**
+
+- an der Kellner- und Stationärkasse nach dem Bonieren als großes Popup (**OK** schließt es)
+- groß oben auf Produktionsbon, Bestellbon der Stationärkasse und Küchenmonitor (**ABHOLNUMMER**), auf dem Zahlungsbeleg als „Abholnummer: …“
+- beim Self Ordering auf der Statusseite des Gastes, mit Live-Status
+
+**Wann ist eine Nummer abholbereit?**
+
+- **Automatisch**, sobald die Küche am [Küchenmonitor](#66-kuchenmonitor) alle Bons dieser Nummer fertig gemeldet hat.
+- **Von Hand** an der Ausgabe mit **Fertig** – nötig, wenn die Bons sofort gedruckt werden oder nur ein Bestellbon der Stationärkasse entsteht. Dann erscheinen die Bons nicht am Küchenmonitor.
+
+#### Ausgabe (Personal)
+
+<!-- seite: production.pickup -->
+
+Die Ausgabe (`/production/pickup`, im Küchenmonitor über **Ausgabe**) zeigt links **In Arbeit** mit Tisch/Kasse, Uhrzeit und den Positionen, rechts **Abholbereit**. Oben kannst du nach Arbeitsplatz filtern.
+
+- **Fertig** – Nummer ist abholbereit und erscheint grün auf der Abholanzeige.
+- **Abgeholt** – der Gast hat abgeholt, die Nummer verschwindet.
+- **Zurück in Arbeit** – versehentlich als fertig gemeldet.
+- **Zuletzt abgeholt** – eine versehentlich abgehakte Nummer antippen, um sie wieder abholbereit anzuzeigen.
+
+Nicht abgeholte Nummern verschwinden nach der in den [Einstellungen](#98-abholnummern) festgelegten Zeit (Standard 10 Minuten) von selbst. Vollständig stornierte Nummern verschwinden sofort.
+
+#### Abholanzeige (Gäste)
+
+<!-- seite: pickup.display -->
+
+Die Abholanzeige (`/pickup`) ist für einen Bildschirm, den die Gäste sehen: links **In Arbeit**, rechts groß und grün **Abholbereit**. Sie aktualisiert sich live, ohne Verbindung alle 10 Sekunden. Mit `?station=` und der Nummer eines Arbeitsplatzes zeigt sie nur Nummern mit Positionen dieses Arbeitsplatzes (z. B. eigene Anzeige für Bar und Küche).
+
+Als fester Bildschirm wird sie wie ein Küchenmonitor eingerichtet. Beim Installationsskript wählt die Technik als Ansicht **Abholanzeige** (siehe [Geräte](#84-gerate-und-wolfcash-app)). Ein Admin gibt das Gerät unter **Geräte** frei. Alternativ öffnet ein freigegebener Browser die Adresse direkt.
+
+> **Hinweis:** Die Abholanzeige zeigt nur Nummern, keine Namen oder Produkte.
 
 ## 7. Bestellungen und Auswertungen
 
@@ -769,7 +814,9 @@ Jedes Tablet, Handy oder jeder Browser, der Kasse oder Küchenmonitor öffnet, m
 1. Unter **Geräte** den Küchenmonitor mit Status **Wartet** suchen. Der Code muss mit dem Code übereinstimmen, der am Gerät angezeigt wird.
 2. **Freigeben** – das Skript läuft danach von selbst weiter und fragt nach dem Arbeitsplatz.
 
-> **Hinweis:** Den Arbeitsplatz eines Küchenmonitors ändert die Technik am Gerät mit `sudo wolfcash-kds-setup --station`. Wird ein Küchenmonitor **gesperrt**, zeigt er keine Bons mehr.
+Das Skript fragt außerdem nach der **Ansicht**: **Küchenmonitor** oder **Abholanzeige** für die Gäste (siehe [Abholnummern](#611-abholnummern)). Beide melden sich gleich an und werden gleich freigegeben.
+
+> **Hinweis:** Ansicht und Arbeitsplatz eines Küchenmonitors ändert die Technik am Gerät mit `sudo wolfcash-kds-setup --station`. Wird ein Küchenmonitor **gesperrt**, zeigt er keine Bons mehr.
 
 **Kassenbildschirm:** Ein fest installiertes Kassengerät (Vollbild-Browser mit Bildschirmtastatur) richtet die Technik mit `deploy/install.sh --kiosk` ein. Es wird dabei automatisch als „Kasse (Bildschirm)“ angelegt und freigegeben.
 
@@ -1011,6 +1058,10 @@ Ein neues Logo ersetzt das alte. **Logo entfernen** zeigt wieder die Startseite 
 
 > **Hinweis:** SVG-Dateien werden aus Sicherheitsgründen nicht angenommen. Ein Logo als SVG vorher als PNG exportieren.
 
+### 9.8 Abholnummern
+
+**Abholbereite Nummern ausblenden nach (Minuten)** – nicht abgeholte Nummern verschwinden nach dieser Zeit von Abholanzeige und Ausgabe (Standard **10**, höchstens 240). Mit **0** verschwinden sie nur durch **Abgeholt** an der Ausgabe. Eingeschaltet werden Abholnummern je Tisch unter [Tische](#52-spalten-und-schalter-in-der-liste), siehe [6.11](#611-abholnummern).
+
 ---
 
 ## 10. System zurücksetzen
@@ -1025,7 +1076,7 @@ Dieser Bereich ist für das Ende einer Veranstaltung gedacht oder wenn das Syste
 
 | Bereich | Was wird gelöscht |
 |---|---|
-| Umsätze & Bestellungen | Bestellungen, Positionen, Stornos, Zahlungen, Kartenzahlungen, Self-Order-Bestellungen, Druckaufträge, Nachrichten, Kassenstürze, Veranstaltungen, **Tagesabschlüsse** und **alle QR-Codes** |
+| Umsätze & Bestellungen | Bestellungen, Positionen, Stornos, Zahlungen, Kartenzahlungen, Self-Order-Bestellungen, Druckaufträge, Nachrichten, Kassenstürze, Veranstaltungen, Abholnummern, **Tagesabschlüsse** und **alle QR-Codes** |
 | Tische | Alle Tische |
 | Produkte & Speisekarte | Produkte, Kategorien, Produktgruppen, Preisaktionen |
 | Drucker & Arbeitsplätze | Drucker und Arbeitsplätze, auch die Druckerauswahl in den Einstellungen |
@@ -1062,8 +1113,9 @@ Diese Vorgänge laufen ohne Zutun:
 | Datensicherung der Datenbank (die letzten 14 bleiben) | täglich 04:00 Uhr |
 | Lebenszeichen für die Kachel **Zeitplaner** | jede Minute |
 | Artikel-Sperren der Küche aufheben | beim Tagesabschluss |
+| Nicht abgeholte Abholnummern ausblenden | nach der eingestellten Zeit (Standard 10 Minuten) |
 
-**Live-Updates:** Bestand und Sperren, Küchenmonitor, Nachrichten und der Update-Hinweis werden sofort an alle Geräte übertragen (Reverb). Fällt das aus, aktualisieren sich die Seiten selbst: Kasse alle 10 s, Küchenmonitor alle 15 s, Übersicht alle 30 s, Nachrichten spätestens nach 60 s.
+**Live-Updates:** Bestand und Sperren, Küchenmonitor, Abholnummern, Nachrichten und der Update-Hinweis werden sofort an alle Geräte übertragen (Reverb). Fällt das aus, aktualisieren sich die Seiten selbst: Kasse alle 10 s, Küchenmonitor alle 15 s, Übersicht alle 30 s, Nachrichten spätestens nach 60 s.
 
 ---
 
@@ -1082,12 +1134,14 @@ Diese Vorgänge laufen ohne Zutun:
 - Helfer unter *Helfer* angelegt und **Alle Helferkarten (PDF)** gedruckt (oder Backstage-Codes übernommen)
 - Unter *Preisaktionen* prüfen, welche Aktionen heute laufen (z. B. Happy Hour)
 - Für ein mehrtägiges Fest unter *Veranstaltungen* die Veranstaltung anlegen
+- Bei Selbstabholung: unter *Tische* die **Abholnummer** der betroffenen Kassen eingeschaltet, Abholanzeige läuft
 
 **Während des Betriebs**
 
 - Die *Übersicht* im Blick behalten: offene Bestellungen, fehlgeschlagene Drucke, „Kartenzahlung prüfen“
 - *Druckjobs* mit **Fehler** über **Erneut** nachdrucken
 - Ausverkauftes am Küchenmonitor unter **Artikel** sperren
+- An der **Ausgabe** abgeholte Nummern mit **Abgeholt** abhaken
 - Hinweise an Kellner und Küche über *Nachrichten* schicken
 
 **Nach Betriebsende**

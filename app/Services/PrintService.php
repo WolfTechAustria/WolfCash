@@ -24,6 +24,8 @@ class PrintService
             ? $orderItems[0]->origin_label
             : null;
 
+        $pickupNumber = self::pickupNumber($orderItems);
+
         foreach ($orderItems as $orderItem) {
             $product = $orderItem->product()
                 ->with([
@@ -113,6 +115,7 @@ class PrintService
                 'payload' => [
                     'order_id' => $order->id,
                     'table' => $order->table?->number,
+                    'pickup_number' => $pickupNumber,
                     'origin' => $origin,
                     'items' => $jobData['items'],
                 ],
@@ -178,6 +181,7 @@ class PrintService
             'payload' => [
                 'order_id' => $order->id,
                 'table' => $order->table?->number,
+                'pickup_number' => self::pickupNumber($orderItems),
                 'items' => $items,
                 'print_individually' => $printIndividually,
             ],
@@ -185,5 +189,21 @@ class PrintService
 
         ProcessPrintJob::dispatch($printJob->id)
             ->afterCommit();
+    }
+
+    /**
+     * Abholnummer der bonierten Positionen (siehe PickupService::issue).
+     *
+     * @param  array<int, \App\Models\OrderItem>  $orderItems
+     */
+    private static function pickupNumber(array $orderItems): ?int
+    {
+        foreach ($orderItems as $orderItem) {
+            if ($orderItem->pickup_ticket_id) {
+                return (int) $orderItem->pickupTicket?->number ?: null;
+            }
+        }
+
+        return null;
     }
 }

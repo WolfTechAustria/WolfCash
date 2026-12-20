@@ -29,8 +29,17 @@ class PaymentStatus extends Component
 
     public function render()
     {
+        /*
+         * Abholnummer (Tisch mit Schalter „Abholnummer“): bleibt sichtbar
+         * und zeigt live, wann die Bestellung abholbereit ist.
+         */
+        $pickupTicket = $this->selfOrder->order_id
+            ? \App\Models\PickupTicket::query()->where('order_id', $this->selfOrder->order_id)->latest('id')->first()
+            : null;
+
         return view(
-            'livewire.self-order.payment-status'
+            'livewire.self-order.payment-status',
+            ['pickupTicket' => $pickupTicket]
         )->layout(
             'components.layouts.self-order'
         );

@@ -25,8 +25,11 @@
 #    sudo bash install-kuechenmonitor.sh
 #  Debian ohne sudo:
 #    su -c "bash install-kuechenmonitor.sh"
-#  Später nur die Station wechseln (das Skript liegt dann auf dem Gerät):
+#  Später nur Ansicht und Station wechseln (das Skript liegt dann auf dem Gerät):
 #    sudo wolfcash-kds-setup --station
+#
+#  Ansicht: Küchenmonitor (Standard) oder Abholanzeige für die Gäste
+#  (Abholnummern), vorab z. B. mit WC_KDS_VIEW=pickup.
 #
 #  Alle Eingaben können auch vorab als Umgebungsvariable gesetzt werden,
 #  dann wird nicht gefragt, z. B.:
@@ -128,6 +131,7 @@ write_conf() {
         printf 'KDS_DEVICE=%q\n'       "$KDS_DEVICE"
         printf 'KDS_STATION=%q\n'      "$KDS_STATION"
         printf 'KDS_STATION_NAME=%q\n' "$KDS_STATION_NAME"
+        printf 'KDS_VIEW=%q\n'         "$KDS_VIEW"
         printf 'KDS_SCALE=%q\n'        "$KDS_SCALE"
       } >"$CONF"
     )
@@ -212,15 +216,47 @@ choose_station() {
     rm -f "$json"
 }
 
-# Prüft die ganze Kette: /kiosk/start muss zum Küchenmonitor weiterleiten.
+# Ansicht wählen: setzt KDS_VIEW (monitor = Küchenmonitor, pickup = Abholanzeige).
+# WC_KDS_VIEW kann monitor/kueche oder pickup/abholung sein.
+choose_view() {
+    local answer current=1
+    if [[ "${KDS_VIEW:-monitor}" == "pickup" ]]; then current=2; fi
+    if [[ -n "${WC_KDS_VIEW:-}" ]]; then
+        case "${WC_KDS_VIEW,,}" in
+            pickup|abholung|abholanzeige|2) KDS_VIEW=pickup ;;
+            *) KDS_VIEW=monitor ;;
+        esac
+        return
+    fi
+    echo "    1) Küchenmonitor (Bons der Station)"
+    echo "    2) Abholanzeige für die Gäste (Abholnummern)"
+    while true; do
+        if [[ "${WC_NONINTERACTIVE:-0}" == "1" ]]; then
+            answer="$current"
+        else
+            read -r -p "  Was zeigt dieser Bildschirm? [${current}]: " answer
+            answer="${answer:-$current}"
+        fi
+        case "$answer" in
+            1) KDS_VIEW=monitor; break ;;
+            2) KDS_VIEW=pickup; break ;;
+        esac
+        warn "Bitte 1 oder 2 eingeben."
+    done
+}
+
+view_label() { if [[ "${KDS_VIEW:-monitor}" == "pickup" ]]; then echo "Abholanzeige"; else echo "Küchenmonitor"; fi; }
+
+# Prüft die ganze Kette: /kiosk/start muss zur gewählten Ansicht weiterleiten.
 check_start_redirect() {
-    local target
+    local target expected="/production"
+    if [[ "${KDS_VIEW:-monitor}" == "pickup" ]]; then expected="/pickup"; fi
     target="$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' \
-        "${BASE}/kiosk/start?device=${KDS_DEVICE}&station=${KDS_STATION}" || true)"
-    if [[ "$target" == *"/production"* ]]; then
-        ok "Start-Adresse führt zum Küchenmonitor"
+        "${BASE}/kiosk/start?device=${KDS_DEVICE}&station=${KDS_STATION}&view=${KDS_VIEW:-monitor}" || true)"
+    if [[ "$target" == *"${expected}"* ]]; then
+        ok "Start-Adresse führt zur Ansicht $(view_label)"
     else
-        warn "Der Server leitet nicht zum Küchenmonitor weiter (Ziel: ${target:-keins})."
+        warn "Der Server leitet nicht zur Ansicht $(view_label) weiter (Ziel: ${target:-keins})."
         warn "Wahrscheinlich ist die WolfCash-Version am Server zu alt – dort: sudo wolfcash-deploy"
     fi
 }
@@ -236,7 +272,7 @@ case "${1:-}" in
     --station|--station-wechseln) MODE=station ;;
     -h|--help)
         echo "Aufruf: $0              Küchenmonitor einrichten (Debian 12/13, All-in-One mit Touch)"
-        echo "        $0 --station    Nur die Produktionsstation wechseln"
+        echo "        $0 --station    Nur Ansicht (Küchenmonitor/Abholanzeige) und Station wechseln"
         exit 0 ;;
     *) die "Unbekannte Option: $1 (siehe --help)" ;;
 esac
@@ -257,7 +293,7 @@ esac
 command -v systemctl >/dev/null || die "systemd wird benötigt."
 
 # Bisherige Werte (zweiter Lauf, --station)
-KDS_SERVER=""; KDS_DEVICE=""; KDS_STATION=""; KDS_STATION_NAME=""; KDS_SCALE="1"
+KDS_SERVER=""; KDS_DEVICE=""; KDS_STATION=""; KDS_STATION_NAME=""; KDS_SCALE="1"; KDS_VIEW="monitor"
 if [[ -r "$CONF" ]]; then
     # shellcheck disable=SC1090
     . "$CONF"
@@ -272,14 +308,15 @@ if [[ "$MODE" == "station" ]]; then
     command -v jq >/dev/null || die "jq fehlt – Einrichtung erneut ohne Option aufrufen."
     BASE="$(server_base "$KDS_SERVER")"
     echo
-    echo "${C_BOLD}WolfCash – Station des Küchenmonitors wechseln${C_RESET}  (Server: ${BASE})"
-    echo "  Bisher: $(station_label)"
+    echo "${C_BOLD}WolfCash – Ansicht und Station wechseln${C_RESET}  (Server: ${BASE})"
+    echo "  Bisher: $(view_label), $(station_label)"
+    choose_view
     choose_station
     write_conf
     check_start_redirect
     systemctl restart wolfcash-kds.service
     echo
-    echo "${C_GREEN}${C_BOLD}Der Monitor zeigt jetzt: $(station_label)${C_RESET}"
+    echo "${C_GREEN}${C_BOLD}Der Monitor zeigt jetzt: $(view_label), $(station_label)${C_RESET}"
     exit 0
 fi
 
@@ -430,10 +467,11 @@ case "$STATUS" in
         ;;
 esac
 
-step "Produktionsstation"
+step "Ansicht und Produktionsstation"
+choose_view
 choose_station
 write_conf
-ok "Station: $(station_label)"
+ok "Ansicht: $(view_label), Station: $(station_label)"
 check_start_redirect
 
 # ---------------------------------------------------------------------------
@@ -525,7 +563,7 @@ until reachable; do
 done
 stop_wait
 
-browser "$HOME/.config/wolfcash-kds" "${BASE}/kiosk/start?device=${KDS_DEVICE}&station=${KDS_STATION}"
+browser "$HOME/.config/wolfcash-kds" "${BASE}/kiosk/start?device=${KDS_DEVICE}&station=${KDS_STATION}&view=${KDS_VIEW:-monitor}"
 EOF
 chmod 0755 /usr/local/bin/wolfcash-kds-browser
 
@@ -677,9 +715,10 @@ fi
 echo
 echo "${C_GREEN}${C_BOLD}Küchenmonitor eingerichtet.${C_RESET}"
 echo "  Server:         ${BASE}"
+echo "  Ansicht:        $(view_label)"
 echo "  Station:        $(station_label)"
 echo "  Gerät im Admin: ${DEVICE_NAME}"
-echo "  Station ändern: sudo wolfcash-kds-setup --station"
+echo "  Ansicht/Station ändern: sudo wolfcash-kds-setup --station"
 echo "  Alles ändern:   sudo wolfcash-kds-setup"
 echo "  Konsole:        Strg+Alt+F2 (zurück: Strg+Alt+F1)"
 echo "  Neu starten:    sudo systemctl restart wolfcash-kds"

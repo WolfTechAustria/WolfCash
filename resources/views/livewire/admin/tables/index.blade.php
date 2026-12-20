@@ -213,6 +213,7 @@
                 <th class="px-4 py-3 text-left font-medium">Status</th>
                 <th class="px-4 py-3 text-left font-medium">Self Ordering</th>
                 <th class="px-4 py-3 text-left font-medium">Stationäre Kasse</th>
+                <th class="px-4 py-3 text-left font-medium">Abholnummer</th>
                 <th class="px-4 py-3 text-right font-medium">Aktion</th>
             </tr>
             </thead>
@@ -343,6 +344,15 @@
                         @endif
 
                     </td>
+                    <td class="px-4 py-3">
+                        <button
+                            type="button"
+                            wire:click="togglePickupNumbers({{ $table->id }})"
+                            class="rounded-full px-3 py-1 text-xs font-medium transition {{ $table->pickup_numbers ? 'bg-free/15 text-free' : 'bg-surface-2 text-dim' }}"
+                        >
+                            {{ $table->pickup_numbers ? 'Abholnummer an' : 'Abholnummer aus' }}
+                        </button>
+                    </td>
                     <td class="px-4 py-3 text-right">
                         <button
                             wire:click="delete({{ $table->id }})"
@@ -367,7 +377,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="6" class="px-4 py-8 text-center text-dim">Noch keine Tische angelegt.</td>
+                    <td colspan="7" class="px-4 py-8 text-center text-dim">Noch keine Tische angelegt.</td>
                 </tr>
             @endforelse
             </tbody>

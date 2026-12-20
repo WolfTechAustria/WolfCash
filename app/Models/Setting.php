@@ -35,6 +35,10 @@ class Setting extends Model
     public const TIPS_ENABLED =
         'tips_enabled';
 
+    /** Abholbereite Nummern nach so vielen Minuten ausblenden (0 = nie). */
+    public const PICKUP_READY_MINUTES =
+        'pickup_ready_minutes';
+
     public const TERMINAL_TIPS_ENABLED =
         'terminal_tips_enabled';
 
@@ -93,6 +97,7 @@ class Setting extends Model
             static::VOUCHER_PAYMENT_ENABLED,
             static::DISCOUNTS_ENABLED,
             static::TIPS_ENABLED,
+            static::PICKUP_READY_MINUTES,
             static::TERMINAL_TIPS_ENABLED,
             static::TERMINAL_TIP_RATES,
             static::RECEIPT_TITLE,
@@ -251,6 +256,11 @@ class Setting extends Model
     /**
      * Trinkgeld bei Kartenzahlung in der Kassa eingeben.
      */
+    public static function pickupReadyMinutes(): int
+    {
+        return max(0, min(240, (int) static::valueOf(static::PICKUP_READY_MINUTES, 10)));
+    }
+
     public static function tipsEnabled(): bool
     {
         return static::boolean(static::TIPS_ENABLED, true);

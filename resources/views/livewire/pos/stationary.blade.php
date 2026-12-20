@@ -462,4 +462,6 @@
 
     @include('livewire.pos.partials.deposit-return-modal')
 
+    @include('livewire.pos.partials.pickup-number')
+
 </div>

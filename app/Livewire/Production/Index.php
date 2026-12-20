@@ -368,6 +368,9 @@ class Index extends Component
         $job->syncStatusFromOutputs();
 
         $this->releasePrintJobIfRequired($job);
+
+        // Alle Küchenbons einer Abholnummer fertig → abholbereit
+        app(\App\Services\PickupService::class)->syncOrder($job->order_id);
     }
 
     private function releasePrintJobIfRequired(PrintJob $job): void
@@ -623,6 +626,7 @@ class Index extends Component
             'failedPrints' => $this->failedPrints(),
             'offlinePrinters' => $this->offlinePrinters(),
             'blockedCount' => Product::query()->whereNotNull('blocked_at')->count(),
+            'pickupEnabled' => \App\Models\Table::query()->where('pickup_numbers', true)->exists(),
         ])->layout('components.layouts.app');
     }
 

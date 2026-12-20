@@ -58,9 +58,11 @@ class PrintOutputRenderer
         $note = $payload['note']
             ?? $output->orderItem?->note;
 
-        $lines = [
-            PrintLine::table('TISCH '.$tableNumber),
-        ];
+        $lines = \App\Printing\ProductionTicketRenderer::pickupLines(
+            $output->printJob?->payload['pickup_number'] ?? null
+        );
+
+        $lines[] = PrintLine::table('TISCH '.$tableNumber);
 
         if ($output->printJob->productionStation) {
             $lines[] = strtoupper(
@@ -260,6 +262,10 @@ class PrintOutputRenderer
             'Tisch: '.$tableNumber,
             'Datum: '.$paidAt,
         ];
+
+        if (! empty($payload['pickup_numbers'])) {
+            $lines[] = PrintLine::bold('Abholnummer: '.implode(', ', $payload['pickup_numbers']));
+        }
 
         if (! empty($payload['corrected_at'])) {
             $lines[] = 'Korrigiert: '.\Carbon\Carbon::parse(

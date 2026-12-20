@@ -140,6 +140,13 @@ class Index extends Component
         ]);
     }
 
+    public function togglePickupNumbers(int $tableId): void
+    {
+        $table = Table::findOrFail($tableId);
+
+        $table->update(['pickup_numbers' => ! $table->pickup_numbers]);
+    }
+
     public function setPrinter(int $tableId, ?string $printerId): void
     {
         $printerId = $printerId === null || $printerId === ''

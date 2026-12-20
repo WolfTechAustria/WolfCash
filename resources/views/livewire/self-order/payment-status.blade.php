@@ -4,6 +4,8 @@
         !== \App\Models\SelfOrder::STATUS_SUBMITTED
     )
         wire:poll.2s="refreshStatus"
+    @elseif($pickupTicket && $pickupTicket->status !== \App\Models\PickupTicket::STATUS_COLLECTED)
+        wire:poll.10s
     @endif
 
     class="mx-auto max-w-lg px-4 py-16 text-center"
@@ -38,6 +40,24 @@
             Deine Bestellung wurde an Küche
             oder Bar übermittelt.
         </p>
+
+        @if($pickupTicket)
+            <div class="mt-6 rounded-2xl border-2 p-5 {{ $pickupTicket->isReady() ? 'border-free bg-free/10' : 'border-accent bg-surface' }}">
+                <div class="text-xs uppercase tracking-wide text-dim">Deine Abholnummer</div>
+                <div class="my-1 font-display text-6xl font-bold tabular-nums {{ $pickupTicket->isReady() ? 'text-free' : 'text-accent' }}">
+                    {{ $pickupTicket->number }}
+                </div>
+                <div class="text-sm font-semibold {{ $pickupTicket->isReady() ? 'text-free' : 'text-dim' }}">
+                    @if($pickupTicket->isReady())
+                        Abholbereit – bitte an der Ausgabe abholen
+                    @elseif($pickupTicket->status === \App\Models\PickupTicket::STATUS_COLLECTED)
+                        Abgeholt
+                    @else
+                        In Arbeit – achte auf die Anzeige an der Ausgabe
+                    @endif
+                </div>
+            </div>
+        @endif
 
         <div
             class="mt-6 rounded-2xl border border-line bg-surface p-4"

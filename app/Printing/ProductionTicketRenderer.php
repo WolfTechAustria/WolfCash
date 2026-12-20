@@ -234,6 +234,7 @@ class ProductionTicketRenderer
         array $article
     ): RenderedPrint {
         $lines = [
+            ...self::pickupLines($job->payload['pickup_number'] ?? null),
             'SELBSTBEDIENUNG',
             'Bestellnummer #'.($job->order_id ?? '–'),
             $job->created_at->format('d.m.Y H:i'),
@@ -304,6 +305,7 @@ class ProductionTicketRenderer
         $note = $item['note'] ?? null;
 
         $lines = [
+            ...self::pickupLines($job->payload['pickup_number'] ?? null),
             'SELBSTBEDIENUNG',
             'Bestellnummer #'.($job->order_id ?? '–'),
             $job->created_at->format('d.m.Y H:i'),
@@ -360,9 +362,9 @@ class ProductionTicketRenderer
         $tableNumber =
             $job->order?->table?->number ?? '–';
 
-        $lines = [
-            PrintLine::table('TISCH '.$tableNumber),
-        ];
+        $lines = self::pickupLines($job->payload['pickup_number'] ?? null);
+
+        $lines[] = PrintLine::table('TISCH '.$tableNumber);
 
         if ($job->productionStation) {
             $lines[] = strtoupper(
@@ -391,5 +393,23 @@ class ProductionTicketRenderer
     ): void {
         $lines[] = str_repeat('-', 32);
         $lines[] = 'Bon #'.$job->id;
+    }
+
+    /**
+     * Große Abholnummer oben am Bon (leer ohne Nummer).
+     *
+     * @return array<int, string|PrintLine>
+     */
+    public static function pickupLines(mixed $number): array
+    {
+        if (! $number) {
+            return [];
+        }
+
+        return [
+            PrintLine::boldCentered('ABHOLNUMMER'),
+            PrintLine::table((string) $number),
+            '',
+        ];
     }
 }

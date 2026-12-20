@@ -118,4 +118,19 @@ class Order extends Model
 
         return true;
     }
+
+    public function pickupTickets()
+    {
+        return $this->hasMany(PickupTicket::class);
+    }
+
+    /**
+     * Abholnummer des letzten Bonierens. OrderService::createOrder setzt
+     * die Relation direkt (null = dieses Bonieren hatte keine Nummer);
+     * nachgeladen ist es die zuletzt vergebene Nummer der Bestellung.
+     */
+    public function issuedPickupTicket()
+    {
+        return $this->hasOne(PickupTicket::class)->latestOfMany();
+    }
 }

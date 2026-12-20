@@ -18,7 +18,8 @@ use Illuminate\Http\Request;
  *   Kiosk-Cookie für Bildschirmtastatur und Start-Knopf.
  * - Küchenmonitor (platform "kds"): deploy/install-kuechenmonitor.sh
  *   registriert das Gerät über die Geräte-API, ein Admin gibt es frei.
- *   Weiter direkt zum Küchenmonitor der eingestellten Station.
+ *   Weiter direkt zum Küchenmonitor der eingestellten Station, mit
+ *   view=pickup zur Abholanzeige für die Gäste.
  *
  * Hier wird der Fingerprint als Geräte-Cookie gesetzt, damit die
  * Oberfläche ohne Freigabe-Seite startet. Der Fingerprint ist das
@@ -54,8 +55,11 @@ class KioskStartController extends Controller
         $deviceCookie = cookie(EnsureFloorDevice::COOKIE, $fingerprint, $minutes, '/', null, false, false, false, 'Lax');
 
         if ($device->platform === self::PLATFORM_KDS) {
+            // Abholanzeige statt Küchenmonitor (install-kuechenmonitor.sh: Ansicht)
+            $route = $request->query('view') === 'pickup' ? 'pickup.display' : 'production.index';
+
             return redirect()
-                ->route('production.index', array_filter(['station' => $this->station($request)]))
+                ->route($route, array_filter(['station' => $this->station($request)]))
                 ->withCookie($deviceCookie);
         }
 

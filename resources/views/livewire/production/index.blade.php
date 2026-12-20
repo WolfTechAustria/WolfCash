@@ -49,6 +49,15 @@
         </p>
     </div>
 
+    @if($pickupEnabled)
+        <a
+            href="{{ route('production.pickup', array_filter(['station' => $station])) }}"
+            class="flex min-h-[3rem] shrink-0 items-center gap-2 rounded-2xl border-2 border-line bg-surface px-4 font-semibold"
+        >
+            Ausgabe
+        </a>
+    @endif
+
     {{-- Artikel sperren / Bestand ändern; Zähler bleibt live (außerhalb wire:ignore) --}}
     <a
         href="{{ route('production.articles', array_filter(['station' => $station])) }}"
@@ -227,6 +236,10 @@
                     </div>
 
                     <div class="mt-[1.45em]">
+                        @if(! empty($job->payload['pickup_number']))
+                            <div class="text-center font-bold">ABHOLNUMMER</div>
+                            <div class="mb-[0.6em] text-center text-[2.4em] font-bold leading-tight">{{ $job->payload['pickup_number'] }}</div>
+                        @endif
                         <div class="text-center text-[1.6em] font-bold leading-tight">TISCH {{ $job->order?->table?->number ?? '–' }}</div>
 
                         @if($job->productionStation)

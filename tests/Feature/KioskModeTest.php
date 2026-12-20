@@ -156,6 +156,15 @@ class KioskModeTest extends TestCase
         return $device;
     }
 
+    public function test_kitchen_monitor_device_can_start_the_pickup_display(): void
+    {
+        $device = $this->kitchenMonitor();
+        $station = ProductionStation::create(['name' => 'Grill']);
+
+        $this->get("http://192.168.1.50/kiosk/start?device={$device->fingerprint}&station={$station->id}&view=pickup")
+            ->assertRedirect(route('pickup.display', ['station' => $station->id]));
+    }
+
     public function test_kitchen_monitor_starts_on_its_station_without_kiosk_cookie(): void
     {
         $device = $this->kitchenMonitor();

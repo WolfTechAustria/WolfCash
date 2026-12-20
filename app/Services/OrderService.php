@@ -175,6 +175,12 @@ class OrderService
                 ]);
             }
 
+            // Abholnummer (Tisch/Kasse mit Schalter „Abholnummer“) vor den Bons,
+            // damit sie auf Bon und Küchenmonitor steht
+            $pickupTicket = $createdItems !== []
+                ? app(PickupService::class)->issue($order, $table, $createdItems)
+                : null;
+
             /*
              * Produktionsbon auch bei bereits bezahlten
              * SelfOrder-Positionen erzeugen.
@@ -202,10 +208,11 @@ class OrderService
                 $onOrderCreated($order, $createdItems);
             }
 
+            // Abholnummer genau dieses Vorgangs (nur Relation, wird nicht gespeichert)
             return $order->fresh([
                 'items.product',
                 'table',
-            ]);
+            ])->setRelation('issuedPickupTicket', $pickupTicket);
         });
     }
 

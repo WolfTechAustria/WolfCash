@@ -112,6 +112,11 @@ class PaymentReceiptService
             'table_number' =>
                 $order->table?->number,
 
+            // Abholnummern der bezahlten Positionen
+            'pickup_numbers' => \App\Services\PickupService::numbersForItems(
+                array_column($items, 'order_item_id')
+            ),
+
             'payment_method' =>
                 $payment->payment_method,
 

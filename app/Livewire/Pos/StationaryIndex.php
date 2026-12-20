@@ -22,6 +22,9 @@ class StationaryIndex extends Component
      */
     public bool $cartOpen = false;
 
+    /** Abholnummer des letzten Bonierens (Popup) */
+    public ?int $pickupNumber = null;
+
     /*
      * Statt eines gebündelten Bons pro Artikel wird für
      * jede einzelne Einheit ein eigener Bon gedruckt
@@ -85,7 +88,7 @@ class StationaryIndex extends Component
         }
 
         try {
-            $orderService->createOrder(
+            $order = $orderService->createOrder(
                 tableId: $this->table->id,
                 cart: $this->pricedCart(),
                 printService: null,
@@ -120,6 +123,13 @@ class StationaryIndex extends Component
          * Auf mobilen Geräten nach erfolgreicher Bonierung schließen.
          */
         $this->cartOpen = false;
+
+        $this->pickupNumber = $order->getRelation('issuedPickupTicket')?->number;
+    }
+
+    public function closePickupNumber(): void
+    {
+        $this->pickupNumber = null;
     }
 
     public function render()
