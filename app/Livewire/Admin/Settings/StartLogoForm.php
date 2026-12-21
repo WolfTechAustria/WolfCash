@@ -17,6 +17,7 @@ class StartLogoForm extends Component
     use AdminOnly;
     use WithFileUploads {
         _uploadErrored as livewireUploadErrored;
+        _finishUpload as livewireFinishUpload;
     }
 
     /** @var \Livewire\Features\SupportFileUploads\TemporaryUploadedFile|null */
@@ -39,6 +40,42 @@ class StartLogoForm extends Component
         ]);
     }
 
+    /**
+     * Datei fertig übertragen: Fehler dabei (z. B. fehlende Schreibrechte
+     * im Speicherordner) als Meldung zeigen statt als Fehler 500.
+     */
+    public function _finishUpload($name, $tmpPath, $isMultiple, $append = true)
+    {
+        try {
+            $this->livewireFinishUpload($name, $tmpPath, $isMultiple, $append);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            report($e);
+            $this->logo = null;
+            $this->addError('logo', 'Das Bild konnte nicht übernommen werden: '.$e->getMessage());
+        }
+    }
+
+    /**
+     * Vorschau des gewählten Bilds; ohne Vorschau, wenn Livewire das
+     * Format nicht anzeigen kann (sonst Fehler 500 beim Anzeigen).
+     */
+    public function previewUrl(): ?string
+    {
+        if (! $this->logo instanceof \Livewire\Features\SupportFileUploads\TemporaryUploadedFile) {
+            return null;
+        }
+
+        try {
+            return $this->logo->temporaryUrl();
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
     public function saveLogo(ActivityLogger $logger): void
     {
         $this->validate([
@@ -50,7 +87,14 @@ class StartLogoForm extends Component
             'logo.max' => 'Das Logo darf höchstens 2 MB groß sein.',
         ]);
 
-        StartLogo::store($this->logo);
+        try {
+            StartLogo::store($this->logo);
+        } catch (\Throwable $e) {
+            report($e);
+            $this->addError('logo', 'Das Logo konnte nicht gespeichert werden: '.$e->getMessage());
+
+            return;
+        }
 
         $logger->log(ActivityLog::SETTINGS_UPDATED, 'Logo der Startseite hochgeladen');
 

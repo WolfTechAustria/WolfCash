@@ -56,7 +56,24 @@ class StartLogo
         $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension());
         $extension = $extension === 'jpeg' ? 'jpg' : $extension;
 
-        $path = $file->storeAs(self::DIRECTORY, 'logo.'.$extension, 'local');
+        $disk = Storage::disk('local');
+        $path = self::DIRECTORY.'/logo.'.$extension;
+
+        // Inhalt schreiben statt verschieben: klappt auch, wenn die
+        // hochgeladene Datei auf einem anderen Speicher liegt.
+        $stream = fopen($file->getRealPath(), 'rb');
+
+        try {
+            $written = $stream !== false && $disk->writeStream($path, $stream);
+        } finally {
+            if (is_resource($stream)) {
+                fclose($stream);
+            }
+        }
+
+        if (! $written) {
+            throw new \RuntimeException('Die Datei konnte nicht in '.$disk->path(self::DIRECTORY).' geschrieben werden. Bitte die Schreibrechte des Ordners prüfen.');
+        }
 
         Setting::putValue(self::SETTING, $path);
 

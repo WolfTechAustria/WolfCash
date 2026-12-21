@@ -18,8 +18,10 @@
     <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
 
         <div class="flex h-32 w-full shrink-0 items-center justify-center rounded-xl border border-dashed border-line bg-ink p-3 sm:w-48">
-            @if($logo)
-                <img src="{{ $logo->temporaryUrl() }}" alt="Vorschau des neuen Logos" class="max-h-full max-w-full object-contain">
+            @if($logo && ($preview = $this->previewUrl()))
+                <img src="{{ $preview }}" alt="Vorschau des neuen Logos" class="max-h-full max-w-full object-contain">
+            @elseif($logo)
+                <span class="text-xs text-dim">Keine Vorschau</span>
             @elseif($logoUrl)
                 <img src="{{ $logoUrl }}" alt="Aktuelles Logo" class="max-h-full max-w-full object-contain">
             @else

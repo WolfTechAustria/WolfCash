@@ -77,6 +77,22 @@ class StartLogoTest extends TestCase
         $this->get(route('start-logo'))->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 
+    public function test_storage_failure_shows_message_instead_of_error_500(): void
+    {
+        $this->actingAs($this->admin());
+
+        // Ordner nicht anlegbar: an seiner Stelle liegt eine Datei
+        Storage::disk('local')->put('branding', 'x');
+
+        Livewire::test(StartLogoForm::class)
+            ->set('logo', UploadedFile::fake()->image('verein.png', 400, 200))
+            ->call('saveLogo')
+            ->assertHasErrors('logo')
+            ->assertSee('Das Logo konnte nicht gespeichert werden');
+
+        $this->assertNull(StartLogo::path());
+    }
+
     public function test_new_upload_replaces_old_logo_and_remove_deletes_it(): void
     {
         $this->actingAs($this->admin());
