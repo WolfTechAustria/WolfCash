@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.7.5 (2026-12-21)
+
+Schreibrechte nach Updates reparieren (Logo-Upload)
+
+- Schreibrechte für www-data nach jedem Update wiederherstellen
+
 ## v2.7.4 (2026-12-21)
 
 Logo-Upload: verständliche Fehlermeldung statt Fehler 500
