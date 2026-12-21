@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.7.3 (2026-12-21)
+
+Passwort zurücksetzen per E-Mail, Logo-Upload-Knopf repariert
+
+- Passwort zurücksetzen per E-Mail, Logo-Upload-Knopf repariert
+
 ## v2.7.2 (2026-12-20)
 
 Abholnummern: Ausgabe, Abholanzeige für Gäste, Nummer auf Bon, Beleg und Self-Order
