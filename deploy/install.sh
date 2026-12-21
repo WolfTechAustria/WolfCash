@@ -236,6 +236,10 @@ else
 fi
 # Läuft git als root, gehören neue Dateien root – zurück an deploy.
 chown -R "$DEPLOY_USER":www-data "$APP_DIR"
+# … und PHP-FPM (www-data) muss in storage/ und bootstrap/cache/ schreiben
+# dürfen (ab v2.7.5 zusätzlich über „artisan optimize“ abgesichert).
+chmod -R g+rwX "$APP_DIR/storage" "$APP_DIR/bootstrap/cache"
+find "$APP_DIR/storage" "$APP_DIR/bootstrap/cache" -type d -exec chmod g+s {} +
 as_deploy composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 as_deploy bash -c 'npm ci --no-audit --no-fund && npm run build'
 as_deploy php artisan migrate --force

@@ -61,6 +61,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         /*
+         * Jedes Update (wolfcash-deploy) ruft „artisan optimize“ auf und
+         * stellt dabei die Schreibrechte für www-data wieder her.
+         */
+        $this->optimizes(optimize: 'wolfcash:fix-permissions');
+
+        /*
          * Geräteprüfung nicht nur beim Seitenaufruf, sondern auch
          * bei jedem Livewire-Request der Kassenoberflächen.
          */
