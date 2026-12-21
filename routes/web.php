@@ -97,6 +97,11 @@ Route::get('/self-order/resume/{tableSession}',\App\Livewire\SelfOrder\Index::cl
 
 Route::view('/login', 'auth.login')->name('login');
 
+// Passwort vergessen: Link per E-Mail (Mailserver aus Admin → Einstellungen)
+Route::view('/passwort-vergessen', 'auth.forgot-password')->name('password.request');
+Route::get('/passwort-zuruecksetzen/{token}', fn (string $token) => view('auth.reset-password', ['token' => $token]))
+    ->name('password.reset');
+
 
 /*
 |--------------------------------------------------------------------------

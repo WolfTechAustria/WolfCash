@@ -220,6 +220,17 @@
                                 Bearbeiten
                             </button>
 
+                            @if($mailAvailable)
+                                <button
+                                    type="button"
+                                    wire:click="sendResetLink({{ $user->id }})"
+                                    wire:confirm="Link zum Zurücksetzen des Passworts an {{ $user->email }} senden?"
+                                    class="rounded-full border border-line px-3 py-1 text-xs font-medium text-dim transition hover:border-accent hover:text-accent"
+                                >
+                                    Passwort-Link senden
+                                </button>
+                            @endif
+
                             @unless($isSelf)
                                 <button
                                     type="button"

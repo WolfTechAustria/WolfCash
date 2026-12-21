@@ -180,6 +180,30 @@ class Index extends Component
         session()->flash('userSaved', $message);
     }
 
+    /**
+     * Link zum Zurücksetzen per E-Mail, statt selbst ein Passwort zu vergeben.
+     */
+    public function sendResetLink(int $id, \App\Services\PasswordResetService $reset): void
+    {
+        $this->resetErrorBag('delete');
+
+        $user = User::query()->findOrFail($id);
+
+        if (! $reset->mailAvailable()) {
+            $this->addError('delete', 'Der E-Mail-Versand ist nicht eingerichtet (Einstellungen → E-Mail).');
+
+            return;
+        }
+
+        if (! $reset->sendLink($user->email, auth()->id())) {
+            $this->addError('delete', 'Die E-Mail an '.$user->email.' konnte nicht gesendet werden. Details stehen im Fehlerprotokoll.');
+
+            return;
+        }
+
+        session()->flash('userSaved', 'Link zum Zurücksetzen des Passworts an '.$user->email.' gesendet.');
+    }
+
     public function delete(int $id, ActivityLogger $logger): void
     {
         $this->resetErrorBag('delete');
@@ -273,6 +297,7 @@ class Index extends Component
                 ->orderBy('name')
                 ->get(),
             'clubs' => Club::ordered(),
+            'mailAvailable' => app(\App\Services\MailSettings::class)->isConfigured(),
             'showClubs' => Club::isMulti() || User::query()->whereNotNull('club_id')->exists(),
         ])->layout('components.layouts.app');
     }

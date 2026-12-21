@@ -35,5 +35,13 @@
             Anmelden
         </button>
 
+        @if(session('status'))
+            <p class="rounded-lg bg-free-soft px-3 py-2 text-xs text-free">{{ session('status') }}</p>
+        @endif
+
+        <a href="{{ route('password.request') }}" class="text-center text-xs text-dim underline hover:text-accent">
+            Passwort vergessen?
+        </a>
+
     </form>
 </div>

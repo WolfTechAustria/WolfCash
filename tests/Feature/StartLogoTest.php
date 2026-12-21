@@ -42,6 +42,20 @@ class StartLogoTest extends TestCase
         $this->get(route('start-logo'))->assertNotFound();
     }
 
+    /**
+     * upload/removeUpload sind eingebaute JS-Methoden von $wire: ein
+     * wire:click="upload" erreicht den Server nie (Knopf ohne Wirkung).
+     */
+    public function test_buttons_do_not_call_livewire_magic_upload_methods(): void
+    {
+        $this->actingAs($this->admin());
+
+        $html = Livewire::test(StartLogoForm::class)->html();
+
+        $this->assertStringContainsString('wire:click="saveLogo"', $html);
+        $this->assertDoesNotMatchRegularExpression('/wire:click="(upload|uploadMultiple|removeUpload|cancelUpload)\b/', $html);
+    }
+
     public function test_admin_uploads_logo_and_it_appears_on_start_page(): void
     {
         $this->actingAs($this->admin());
@@ -50,7 +64,7 @@ class StartLogoTest extends TestCase
 
         Livewire::test(StartLogoForm::class)
             ->set('logo', UploadedFile::fake()->image('verein.png', 400, 200))
-            ->call('upload')
+            ->call('saveLogo')
             ->assertHasNoErrors()
             ->assertSee('Das Logo wurde gespeichert');
 
@@ -69,17 +83,17 @@ class StartLogoTest extends TestCase
 
         Livewire::test(StartLogoForm::class)
             ->set('logo', UploadedFile::fake()->image('alt.png'))
-            ->call('upload');
+            ->call('saveLogo');
 
         Livewire::test(StartLogoForm::class)
             ->set('logo', UploadedFile::fake()->image('neu.jpg'))
-            ->call('upload');
+            ->call('saveLogo');
 
         Storage::disk('local')->assertMissing('branding/logo.png');
         Storage::disk('local')->assertExists('branding/logo.jpg');
 
         Livewire::test(StartLogoForm::class)
-            ->call('remove')
+            ->call('removeLogo')
             ->assertSee('Das Logo wurde entfernt.');
 
         $this->assertFalse(StartLogo::exists());
@@ -92,16 +106,16 @@ class StartLogoTest extends TestCase
 
         Livewire::test(StartLogoForm::class)
             ->set('logo', UploadedFile::fake()->create('logo.svg', 10, 'image/svg+xml'))
-            ->call('upload')
+            ->call('saveLogo')
             ->assertHasErrors('logo');
 
         Livewire::test(StartLogoForm::class)
             ->set('logo', UploadedFile::fake()->image('riesig.png')->size(3000))
-            ->call('upload')
+            ->call('saveLogo')
             ->assertHasErrors('logo');
 
         Livewire::test(StartLogoForm::class)
-            ->call('upload')
+            ->call('saveLogo')
             ->assertHasErrors('logo');
 
         $this->assertFalse(StartLogo::exists());
@@ -120,7 +134,7 @@ class StartLogoTest extends TestCase
 
         Livewire::test(StartLogoForm::class)
             ->set('logo', UploadedFile::fake()->image('verein.png'))
-            ->call('upload');
+            ->call('saveLogo');
 
         app(SystemResetService::class)->reset([SystemResetService::CATEGORY_SETTINGS]);
 

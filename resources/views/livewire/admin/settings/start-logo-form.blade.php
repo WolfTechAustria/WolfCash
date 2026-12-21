@@ -44,9 +44,9 @@
             <div class="flex flex-wrap gap-2">
                 <button
                     type="button"
-                    wire:click="upload"
+                    wire:click="saveLogo"
                     wire:loading.attr="disabled"
-                    wire:target="logo,upload"
+                    wire:target="logo,saveLogo"
                     class="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-ink disabled:opacity-50"
                 >
                     Logo hochladen
@@ -55,7 +55,7 @@
                 @if($logoUrl)
                     <button
                         type="button"
-                        wire:click="remove"
+                        wire:click="removeLogo"
                         wire:confirm="Logo von der Startseite entfernen?"
                         class="rounded-xl border border-occupied/40 px-4 py-2 text-sm font-medium text-occupied"
                     >

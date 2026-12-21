@@ -73,7 +73,17 @@ Rufe die Adresse des Kassensystems mit `/login` auf (z. B. `https://kassa.exampl
 
 Die Startseite `/` bietet zwei Wege: **zum Administrationsbereich** (Anmeldung) und **zum Bonieren** (Kasse). Darüber steht das Logo des Vereins, wenn eines unter [Einstellungen → Logo](#97-logo) hochgeladen ist.
 
-> **Hinweis:** Einen Abmelde-Button gibt es nicht. Die Sitzung läuft nach 120 Minuten ohne Aktivität automatisch ab. Ein „Passwort vergessen“ gibt es ebenfalls nicht – ein Admin vergibt unter [Benutzer](#86-benutzer) ein neues Passwort.
+**Passwort vergessen?** unter dem Anmelde-Knopf schickt einen Link per E-Mail:
+
+1. E-Mail-Adresse des Kontos eingeben und **Link senden** klicken. Es erscheint immer dieselbe Meldung – auch bei einer unbekannten Adresse, damit niemand Konten ausprobieren kann.
+2. Den Link in der E-Mail öffnen (gültig 60 Minuten, nur einmal verwendbar).
+3. **Neues Passwort** (mindestens 8 Zeichen) zweimal eingeben und **Passwort speichern**. Danach geht es zurück zur Anmeldung.
+
+Je Adresse sind drei Anfragen in 10 Minuten möglich. Gesendete Links und geänderte Passwörter stehen im [Protokoll](#87-protokoll).
+
+> **Hinweis:** Das Zurücksetzen per E-Mail braucht einen eingerichteten Mailserver unter [Einstellungen → E-Mail](#96-e-mail). Ohne ihn vergibt ein Admin unter [Benutzer](#86-benutzer) ein neues Passwort.
+
+> **Hinweis:** Einen Abmelde-Button gibt es nicht. Die Sitzung läuft nach 120 Minuten ohne Aktivität automatisch ab.
 
 ### 2.2 Navigation
 
@@ -860,7 +870,7 @@ Mit **Status prüfen** siehst du, ob das Terminal online ist und wie voll der Ak
 | Verein | nur bei mehreren Vereinen: **Alle Vereine** oder ein Verein. Mit Verein sieht der Benutzer Berichte nur für diesen Verein; ein Admin mit Verein ist **Vereins-Admin**. |
 | Passwort / Passwort wiederholen | mindestens 8 Zeichen; beim Bearbeiten leer lassen = Passwort bleibt |
 
-**Bearbeiten** ändert Name, E-Mail, Rolle oder Passwort. **Löschen** fragt nach – die Person kann sich danach nicht mehr anmelden, ihre offenen Sitzungen werden sofort beendet. Bestellungen, Zahlungen und Stornos bleiben erhalten, im Protokoll bleibt der Name sichtbar.
+**Bearbeiten** ändert Name, E-Mail, Rolle oder Passwort. **Passwort-Link senden** schickt der Person nach Rückfrage einen Link, mit dem sie ihr Passwort selbst neu festlegt (siehe [Anmelden](#21-anmelden)) – so musst du kein Passwort weitergeben. Der Knopf erscheint nur, wenn der [Mailserver](#96-e-mail) eingerichtet ist. **Löschen** fragt nach – die Person kann sich danach nicht mehr anmelden, ihre offenen Sitzungen werden sofort beendet. Bestellungen, Zahlungen und Stornos bleiben erhalten, im Protokoll bleibt der Name sichtbar.
 
 Schutzregeln: Du kannst dich nicht selbst löschen und dir die Admin-Rolle nicht selbst entziehen (auch nicht, indem du dich einem Verein zuordnest). Es muss immer mindestens ein Admin **ohne Verein** bleiben. Dein eigener Eintrag ist mit **Du** markiert.
 
@@ -1035,7 +1045,7 @@ Beim Speichern mit aktivem Self Ordering werden fehlende QR-Codes automatisch er
 
 ### 9.6 E-Mail
 
-Mailserver für den Versand des Tagesabschlusses. Der Bereich hat einen eigenen Knopf **E-Mail-Einstellungen speichern**. Die Zugangsdaten (SMTP) bekommst du von deinem E-Mail-Anbieter.
+Mailserver für den Versand des Tagesabschlusses, der Veranstaltungsauswertung und der Links zum Zurücksetzen des Passworts. Der Bereich hat einen eigenen Knopf **E-Mail-Einstellungen speichern**. Die Zugangsdaten (SMTP) bekommst du von deinem E-Mail-Anbieter.
 
 | Einstellung | Bedeutung |
 |---|---|

@@ -39,7 +39,7 @@ class StartLogoForm extends Component
         ]);
     }
 
-    public function upload(ActivityLogger $logger): void
+    public function saveLogo(ActivityLogger $logger): void
     {
         $this->validate([
             'logo' => ['required', 'image', 'mimes:'.implode(',', StartLogo::MIMES), 'max:'.StartLogo::MAX_KB],
@@ -58,7 +58,7 @@ class StartLogoForm extends Component
         session()->flash('logoSaved', 'Das Logo wurde gespeichert und erscheint auf der Startseite.');
     }
 
-    public function remove(ActivityLogger $logger): void
+    public function removeLogo(ActivityLogger $logger): void
     {
         StartLogo::remove();
 

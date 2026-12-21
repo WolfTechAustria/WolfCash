@@ -98,6 +98,10 @@ class ActivityLog extends Model
 
     public const LOGIN_FAILED = 'auth.failed';
 
+    public const PASSWORD_RESET_REQUESTED = 'auth.password_reset_requested';
+
+    public const PASSWORD_RESET = 'auth.password_reset';
+
     public const LOGOUT = 'auth.logout';
 
     /**
@@ -149,6 +153,8 @@ class ActivityLog extends Model
             self::EVENT_REPORT_SENT => 'Veranstaltungsbericht gesendet',
             self::LOGIN => 'Anmeldung',
             self::LOGIN_FAILED => 'Anmeldung fehlgeschlagen',
+            self::PASSWORD_RESET_REQUESTED => 'Passwort-Link gesendet',
+            self::PASSWORD_RESET => 'Passwort zurückgesetzt',
             self::LOGOUT => 'Abmeldung',
         ];
     }
