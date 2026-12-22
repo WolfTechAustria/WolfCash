@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.10.0 (2026-12-22)
+
+Menü nach Funktionen: Funktionen ein-/ausschaltbar, neue Menügruppen
+
+- Menü nach Funktionen: Funktionen ein-/ausschaltbar, neue Menügruppen
+
 ## v2.9.0 (2026-12-22)
 
 RKSV Phase B: signierte Belege je Verein über A-Trust, Stornobelege, Ausfallbehandlung, DEP-Export
