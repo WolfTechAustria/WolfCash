@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.10.2 (2026-12-22)
+
+Trainingsmodus: Testbon statt Produktionsbon
+
+- Trainingsmodus: Testbon statt Produktionsbon
+
 ## v2.10.1 (2026-12-22)
 
 Trainingsmodus je Gerät für Kellnerschulungen
