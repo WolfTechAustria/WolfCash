@@ -573,11 +573,16 @@ class Checkout extends Component
 
     public function getHelpersAvailableProperty(): bool
     {
-        return Helper::query()->where('is_active', true)->exists();
+        return \App\Support\Features::enabled(\App\Support\Features::HELPERS)
+            && Helper::query()->where('is_active', true)->exists();
     }
 
     public function openHelper(): void
     {
+        if (! $this->helpersAvailable) {
+            return;
+        }
+
         $this->helperSearch = '';
         $this->helperId = null;
         $this->resetErrorBag('helper');

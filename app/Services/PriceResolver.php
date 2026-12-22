@@ -83,6 +83,11 @@ class PriceResolver
      */
     private function promotions(): Collection
     {
+        // Preisaktionen ausgeschaltet (Einstellungen → Funktionen): immer Normalpreis
+        if (! \App\Support\Features::enabled(\App\Support\Features::PRICE_PROMOTIONS)) {
+            return $this->promotions ??= new Collection;
+        }
+
         return $this->promotions ??= PricePromotion::query()
             ->where('is_active', true)
             ->with(['products:id', 'categories:id'])

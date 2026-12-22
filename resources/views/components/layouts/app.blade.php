@@ -49,37 +49,52 @@
         [
             'items' => [
                 ['route' => 'admin.dashboard', 'label' => 'Übersicht', 'icon' => 'home'],
-                ['route' => 'admin.tables', 'label' => 'Tische', 'icon' => 'building-storefront', 'admin' => true],
-                ['route' => 'admin.products', 'label' => 'Produkte', 'icon' => 'shopping-bag', 'clubAdmin' => true],
-                ['route' => 'admin.product-groups', 'label' => 'Produktgruppen', 'icon' => 'queue-list', 'clubAdmin' => true],
-                ['route' => 'admin.product-categories', 'label' => 'Kategorien', 'icon' => 'list-bullet', 'clubAdmin' => true],
-                ['route' => 'admin.price-promotions', 'label' => 'Preisaktionen', 'icon' => 'tag', 'clubAdmin' => true],
-                ['route' => 'admin.helpers', 'label' => 'Helfer', 'icon' => 'user-group', 'clubAdmin' => true],
             ],
         ],
         [
-            'title' => 'Bestellungen',
+            'title' => 'Speisekarte',
+            'items' => [
+                ['route' => 'admin.products', 'label' => 'Produkte', 'icon' => 'shopping-bag', 'clubAdmin' => true],
+                ['route' => 'admin.product-categories', 'label' => 'Kategorien', 'icon' => 'list-bullet', 'clubAdmin' => true],
+                ['route' => 'admin.product-groups', 'label' => 'Produktgruppen', 'icon' => 'queue-list', 'clubAdmin' => true],
+                ['route' => 'admin.price-promotions', 'label' => 'Preisaktionen', 'icon' => 'tag', 'clubAdmin' => true, 'feature' => 'price_promotions'],
+            ],
+        ],
+        [
+            'title' => 'Betrieb',
             'items' => [
                 ['route' => 'admin.orders', 'label' => 'Bestellungen', 'icon' => 'clipboard-document-list'],
                 ['route' => 'admin.cancellations', 'label' => 'Stornos', 'icon' => 'receipt-refund'],
-                ['route' => 'admin.daily-summary', 'label' => 'Tagesübersicht', 'icon' => 'chart-pie'],
-                ['route' => 'admin.daily-closings', 'label' => 'Tagesabschlüsse', 'icon' => 'clipboard-document-check'],
-                ['route' => 'admin.cash-counts', 'label' => 'Kassensturz', 'icon' => 'banknotes'],
-                ['route' => 'admin.events', 'label' => 'Veranstaltungen', 'icon' => 'calendar-days'],
-                ['route' => 'admin.product-reports', 'label' => 'Verkaufsstatistik', 'icon' => 'chart-bar'],
+                ['route' => 'admin.cash-counts', 'label' => 'Kassensturz', 'icon' => 'banknotes', 'feature' => 'cash_counts'],
+                ['route' => 'admin.helpers', 'label' => 'Helfer', 'icon' => 'user-group', 'clubAdmin' => true, 'feature' => 'helpers'],
                 ['route' => 'admin.messages', 'label' => 'Nachrichten', 'icon' => 'chat-bubble-left-right'],
+                ['route' => 'admin.print-jobs', 'label' => 'Druckjobs', 'icon' => 'inbox-stack'],
             ],
         ],
         [
-            'title' => 'Technik',
+            'title' => 'Auswertungen',
             'items' => [
+                ['route' => 'admin.daily-summary', 'label' => 'Tagesübersicht', 'icon' => 'chart-pie'],
+                ['route' => 'admin.daily-closings', 'label' => 'Tagesabschlüsse', 'icon' => 'clipboard-document-check'],
+                ['route' => 'admin.events', 'label' => 'Veranstaltungen', 'icon' => 'calendar-days', 'feature' => 'events'],
+                ['route' => 'admin.product-reports', 'label' => 'Verkaufsstatistik', 'icon' => 'chart-bar'],
+            ],
+        ],
+        [
+            'title' => 'Ausstattung',
+            'items' => [
+                ['route' => 'admin.tables', 'label' => 'Tische', 'icon' => 'building-storefront', 'admin' => true],
+                ['route' => 'admin.devices', 'label' => 'Geräte', 'icon' => 'device-tablet', 'admin' => true],
                 ['route' => 'admin.printers', 'label' => 'Drucker', 'icon' => 'printer', 'admin' => true],
                 ['route' => 'admin.production-stations', 'label' => 'Arbeitsplätze', 'icon' => 'building-office', 'admin' => true],
-                ['route' => 'admin.print-jobs', 'label' => 'Druckjobs', 'icon' => 'inbox-stack'],
-                ['route' => 'admin.devices', 'label' => 'Geräte', 'icon' => 'device-tablet', 'admin' => true],
-                ['route' => 'admin.card-readers', 'label' => 'Kartenterminals', 'icon' => 'credit-card', 'clubAdmin' => true],
+                ['route' => 'admin.card-readers', 'label' => 'Kartenterminals', 'icon' => 'credit-card', 'clubAdmin' => true, 'feature' => 'card_payment'],
+            ],
+        ],
+        [
+            'title' => 'Verwaltung',
+            'items' => [
                 ['route' => 'admin.clubs', 'label' => 'Vereine', 'icon' => 'flag', 'clubAdmin' => true],
-                ['route' => 'admin.rksv', 'label' => 'RKSV', 'icon' => 'shield-check', 'clubAdmin' => true],
+                ['route' => 'admin.rksv', 'label' => 'RKSV', 'icon' => 'shield-check', 'clubAdmin' => true, 'feature' => 'rksv'],
                 ['route' => 'admin.users', 'label' => 'Benutzer', 'icon' => 'users', 'admin' => true],
                 ['route' => 'admin.activity-log', 'label' => 'Protokoll', 'icon' => 'document-text', 'admin' => true],
                 ['route' => 'admin.backups', 'label' => 'Datensicherung', 'icon' => 'circle-stack', 'admin' => true],
@@ -113,9 +128,10 @@
         ->map(function (array $group) use ($isAdmin, $isAnyAdmin) {
             $group['items'] = array_values(array_filter(
                 $group['items'],
-                fn (array $link) => ($link['clubAdmin'] ?? false)
-                    ? $isAnyAdmin
-                    : ($isAdmin || ! ($link['admin'] ?? false))
+                fn (array $link) => (isset($link['feature']) ? \App\Support\Features::enabled($link['feature']) : true)
+                    && (($link['clubAdmin'] ?? false)
+                        ? $isAnyAdmin
+                        : ($isAdmin || ! ($link['admin'] ?? false)))
             ));
 
             return $group;

@@ -91,11 +91,16 @@ Die Menüleiste links ist in Bereiche gegliedert (Mitarbeiter sehen nur die Betr
 
 | Bereich | Menüpunkte |
 |---|---|
-| *(Stammdaten)* | Übersicht, Tische, Produkte, Produktgruppen, Kategorien, Preisaktionen, Helfer |
-| **Bestellungen** | Bestellungen, Stornos, Tagesübersicht, Tagesabschlüsse, Kassensturz, Veranstaltungen, Verkaufsstatistik, Nachrichten |
-| **Technik** | Drucker, Arbeitsplätze, Druckjobs, Geräte, Kartenterminals, Vereine, RKSV, Benutzer, Protokoll, Datensicherung, Updates |
+| *(oben)* | Übersicht |
+| **Speisekarte** | Produkte, Kategorien, Produktgruppen, Preisaktionen |
+| **Betrieb** | Bestellungen, Stornos, Kassensturz, Helfer, Nachrichten, Druckjobs |
+| **Auswertungen** | Tagesübersicht, Tagesabschlüsse, Veranstaltungen, Verkaufsstatistik |
+| **Ausstattung** | Tische, Geräte, Drucker, Arbeitsplätze, Kartenterminals |
+| **Verwaltung** | Vereine, RKSV, Benutzer, Protokoll, Datensicherung, Updates |
 | **Hilfe** | Anleitung (diese Seite) |
 | **Gefahrenzone** | System zurücksetzen (rot) |
+
+Das Menü zeigt nur eingeschaltete Funktionen: **Preisaktionen**, **Kassensturz**, **Helfer**, **Veranstaltungen** und **RKSV** schaltest du unter [Funktionen](#99-funktionen) ein und aus, **Kartenterminals** mit der [Kartenzahlung](#94-zahlungsarten). RKSV ist anfangs ausgeschaltet.
 
 Unten in der Leiste sitzen der Schalter **Nachtansicht / Tagansicht** und **Einstellungen**. Ohne eigene Wahl richtet sich die Ansicht nach der Hell/Dunkel-Einstellung des Geräts bzw. Browsers und wechselt mit, wenn das Gerät z. B. abends umschaltet. Ein Tipp auf den Schalter legt die Ansicht für dieses Gerät fest; schaltest du wieder auf die Ansicht des Geräts zurück, folgt sie wieder automatisch der Geräteeinstellung. Einstellungen öffnet ein kleines Menü mit **Allgemeine Einstellungen** (nur Admins) und **Kasse öffnen**.
 
@@ -161,19 +166,20 @@ Viele Einträge bauen aufeinander auf: Ein Produkt braucht eine Kategorie, eine 
 
 | # | Schritt | Menü |
 |---|---|---|
-| 1 | Weitere Benutzer anlegen (Admins, Mitarbeiter) | Technik → Benutzer |
-| 2 | Drucker anlegen und **Testdruck** | Technik → Drucker |
-| 3 | Arbeitsplätze anlegen (z. B. Schank, Küche, Grill) – ohne Arbeitsplatz wird **nichts gedruckt** | Technik → Arbeitsplätze |
-| 4 | Produktgruppen anlegen (z. B. Getränke, Speisen) | Produktgruppen |
-| 5 | Kategorien anlegen, Drucker, Arbeitsplatz und Steuersatz zuordnen | Kategorien |
-| 6 | Produkte mit Preis, Druckmodus und Bestand anlegen | Produkte |
-| 7 | Tische und stationäre Kassen anlegen, Drucker je Kasse wählen | Tische |
+| 0 | Benötigte Funktionen einschalten, nicht benötigte ausschalten | Einstellungen → [Funktionen](#99-funktionen) |
+| 1 | Weitere Benutzer anlegen (Admins, Mitarbeiter) | Verwaltung → Benutzer |
+| 2 | Drucker anlegen und **Testdruck** | Ausstattung → Drucker |
+| 3 | Arbeitsplätze anlegen (z. B. Schank, Küche, Grill) – ohne Arbeitsplatz wird **nichts gedruckt** | Ausstattung → Arbeitsplätze |
+| 4 | Produktgruppen anlegen (z. B. Getränke, Speisen) | Speisekarte → Produktgruppen |
+| 5 | Kategorien anlegen, Drucker, Arbeitsplatz und Steuersatz zuordnen | Speisekarte → Kategorien |
+| 6 | Produkte mit Preis, Druckmodus und Bestand anlegen | Speisekarte → Produkte |
+| 7 | Tische und stationäre Kassen anlegen, Drucker je Kasse wählen | Ausstattung → Tische |
 | 8 | Belegdrucker, Belegtext, Zahlungsarten und ggf. Self Ordering einstellen | Einstellungen |
-| 9 | SumUp verbinden und Kartenterminals koppeln (nur bei Kartenzahlung) | Technik → Kartenterminals |
-| 10 | QR-Tischkarten erzeugen und drucken (nur bei Self Ordering) | Tische |
-| 11 | Kassengeräte und Küchenmonitore einrichten und **freigeben** | Technik → Geräte |
+| 9 | SumUp verbinden und Kartenterminals koppeln (nur bei Kartenzahlung) | Ausstattung → Kartenterminals |
+| 10 | QR-Tischkarten erzeugen und drucken (nur bei Self Ordering) | Ausstattung → Tische |
+| 11 | Kassengeräte und Küchenmonitore einrichten und **freigeben** | Ausstattung → Geräte |
 
-> **Hinweis:** Teilen sich mehrere Vereine das System, zuerst unter **Technik → Vereine** die Vereine anlegen und je Verein einen Vereins-Admin unter **Benutzer**. Die Vereins-Admins legen dann ihre Speisekarte und ihre SumUp-Zugangsdaten selbst an; der Gesamt-Admin ordnet Geräte und ggf. Tische zu (siehe [Mehrere Vereine](#811-mehrere-vereine)).
+> **Hinweis:** Teilen sich mehrere Vereine das System, zuerst unter **Verwaltung → Vereine** die Vereine anlegen und je Verein einen Vereins-Admin unter **Benutzer**. Die Vereins-Admins legen dann ihre Speisekarte und ihre SumUp-Zugangsdaten selbst an; der Gesamt-Admin ordnet Geräte und ggf. Tische zu (siehe [Mehrere Vereine](#811-mehrere-vereine)).
 
 ---
 
@@ -439,7 +445,7 @@ Oben stehen **Gesamt**, **Bezahlt**, **Offen** und **Auswahl**.
 | **Karte** | Auswahl · Karte / Rest · Karte | Kartenzahlung eingeschaltet, SumUp-Terminal gekoppelt |
 | **Tap to Pay** | Auswahl · Tap to Pay / Rest · Tap to Pay (ganz oben) | WolfCash-App am iPhone, SumUp verbunden, einmalig von einem Admin aktiviert |
 | **Bon** | Auswahl · Bon / Rest · Bon | „Bon / Gutschein“ eingeschaltet, nicht an der Stationärkasse |
-| **Helfer** | Helfer → Auswahl · Helfer / Rest · Helfer | mindestens ein aktiver [Helfer](#610-helfer-und-helferkarten) |
+| **Helfer** | Helfer → Auswahl · Helfer / Rest · Helfer | mindestens ein aktiver [Helfer](#610-helfer-und-helferkarten) und die [Funktion](#99-funktionen) **Helfer** eingeschaltet |
 
 **Pfand-Auszahlung:** Ist nur noch Pfand zurückzugeben, steht oben **Auszahlung** statt **Offen**. Ausbezahlt wird nur **bar** (**Rest · Bar**). Karte, Tap to Pay, Bon und Helfer melden „Pfand-Auszahlung nur bar möglich“.
 
@@ -1018,7 +1024,7 @@ Vereins-Admins (Admin mit Verein, siehe [Benutzer](#86-benutzer)) sehen hier nur
 
 *[Abbildung folgt: Seite RKSV mit einer Kasse in Betrieb, Daten für FinanzOnline und Belegliste]*
 
-Unter **Technik → RKSV** schaltest du die Registrierkassensicherheit (RKSV) **je Verein** ein. Jeder Verein mit eingeschalteter RKSV ist eine eigene Registrierkasse mit eigener Kassen-ID; alle Geräte (Kellner-Handys, Stationärkasse, Self Ordering) sind Eingabestationen dieser Kasse. Vereine ohne Kasse kassieren wie bisher ohne Signatur.
+Unter **Verwaltung → RKSV** schaltest du die Registrierkassensicherheit (RKSV) **je Verein** ein. Der Menüpunkt erscheint erst, wenn RKSV unter [Funktionen](#99-funktionen) eingeschaltet ist; sobald es eine Kasse gibt, bleibt er immer sichtbar. Jeder Verein mit eingeschalteter RKSV ist eine eigene Registrierkasse mit eigener Kassen-ID; alle Geräte (Kellner-Handys, Stationärkasse, Self Ordering) sind Eingabestationen dieser Kasse. Vereine ohne Kasse kassieren wie bisher ohne Signatur.
 
 Signiert wird über die Cloud-Signatureinheit von **A-Trust** (a.sign RK). Jeder Verein braucht dafür eigene Zugangsdaten von A-Trust, ausgestellt auf seine Steuernummer.
 
@@ -1055,6 +1061,8 @@ Signiert wird über die Cloud-Signatureinheit von **A-Trust** (a.sign RK). Jeder
 > **Hinweis:** Die RKSV-Belege (DEP) werden nie geändert oder gelöscht – auch nicht beim [Zurücksetzen](#10-system-zurucksetzen). Sichere das DEP mindestens vierteljährlich auf einem externen Datenträger (**DEP exportieren** oder [Datensicherung](#810-datensicherung)). Ein Verein mit Kasse lässt sich nicht löschen.
 
 > **Hinweis:** Vereins-Admins sehen und bedienen nur die Kasse ihres Vereins.
+
+---
 
 ## 9. Einstellungen
 
@@ -1147,6 +1155,20 @@ Ein neues Logo ersetzt das alte. **Logo entfernen** zeigt wieder die Startseite 
 ### 9.8 Abholnummern
 
 **Abholbereite Nummern ausblenden nach (Minuten)** – nicht abgeholte Nummern verschwinden nach dieser Zeit von Abholanzeige und Ausgabe (Standard **10**, höchstens 240). Mit **0** verschwinden sie nur durch **Abgeholt** an der Ausgabe. Eingeschaltet werden Abholnummern je Tisch unter [Tische](#52-spalten-und-schalter-in-der-liste), siehe [6.11](#611-abholnummern).
+
+### 9.9 Funktionen
+
+Ganz oben in den Einstellungen schaltest du ganze Funktionen ein und aus. Was ausgeschaltet ist, verschwindet aus dem Menü, die Seite ist gesperrt und die Funktion wirkt nicht mehr. Die Daten bleiben erhalten: Beim Einschalten ist alles wieder da. Wirksam wird die Änderung mit **Einstellungen speichern**.
+
+| Funktion | Ausgeschaltet bedeutet |
+|---|---|
+| **Helfer** | kein Menüpunkt [Helfer](#610-helfer-und-helferkarten); an der Kasse kein **Als Helfer buchen** |
+| **Preisaktionen** | kein Menüpunkt [Preisaktionen](#44-preisaktionen); es gelten immer die Normalpreise, auch wenn Aktionen angelegt sind |
+| **Veranstaltungen** | kein Menüpunkt [Veranstaltungen](#78-veranstaltungen) |
+| **Kassensturz** | kein Menüpunkt [Kassensturz](#77-kassensturz) |
+| **RKSV (Registrierkasse)** | kein Menüpunkt [RKSV](#812-rksv-registrierkasse) (Standard: aus). Sobald es eine RKSV-Kasse gibt, bleibt die Funktion immer an. |
+
+Neu eingerichtet sind alle Funktionen außer RKSV eingeschaltet. **Kartenzahlung** (mit dem Menüpunkt **Kartenterminals**) und **Self Ordering** schaltest du in ihren eigenen Abschnitten ([Zahlungsarten](#94-zahlungsarten), [Self Ordering](#95-self-ordering)).
 
 ---
 
@@ -1303,7 +1325,7 @@ Nach Änderungen an der `.env`: `php artisan config:cache`.
 | `php artisan wolfcash:kiosk-device` | Gerät für einen Kassenbildschirm anlegen und freigeben |
 | `php artisan print:process` | hängende Druckaufträge sofort anstoßen |
 
-**Ersten Admin anlegen** (weitere Benutzer dann unter *Technik → Benutzer*):
+**Ersten Admin anlegen** (weitere Benutzer dann unter *Verwaltung → Benutzer*):
 
 ```bash
 php artisan tinker

@@ -12,6 +12,7 @@ use App\Printing\PrintLine;
 use App\Printing\RenderedPrint;
 use App\Services\ActivityLogger;
 use App\Services\TableOrderSessionService;
+use App\Support\Features;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 
@@ -21,6 +22,14 @@ class Index extends Component
 
 
     public bool $selfOrderingEnabled = false;
+
+    /**
+     * Zuschaltbare Funktionen (Features::TOGGLES), steuern auch das Menü.
+     *
+     * @var array<string, bool>
+     */
+    public array $features = [];
+
     public bool $automaticReceiptPrintingEnabled = true;
 
     public bool $receiptReprintingEnabled = true;
@@ -60,6 +69,10 @@ class Index extends Component
 
     public function mount(): void
     {
+        foreach (array_keys(Features::TOGGLES) as $feature) {
+            $this->features[$feature] = Features::enabled($feature);
+        }
+
         $this->printTableTextSize = Setting::printTableTextSize()->value;
 
         $this->printProductTextSize = Setting::printProductTextSize()->value;
@@ -199,6 +212,14 @@ class Index extends Component
             $this->discountsEnabled
         );
 
+        foreach (array_keys(Features::TOGGLES) as $feature) {
+            // gesperrte Funktionen (z. B. RKSV mit Kasse) bleiben an
+            $enabled = Features::lockedReason($feature) !== null || (bool) ($this->features[$feature] ?? false);
+            $this->features[$feature] = $enabled;
+
+            Setting::putValue(Features::settingKey($feature), $enabled);
+        }
+
         Setting::putValue(Setting::TIPS_ENABLED, $this->tipsEnabled);
         Setting::putValue(Setting::TERMINAL_TIPS_ENABLED, $this->terminalTipsEnabled);
         Setting::putValue(Setting::TERMINAL_TIP_RATES, implode(',', $tipRates));
@@ -332,6 +353,10 @@ class Index extends Component
                 'textSizes' => PrintTextSize::cases(),
                 'productionPreview' => $this->productionPreview(),
                 'clubs' => Club::isMulti() ? Club::ordered() : collect(),
+                'featureToggles' => collect(Features::TOGGLES)->map(fn (array $toggle, string $key) => [
+                    ...$toggle,
+                    'locked' => Features::lockedReason($key),
+                ])->all(),
             ]
         )->layout('components.layouts.app');
     }

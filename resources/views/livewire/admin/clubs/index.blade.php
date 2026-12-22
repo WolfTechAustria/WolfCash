@@ -196,12 +196,14 @@
                     </td>
                     <td class="px-4 py-3 text-right">
                         <div class="flex justify-end gap-2">
-                            <a
-                                href="{{ route('admin.card-readers', ['club' => $club->id]) }}"
-                                class="rounded-full border border-line px-3 py-1 text-xs font-medium text-dim transition hover:border-accent hover:text-accent"
-                            >
-                                SumUp
-                            </a>
+                            @if(\App\Support\Features::enabled(\App\Support\Features::CARD_PAYMENT))
+                                <a
+                                    href="{{ route('admin.card-readers', ['club' => $club->id]) }}"
+                                    class="rounded-full border border-line px-3 py-1 text-xs font-medium text-dim transition hover:border-accent hover:text-accent"
+                                >
+                                    SumUp
+                                </a>
+                            @endif
                             <button
                                 type="button"
                                 wire:click="edit({{ $club->id }})"

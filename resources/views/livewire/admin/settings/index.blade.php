@@ -21,6 +21,36 @@
         class="space-y-5"
     >
         <section class="rounded-2xl border border-line bg-surface p-5">
+            <h2 class="font-display text-lg font-semibold">Funktionen</h2>
+            <p class="mt-1 text-sm text-dim">
+                Was ausgeschaltet ist, verschwindet aus dem Menü und wirkt nicht mehr. Daten bleiben erhalten,
+                beim Einschalten ist alles wieder da. <strong>Kartenzahlung</strong> und <strong>Self Ordering</strong>
+                schaltest du weiter unten in ihren eigenen Abschnitten.
+            </p>
+
+            @foreach($featureToggles as $key => $toggle)
+                <div wire:key="feature-{{ $key }}" class="mt-4 flex items-start justify-between gap-5 rounded-xl bg-surface-2 p-4">
+                    <div>
+                        <p class="font-medium">{{ $toggle['label'] }}</p>
+                        <p class="mt-1 text-sm text-dim">{{ $toggle['description'] }}</p>
+                        @if($toggle['locked'])
+                            <p class="mt-2 text-xs font-medium text-dim">Immer an: {{ $toggle['locked'] }}</p>
+                        @elseif($features[$key] ?? false)
+                            <p class="mt-2 text-xs font-medium text-free">Eingeschaltet</p>
+                        @else
+                            <p class="mt-2 text-xs font-medium text-occupied">Ausgeschaltet</p>
+                        @endif
+                    </div>
+                    <label class="relative inline-flex shrink-0 cursor-pointer items-center">
+                        <input type="checkbox" wire:model.live="features.{{ $key }}" class="peer sr-only" @disabled($toggle['locked'])>
+                        <span class="h-7 w-12 rounded-full bg-line transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40 peer-disabled:opacity-60"></span>
+                        <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
+                    </label>
+                </div>
+            @endforeach
+        </section>
+
+        <section class="rounded-2xl border border-line bg-surface p-5">
 
             <div class="mb-5">
 

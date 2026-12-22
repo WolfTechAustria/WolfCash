@@ -222,13 +222,16 @@ Route::middleware('auth')->group(function () {
 
         // Kassensturz je Kellner/Kassa
         Route::get('/cash-counts', \App\Livewire\Admin\CashCounts\Index::class)
+            ->middleware('feature:cash_counts')
             ->name('admin.cash-counts');
 
         // Veranstaltungen: Gesamtauswertung über mehrere Tagesabschlüsse
         Route::get('/events', \App\Livewire\Admin\Events\Index::class)
+            ->middleware('feature:events')
             ->name('admin.events');
 
         Route::get('/events/{event}', \App\Livewire\Admin\Events\Show::class)
+            ->middleware('feature:events')
             ->name('admin.events.show');
 
         // Verkaufsstatistik
@@ -273,6 +276,7 @@ Route::middleware('auth')->group(function () {
 
             // RKSV: Registrierkasse je Verein (A-Trust), DEP-Export, Belege
             Route::get('/rksv', \App\Livewire\Admin\Rksv\Index::class)
+                ->middleware('feature:rksv')
                 ->name('admin.rksv');
             Route::get('/rksv/{cashRegister}/dep', [\App\Http\Controllers\Admin\RksvController::class, 'dep'])
                 ->name('admin.rksv.dep');
@@ -281,6 +285,7 @@ Route::middleware('auth')->group(function () {
 
             // SumUp-Kartenterminals, Zugangsdaten, Tap to Pay
             Route::get('/card-readers', CardReadersIndex::class)
+                ->middleware('feature:card_payment')
                 ->name('admin.card-readers');
 
             Route::get('/sumup/connect', [SumUpOAuthController::class, 'redirect'])
@@ -288,10 +293,12 @@ Route::middleware('auth')->group(function () {
 
             // Helfer mit Verpflegungs-Kontingent und Helferkarten
             Route::get('/helpers', \App\Livewire\Admin\Helpers\Index::class)
+                ->middleware('feature:helpers')
                 ->name('admin.helpers');
 
             // Preisaktionen (z. B. Happy Hour)
             Route::get('/price-promotions', \App\Livewire\Admin\PricePromotions\Index::class)
+                ->middleware('feature:price_promotions')
                 ->name('admin.price-promotions');
 
             // Speisekarte (Vereins-Admins: nur eigene Kategorien/Produkte)

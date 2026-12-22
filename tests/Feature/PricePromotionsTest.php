@@ -103,6 +103,15 @@ class PricePromotionsTest extends TestCase
         return $resolver->resolve($product, $at ? Carbon::parse($at) : null);
     }
 
+    public function test_switched_off_feature_uses_regular_prices(): void
+    {
+        $this->promotion(['weekdays' => [5]], [$this->bier]);
+        \App\Models\Setting::putValue(\App\Support\Features::settingKey(\App\Support\Features::PRICE_PROMOTIONS), false);
+
+        $this->assertSame(5.0, $this->price($this->bier)['price']);
+        $this->assertNull($this->price($this->bier)['price_promotion_id']);
+    }
+
     public function test_time_window_weekday_and_validity(): void
     {
         $this->promotion(['weekdays' => [5]], [$this->bier]);
