@@ -271,6 +271,14 @@ Route::middleware('auth')->group(function () {
             Route::get('/clubs', ClubsIndex::class)
                 ->name('admin.clubs');
 
+            // RKSV: Registrierkasse je Verein (A-Trust), DEP-Export, Belege
+            Route::get('/rksv', \App\Livewire\Admin\Rksv\Index::class)
+                ->name('admin.rksv');
+            Route::get('/rksv/{cashRegister}/dep', [\App\Http\Controllers\Admin\RksvController::class, 'dep'])
+                ->name('admin.rksv.dep');
+            Route::get('/rksv/belege/{receipt}', [\App\Http\Controllers\Admin\RksvController::class, 'receipt'])
+                ->name('admin.rksv.receipt');
+
             // SumUp-Kartenterminals, Zugangsdaten, Tap to Pay
             Route::get('/card-readers', CardReadersIndex::class)
                 ->name('admin.card-readers');

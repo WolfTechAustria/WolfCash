@@ -38,6 +38,7 @@ class RenderedPrint
                         'bold' => $line->bold,
                         'center' => $line->center,
                         'size' => $line->size->value,
+                        'qr' => $line->qr,
                     ]
                     : ['text' => $line],
                 $this->lines,
@@ -61,6 +62,7 @@ class RenderedPrint
                         bold: (bool) $line['bold'],
                         center: (bool) ($line['center'] ?? false),
                         size: PrintTextSize::tryFrom((string) ($line['size'] ?? '')) ?? PrintTextSize::Normal,
+                        qr: isset($line['qr']) ? (string) $line['qr'] : null,
                     )
                     : (string) $line['text'],
                 $data['lines'] ?? [],

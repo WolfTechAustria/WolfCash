@@ -288,6 +288,16 @@
                     </a>
                 @endif
 
+                @foreach($rksvAttention as $note)
+                    <a href="{{ route('admin.rksv') }}" class="block py-2.5 hover:text-accent">
+                        <div class="flex items-center justify-between">
+                            <dt @class(['text-occupied' => $note['danger']])>{{ $note['title'] }}</dt>
+                            <dd class="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">{{ $note['badge'] }}</dd>
+                        </div>
+                        <p class="mt-1 text-xs text-dim">{{ $note['text'] }}</p>
+                    </a>
+                @endforeach
+
                 @foreach($operations['card_payments_attention'] as $cardPayment)
                     <div class="py-2.5">
                         <div class="flex items-center justify-between">

@@ -80,6 +80,14 @@ class EscPosNetworkTransport implements PrintTransport
                     continue;
                 }
 
+                if ($line->qr !== null) {
+                    $escPos->setJustification(EscPosPrinter::JUSTIFY_CENTER);
+                    $escPos->qrCode($line->qr, EscPosPrinter::QR_ECLEVEL_L, 4);
+                    $escPos->setJustification(EscPosPrinter::JUSTIFY_LEFT);
+
+                    continue;
+                }
+
                 if ($line->center) {
                     $escPos->setJustification(
                         EscPosPrinter::JUSTIFY_CENTER

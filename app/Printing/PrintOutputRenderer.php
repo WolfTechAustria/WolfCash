@@ -246,12 +246,17 @@ class PrintOutputRenderer
             ? []
             : array_map('rtrim', preg_split('/\r\n|\r|\n/', $intro));
 
+        // RKSV-Daten des Belegs (Snapshot) und Stornobeleg
+        $rksv = $payload['rksv'] ?? null;
+        $isStorno = ($rksv['type'] ?? null) === \App\Models\RksvReceipt::TYPE_STORNO;
+        $documentName = $isStorno ? 'Stornobeleg' : 'Zahlungsbeleg';
+
         if ($title !== '') {
             if ($headerLines !== []) {
                 $headerLines[] = '';
             }
 
-            $headerLines[] = 'Zahlungsbeleg';
+            $headerLines[] = $documentName;
         }
 
         /*
@@ -283,7 +288,15 @@ class PrintOutputRenderer
         $lines = [
             ...$lines,
 
-            'Beleg: #'.$receiptNumber,
+            ...($rksv
+                ? ['Kasse: '.$rksv['register_id'], 'Beleg-Nr.: '.$rksv['receipt_number']]
+                : ['Beleg: #'.$receiptNumber]),
+            ...($isStorno
+                ? array_filter([
+                    'Storno zu Beleg-Nr.: '.($payload['storno_of'] ?? '–'),
+                    filled($payload['storno_reason'] ?? null) ? 'Grund: '.$payload['storno_reason'] : null,
+                ])
+                : []),
             'Bestellung: #'.$orderId,
             'Tisch: '.$tableNumber,
             'Datum: '.$paidAt,
@@ -422,12 +435,36 @@ class PrintOutputRenderer
 
         $lines[] = str_repeat('=', 32);
 
+        /*
+         * RKSV: Stornos zu diesem Beleg (eigene Stornobelege), dann der
+         * maschinenlesbare Code als QR-Code.
+         */
+        if ($rksv) {
+            foreach ($payload['cancellations'] ?? [] as $cancellation) {
+                if (isset($cancellation['rksv_receipt_number'])) {
+                    $lines[] = sprintf(
+                        'Storniert: %dx %s (Stornobeleg %s)',
+                        (int) ($cancellation['quantity'] ?? 1),
+                        (string) ($cancellation['name'] ?? ''),
+                        $cancellation['rksv_receipt_number']
+                    );
+                }
+            }
+
+            $lines[] = '';
+            $lines[] = PrintLine::qr((string) $rksv['qr']);
+
+            if (! empty($rksv['failed'])) {
+                $lines[] = PrintLine::boldCentered(\App\Services\Rksv\RksvService::FAILED_SIGNATURE);
+            }
+        }
+
         $lines[] = '';
         $lines[] = 'Vielen Dank!';
         $lines[] = '';
 
         return new RenderedPrint(
-            title: $title !== '' ? $title : 'Zahlungsbeleg',
+            title: $title !== '' ? $title : $documentName,
             lines: $lines,
             cutPaper: true,
             headerLines: $headerLines,

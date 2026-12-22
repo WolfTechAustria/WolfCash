@@ -117,6 +117,7 @@ class Index extends Component
 
         return match (true) {
             $output->type === PrintOutput::TYPE_CANCELLATION => 'Stornobon',
+            $output->type === PrintOutput::TYPE_RECEIPT && ! empty($payload['storno_of']) => 'Stornobeleg',
             $output->type === PrintOutput::TYPE_RECEIPT && ! empty($payload['is_copy']) => 'Belegkopie',
             $output->type === PrintOutput::TYPE_RECEIPT && ! empty($payload['manual_print']) => 'Manueller Druck',
             $output->type === PrintOutput::TYPE_RECEIPT => 'Automatischer Druck',

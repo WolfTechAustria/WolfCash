@@ -37,6 +37,16 @@ class EposPrintEncoder
                 continue;
             }
 
+            if ($line->qr !== null) {
+                $xml .= $this->align('center')
+                    .'<symbol type="qrcode_model_2" level="level_l" width="4">'
+                    .htmlspecialchars($line->qr, ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+                    .'</symbol><feed line="1"/>'
+                    .$this->align('left');
+
+                continue;
+            }
+
             $xml .= ($line->center ? $this->align('center') : '')
                 .$this->style($line->bold, $line->size->width(), $line->size->height())
                 .$this->line($line->text)

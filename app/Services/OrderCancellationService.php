@@ -256,6 +256,26 @@ class OrderCancellationService
             ->lockForUpdate()
             ->first();
 
+        /*
+         * RKSV: Ein signierter Beleg wird nie geändert. Das Storno ist
+         * ein eigener Stornobeleg mit negativen Beträgen in der Kette.
+         */
+        $rksvOriginal = \App\Models\RksvReceipt::query()
+            ->where('payment_id', $payment->id)
+            ->where('type', \App\Models\RksvReceipt::TYPE_STANDARD)
+            ->first();
+
+        if ($rksvOriginal) {
+            $storno = app(\App\Services\Rksv\RksvService::class)->signStorno($rksvOriginal, [[
+                'rate' => $item->tax_rate,
+                'gross' => $refund,
+            ]]);
+
+            $this->recordRksvStorno($receiptJob, $item, $quantity, $refund, $reason, $storno);
+
+            return;
+        }
+
         if (! $receiptJob) {
             return;
         }
@@ -300,6 +320,87 @@ class OrderCancellationService
         $receiptJob->update([
             'payload' => $payload,
         ]);
+    }
+
+    /**
+     * Stornobeleg vermerken und drucken. Der ursprüngliche Beleg bleibt
+     * unverändert (Nachdruck zeigt ihn wie signiert), bekommt aber
+     * einen Hinweis auf das Storno.
+     */
+    private function recordRksvStorno(
+        ?PrintJob $receiptJob,
+        OrderItem $item,
+        int $quantity,
+        float $refund,
+        string $reason,
+        \App\Models\RksvReceipt $storno
+    ): void {
+        if (! $receiptJob) {
+            return;
+        }
+
+        $payload = $receiptJob->payload ?? [];
+        $name = $item->product?->name ?? 'Unbekanntes Produkt';
+
+        $payload['cancellations'] = [
+            ...($payload['cancellations'] ?? []),
+            [
+                'order_item_id' => $item->id,
+                'name' => $name,
+                'quantity' => $quantity,
+                'unit_price' => round((float) $item->price, 2),
+                'total' => $refund,
+                'reason' => $reason,
+                'cancelled_at' => now()->toIso8601String(),
+                'rksv_receipt_number' => $storno->receipt_number,
+            ],
+        ];
+
+        $receiptJob->update(['payload' => $payload]);
+
+        $items = [[
+            'order_item_id' => $item->id,
+            'product_id' => $item->product_id,
+            'name' => $name,
+            'quantity' => $quantity,
+            'unit_price' => -round((float) $item->price, 2),
+            'total' => -$refund,
+            'tax_rate' => \App\Support\TaxRate::normalize($item->tax_rate),
+            'note' => null,
+        ]];
+
+        $stornoPayload = array_merge($payload, [
+            'items' => $items,
+            'amount' => -$refund,
+            'taxes' => PaymentReceiptService::taxesFor($items),
+            'tip_amount' => 0,
+            'pickup_numbers' => [],
+            'paid_at' => now()->toIso8601String(),
+            'invoice_recipient' => null,
+            'cancellations' => [],
+            'corrected_at' => null,
+            'storno_reason' => $reason,
+            'storno_of' => $payload['rksv']['receipt_number'] ?? null,
+            'rksv' => $storno->printData(),
+            'manual_print' => false,
+            'is_copy' => false,
+        ]);
+
+        if (! $receiptJob->printer_id) {
+            return;
+        }
+
+        $output = PrintOutput::create([
+            'print_job_id' => $receiptJob->id,
+            'order_item_id' => null,
+            'printer_id' => $receiptJob->printer_id,
+            'quantity' => 1,
+            'type' => PrintOutput::TYPE_RECEIPT,
+            'status' => PrintOutput::STATUS_PENDING,
+            'payload' => $stornoPayload,
+        ]);
+
+        ProcessPrintOutput::dispatch($output->id)->afterCommit();
     }
 
     /**

@@ -13,7 +13,7 @@ class PlainTextEncoder
         $lines = [$document->title, ...$document->headerLines, ''];
 
         foreach ($document->lines as $line) {
-            $lines[] = (string) $line;
+            $lines[] = $line instanceof PrintLine && $line->qr !== null ? $line->qr : (string) $line;
         }
 
         $lines[] = '';

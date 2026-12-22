@@ -94,6 +94,8 @@ class ActivityLog extends Model
 
     public const EVENT_REPORT_SENT = 'event.report_sent';
 
+    public const RKSV = 'rksv.changed';
+
     public const LOGIN = 'auth.login';
 
     public const LOGIN_FAILED = 'auth.failed';
@@ -151,6 +153,7 @@ class ActivityLog extends Model
             self::PRICE_PROMOTION_CHANGED => 'Preisaktion geändert',
             self::EVENT_CHANGED => 'Veranstaltung geändert',
             self::EVENT_REPORT_SENT => 'Veranstaltungsbericht gesendet',
+            self::RKSV => 'RKSV',
             self::LOGIN => 'Anmeldung',
             self::LOGIN_FAILED => 'Anmeldung fehlgeschlagen',
             self::PASSWORD_RESET_REQUESTED => 'Passwort-Link gesendet',

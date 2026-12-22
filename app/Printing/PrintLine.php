@@ -18,7 +18,17 @@ final class PrintLine implements Stringable
         public readonly bool $bold = false,
         public readonly bool $center = false,
         public readonly PrintTextSize $size = PrintTextSize::Normal,
+        // Inhalt eines QR-Codes (statt Text), z. B. RKSV-Belegcode
+        public readonly ?string $qr = null,
     ) {
+    }
+
+    /**
+     * QR-Code, zentriert gedruckt.
+     */
+    public static function qr(string $content): self
+    {
+        return new self('', center: true, qr: $content);
     }
 
     public static function bold(string $text): self

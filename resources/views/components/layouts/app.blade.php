@@ -79,6 +79,7 @@
                 ['route' => 'admin.devices', 'label' => 'Geräte', 'icon' => 'device-tablet', 'admin' => true],
                 ['route' => 'admin.card-readers', 'label' => 'Kartenterminals', 'icon' => 'credit-card', 'clubAdmin' => true],
                 ['route' => 'admin.clubs', 'label' => 'Vereine', 'icon' => 'flag', 'clubAdmin' => true],
+                ['route' => 'admin.rksv', 'label' => 'RKSV', 'icon' => 'shield-check', 'clubAdmin' => true],
                 ['route' => 'admin.users', 'label' => 'Benutzer', 'icon' => 'users', 'admin' => true],
                 ['route' => 'admin.activity-log', 'label' => 'Protokoll', 'icon' => 'document-text', 'admin' => true],
                 ['route' => 'admin.backups', 'label' => 'Datensicherung', 'icon' => 'circle-stack', 'admin' => true],

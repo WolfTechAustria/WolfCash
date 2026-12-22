@@ -209,7 +209,8 @@ class Index extends Component
          * Umsätze und Zahlungen bleiben dem Verein zugeordnet. Ein
          * Löschen würde sie stillschweigend dem Standardverein zuschlagen.
          */
-        $history = OrderItem::query()->where('club_id', $club->id)->exists()
+        $history = \App\Models\CashRegister::query()->where('club_id', $club->id)->exists()
+            || OrderItem::query()->where('club_id', $club->id)->exists()
             || Payment::query()->where('club_id', $club->id)->exists()
             || CardPayment::query()->where('club_id', $club->id)->exists();
 

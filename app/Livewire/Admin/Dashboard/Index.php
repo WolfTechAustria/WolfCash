@@ -57,6 +57,60 @@ class Index extends Component
         return $club ? $club->constrain($query, 'order_items.club_id') : $query;
     }
 
+    /**
+     * RKSV-Hinweise: ausgefallene Signatur, zu prüfende Start- und
+     * Jahresbelege (nur Kassen der Vereine des Benutzers).
+     *
+     * @return array<int, array{title: string, badge: string, text: string, danger: bool}>
+     */
+    private function rksvAttention(): array
+    {
+        $user = auth()->user();
+
+        if (! $user?->isAnyAdmin()) {
+            return [];
+        }
+
+        $notes = [];
+        $hours = (int) config('rksv.failure_report_hours', 48);
+
+        $registers = \App\Models\CashRegister::query()
+            ->where('status', \App\Models\CashRegister::STATUS_ACTIVE)
+            ->get()
+            ->filter(fn (\App\Models\CashRegister $register) => $user->canManageClub($register->club_id));
+
+        foreach ($registers as $register) {
+            if ($register->failed_since) {
+                $overdue = $register->failed_since->diffInHours(now()) >= $hours;
+
+                $notes[] = [
+                    'title' => 'RKSV-Signatur ausgefallen',
+                    'badge' => 'Kasse '.$register->register_id,
+                    'text' => 'Seit '.$register->failed_since->format('d.m. H:i').' tragen die Belege „Sicherheitseinrichtung ausgefallen“.'
+                        .($overdue ? " Länger als {$hours} Stunden: bei FinanzOnline melden." : ' Der Sammelbeleg folgt automatisch, sobald A-Trust wieder antwortet.'),
+                    'danger' => true,
+                ];
+            }
+
+            $toCheck = \App\Models\RksvReceipt::query()
+                ->where('cash_register_id', $register->id)
+                ->whereIn('type', [\App\Models\RksvReceipt::TYPE_START, \App\Models\RksvReceipt::TYPE_ANNUAL])
+                ->whereNull('checked_at')
+                ->get();
+
+            foreach ($toCheck as $receipt) {
+                $notes[] = [
+                    'title' => $receipt->label().' prüfen',
+                    'badge' => 'Kasse '.$register->register_id,
+                    'text' => 'Mit der App BMF Belegcheck prüfen'.($receipt->type === \App\Models\RksvReceipt::TYPE_ANNUAL ? ', ausdrucken und aufbewahren.' : '.'),
+                    'danger' => false,
+                ];
+            }
+        }
+
+        return $notes;
+    }
+
     private function kpis(): array
     {
         $now = now();
@@ -306,6 +360,7 @@ class Index extends Component
             'operations' => $this->operations(),
             // Kategorien ohne Steuersatz (zählen vorerst als 20 %)
             'missingTaxRates' => \App\Support\TaxRate::missingCategoryCount(),
+            'rksvAttention' => $this->rksvAttention(),
             'server' => $serverMetrics->collect(),
             'updatedAt' => now(),
         ])->layout('components.layouts.app');

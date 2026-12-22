@@ -67,3 +67,12 @@ Schedule::call(fn () => Cache::forever(ServerMetrics::SCHEDULER_HEARTBEAT, now()
 Schedule::command('wolfcash:backup')
     ->dailyAt('04:00')
     ->withoutOverlapping();
+
+/*
+ * RKSV: nach einem Ausfall der Signatur den Sammelbeleg signieren,
+ * sobald A-Trust wieder erreichbar ist, und Monatsbelege anlegen.
+ */
+Schedule::call(fn () => app(\App\Services\Rksv\RksvService::class)->maintain())
+    ->name('rksv:maintain')
+    ->everyMinute()
+    ->withoutOverlapping();

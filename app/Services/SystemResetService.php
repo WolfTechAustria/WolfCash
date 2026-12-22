@@ -240,6 +240,15 @@ class SystemResetService
          */
         $categories = $this->resolveCategories($categories);
 
+        /*
+         * RKSV: Solange eine Registrierkasse in Betrieb ist, gehören die
+         * Umsätze zu den Grundaufzeichnungen (7 Jahre aufbewahren).
+         * Das DEP selbst wird nie gelöscht.
+         */
+        if (in_array(self::CATEGORY_SALES, $categories, true) && \App\Models\CashRegister::anyActive()) {
+            throw new \RuntimeException('Umsätze können nicht gelöscht werden, solange eine RKSV-Kasse in Betrieb ist (Aufbewahrungspflicht). Erst unter RKSV die Kasse außer Betrieb nehmen.');
+        }
+
         DB::transaction(function () use ($categories): void {
             /*
              * Reihenfolge ist wichtig: self_orders muss vor

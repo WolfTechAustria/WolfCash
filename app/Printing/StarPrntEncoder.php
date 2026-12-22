@@ -40,6 +40,12 @@ class StarPrntEncoder
                 continue;
             }
 
+            if ($line->qr !== null) {
+                $out .= $this->align(1).$this->qr($line->qr)."\n".$this->align(0);
+
+                continue;
+            }
+
             $out .= ($line->center ? $this->align(1) : '')
                 .$this->bold($line->bold)
                 .$this->size($line->size->width(), $line->size->height())
@@ -62,6 +68,22 @@ class StarPrntEncoder
         }
 
         return $out;
+    }
+
+    /**
+     * QR-Code (Modell 2, Fehlerkorrektur L, Zellgröße 4):
+     * ESC GS y S 0/1/2, ESC GS y D 1, ESC GS y P.
+     */
+    private function qr(string $content): string
+    {
+        $content = preg_replace('/[\x00-\x1F\x7F]/', '', $content) ?? '';
+        $length = strlen($content);
+
+        return self::ESC.self::GS.'yS0'.chr(2)
+            .self::ESC.self::GS.'yS1'.chr(0)
+            .self::ESC.self::GS.'yS2'.chr(4)
+            .self::ESC.self::GS.'yD1'.chr(0).chr($length % 256).chr(intdiv($length, 256)).$content
+            .self::ESC.self::GS.'yP';
     }
 
     private function align(int $mode): string

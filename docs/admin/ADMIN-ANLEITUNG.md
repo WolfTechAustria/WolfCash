@@ -56,7 +56,7 @@ Nutzen mehrere Vereine das System (siehe [Mehrere Vereine](#811-mehrere-vereine)
 | Zuordnung | Darf |
 |---|---|
 | **Admin ohne Verein** (Gesamt-Admin) | alles wie oben, für alle Vereine |
-| **Admin mit Verein** (Vereins-Admin) | **Vereine**, **Kartenterminals** und die **Speisekarte** (Produktgruppen, Kategorien, Produkte) nur für den eigenen Verein; Berichte nur für den eigenen Verein. Geräte, Tische, Drucker, Benutzer, Einstellungen usw. bleiben beim Gesamt-Admin. |
+| **Admin mit Verein** (Vereins-Admin) | **Vereine**, **RKSV**, **Kartenterminals** und die **Speisekarte** (Produktgruppen, Kategorien, Produkte) nur für den eigenen Verein; Berichte nur für den eigenen Verein. Geräte, Tische, Drucker, Benutzer, Einstellungen usw. bleiben beim Gesamt-Admin. |
 | **Mitarbeiter mit Verein** | den Betrieb wie ein Mitarbeiter, Übersicht, Tagesübersicht, Tagesabschlüsse und Verkaufsstatistik aber nur für den eigenen Verein |
 
 > **Hinweis:** Den **Tagesabschluss durchführen** können nur Benutzer ohne Verein, weil er alle Vereine gemeinsam abschließt.
@@ -93,7 +93,7 @@ Die Menüleiste links ist in Bereiche gegliedert (Mitarbeiter sehen nur die Betr
 |---|---|
 | *(Stammdaten)* | Übersicht, Tische, Produkte, Produktgruppen, Kategorien, Preisaktionen, Helfer |
 | **Bestellungen** | Bestellungen, Stornos, Tagesübersicht, Tagesabschlüsse, Kassensturz, Veranstaltungen, Verkaufsstatistik, Nachrichten |
-| **Technik** | Drucker, Arbeitsplätze, Druckjobs, Geräte, Kartenterminals, Vereine, Benutzer, Protokoll, Datensicherung, Updates |
+| **Technik** | Drucker, Arbeitsplätze, Druckjobs, Geräte, Kartenterminals, Vereine, RKSV, Benutzer, Protokoll, Datensicherung, Updates |
 | **Hilfe** | Anleitung (diese Seite) |
 | **Gefahrenzone** | System zurücksetzen (rot) |
 
@@ -126,7 +126,7 @@ Eingelöste Bons/Gutscheine zählen nicht zum Umsatz, sie werden bei den Zahlung
 
 **Diagramme:** Umsatz nach Stunde, Letzte 7 Tage, Zahlungsarten und Top-Produkte (mit Link zur Statistik).
 
-**Betrieb:** Geräte online (in den letzten 5 Minuten gemeldet), Geräte, die auf Freigabe warten, Druckjobs in der Warteschlange (ohne Belege mit **Kein Drucker** bzw. **Nicht gedruckt**) und fehlgeschlagene Drucke heute. Haben Kategorien noch keinen Steuersatz, steht hier **Steuersätze fehlen** mit ihrer Anzahl; ein Klick öffnet die Kategorien (siehe [Steuersätze](#45-steuersatze-und-umsatzsteuer)).
+**Betrieb:** Geräte online (in den letzten 5 Minuten gemeldet), Geräte, die auf Freigabe warten, Druckjobs in der Warteschlange (ohne Belege mit **Kein Drucker** bzw. **Nicht gedruckt**) und fehlgeschlagene Drucke heute. Haben Kategorien noch keinen Steuersatz, steht hier **Steuersätze fehlen** mit ihrer Anzahl; ein Klick öffnet die Kategorien (siehe [Steuersätze](#45-steuersatze-und-umsatzsteuer)). Bei eingeschalteter RKSV erscheinen hier außerdem **RKSV-Signatur ausgefallen** sowie **Startbeleg prüfen** bzw. **Jahresbeleg prüfen** (siehe [RKSV](#812-rksv-registrierkasse)).
 
 > ⚠️ **Achtung – „Kartenzahlung prüfen“:** Erscheint diese rote Zeile, wurde bei SumUp abgebucht, die Zahlung konnte aber nicht verbucht werden. Prüfe die Zahlung mit der angezeigten Transaktions-ID im SumUp-Dashboard und erstatte sie dort oder kassiere die Bestellung anders ab.
 
@@ -319,7 +319,7 @@ Jede Bestellposition merkt sich ihren Satz beim Bonieren. Ändert man den Satz s
 
 > **Hinweis:** Gezählt werden bezahlte, nicht stornierte Positionen samt Pfand, ohne Trinkgeld. Netto und USt werden je Satz aus der Summe der Bruttopreise berechnet. Ob Helfer-Verpflegung, „Auf Haus“ oder eingelöste Bons umsatzsteuerlich anders zu behandeln sind, klärst du mit dem Steuerberater.
 
-> **Hinweis:** Die Steuersätze sind die Grundlage für die Registrierkassen-Signatur (RKSV), die in einer späteren Version folgt.
+> **Hinweis:** Die Steuersätze bestimmen auch, in welchem Betragsfeld ein Umsatz im signierten RKSV-Beleg steht (siehe [RKSV](#812-rksv-registrierkasse)).
 
 ---
 
@@ -413,6 +413,8 @@ Bei jeder bonierten Position am geöffneten Tisch gibt es **Stornieren**:
 3. **Stornieren** bestätigen.
 
 Der Bestand wird zurückgebucht. Wird alles storniert, ist der Tisch wieder frei. Nachträgliche Stornos (auch bereits bezahlter Positionen) machst du im Backoffice in der [Bestellung im Detail](#72-bestellung-im-detail).
+
+> **Hinweis:** Hat der Verein eine [RKSV-Kasse](#812-rksv-registrierkasse) in Betrieb, ändert das Storno einer bezahlten Position den ursprünglichen Beleg nicht. Stattdessen wird ein eigener, signierter **Stornobeleg** mit negativem Betrag erstellt und am Belegdrucker gedruckt.
 
 ### 6.4 Stationärkasse
 
@@ -1010,6 +1012,50 @@ Beispiel: Heute hat der Musikverein sein Fest – Feuerwehr auf **Pausiert**, Mu
 
 Vereins-Admins (Admin mit Verein, siehe [Benutzer](#86-benutzer)) sehen hier nur ihren eigenen Verein und können ihn bearbeiten, aber keine Vereine anlegen, löschen oder aktiv schalten.
 
+### 8.12 RKSV (Registrierkasse)
+
+<!-- seite: admin.rksv -->
+
+*[Abbildung folgt: Seite RKSV mit einer Kasse in Betrieb, Daten für FinanzOnline und Belegliste]*
+
+Unter **Technik → RKSV** schaltest du die Registrierkassensicherheit (RKSV) **je Verein** ein. Jeder Verein mit eingeschalteter RKSV ist eine eigene Registrierkasse mit eigener Kassen-ID; alle Geräte (Kellner-Handys, Stationärkasse, Self Ordering) sind Eingabestationen dieser Kasse. Vereine ohne Kasse kassieren wie bisher ohne Signatur.
+
+Signiert wird über die Cloud-Signatureinheit von **A-Trust** (a.sign RK). Jeder Verein braucht dafür eigene Zugangsdaten von A-Trust, ausgestellt auf seine Steuernummer.
+
+**Kasse einrichten:**
+
+1. Beim Verein **Kasse einrichten** drücken.
+2. **Kassen-ID** prüfen (Vorschlag aus dem Vereinsnamen, nur Buchstaben, Ziffern und Bindestriche), **Umgebung** wählen (**A-Trust Produktion**; die **A-Trust Testumgebung** nur zum Ausprobieren), **A-Trust-Benutzername** und **A-Trust-Passwort** eintragen.
+3. **Speichern und Verbindung testen** – WolfCash holt das Signaturzertifikat. Klappt das nicht, steht der Fehler (z. B. „Zugangsdaten abgelehnt“) direkt beim Verein.
+4. **Startbeleg erstellen** – ab jetzt bekommt jede Zahlung dieses Vereins einen signierten Beleg. Der Startbeleg muss erfolgreich signiert werden, sonst bleibt die Kasse in Einrichtung.
+5. Die Kasse mit den **Daten für FinanzOnline** registrieren: **Kassen-ID**, **AES-Schlüssel** (mit **anzeigen** einblenden) und die Signatureinheit (A-Trust, Seriennummer des Zertifikats).
+6. Den **Startbeleg** mit der App **BMF Belegcheck** scannen (QR-Code auf der Seite oder über **Beleg drucken**) und danach **Als geprüft markieren**. Bis dahin erinnert die [Übersicht](#23-ubersicht-dashboard) daran.
+
+> ⚠️ **Achtung:** Registrierung bei FinanzOnline und Prüfung des Startbelegs gleich nach der Inbetriebnahme erledigen – für beides gelten Fristen (im Zweifel den Steuerberater fragen). Teste vorher mit der **A-Trust Testumgebung** und einer eigenen Test-Kassen-ID; eine Kasse in Produktion lässt sich nicht zurücksetzen, nur außer Betrieb nehmen.
+
+**Was auf dem Beleg steht:** Statt **Beleg: #** stehen **Kasse** und die fortlaufende **Beleg-Nr.** dieser Kasse, unten der QR-Code mit den signierten Belegdaten (Beträge je Steuersatz, verschlüsselter Umsatzzähler, Verweis auf den vorigen Beleg). Die Beträge kommen aus den [Steuersätzen](#45-steuersatze-und-umsatzsteuer) der Positionen. Eingelöste Bons bekommen keinen eigenen RKSV-Beleg, weil der Bon schon beim Verkauf an der Kassa erfasst wurde; Trinkgeld zählt nicht zum Umsatz.
+
+**Storno:** Ein signierter Beleg wird nie geändert. Das Storno einer bezahlten Position erzeugt einen eigenen **Stornobeleg** mit negativem Betrag; ein Nachdruck des ursprünglichen Belegs zeigt ihn unverändert mit dem Hinweis **Storniert: … (Stornobeleg …)**.
+
+**Ausfall der Signatur:** Ist A-Trust nicht erreichbar (kein Internet, Störung), wird **trotzdem weiter kassiert**. Die Belege tragen dann den Vermerk **Sicherheitseinrichtung ausgefallen**, und die Übersicht zeigt **RKSV-Signatur ausgefallen**. Sobald A-Trust wieder antwortet, signiert WolfCash automatisch einen **Sammelbeleg** und die Meldung verschwindet; mit **Jetzt erneut versuchen** geht es sofort.
+
+> ⚠️ **Achtung:** Dauert der Ausfall länger als 48 Stunden, musst du ihn bei FinanzOnline melden. Die Seite weist dann darauf hin.
+
+**Monats- und Jahresbeleg:** Zu Beginn jedes Monats legt WolfCash den **Monatsbeleg** des Vormonats an, der für Dezember ist der **Jahresbeleg**. War der Server ausgeschaltet, werden sie vor der ersten Zahlung nachgeholt. Den Jahresbeleg mit **Beleg drucken** ausdrucken, mit der BMF-Belegcheck-App prüfen, **Als geprüft markieren** und 7 Jahre aufbewahren.
+
+**Weitere Schaltflächen:**
+
+| Schaltfläche | Wirkung |
+|---|---|
+| **DEP exportieren** | lädt das Datenerfassungsprotokoll (alle Belege der Kasse) als JSON-Datei im Format der RKSV herunter – für die Betriebsprüfung und als Sicherung |
+| **Nullbeleg erstellen** | signiert einen Beleg ohne Betrag, z. B. zur Kontrolle mit der Belegcheck-App |
+| **Außer Betrieb nehmen** | signiert den **Schlussbeleg**; danach kassiert der Verein ohne RKSV. Die Kasse bei FinanzOnline abmelden. Eine neue Kasse kann mit neuer Kassen-ID eingerichtet werden. |
+| **anzeigen** (in der Belegliste) | öffnet den Beleg zum Drucken mit QR-Code |
+
+> **Hinweis:** Die RKSV-Belege (DEP) werden nie geändert oder gelöscht – auch nicht beim [Zurücksetzen](#10-system-zurucksetzen). Sichere das DEP mindestens vierteljährlich auf einem externen Datenträger (**DEP exportieren** oder [Datensicherung](#810-datensicherung)). Ein Verein mit Kasse lässt sich nicht löschen.
+
+> **Hinweis:** Vereins-Admins sehen und bedienen nur die Kasse ihres Vereins.
+
 ## 9. Einstellungen
 
 <!-- seite: admin.settings -->
@@ -1124,6 +1170,8 @@ Dieser Bereich ist für das Ende einer Veranstaltung gedacht oder wenn das Syste
 | Einstellungen | Alle Einstellungen auf Standardwerte (auch die Update-Automatik, der Mailserver und das Logo der Startseite) |
 | Protokoll | Alle Protokolleinträge; der Reset selbst wird als erster neuer Eintrag festgehalten |
 
+> ⚠️ **Achtung:** Solange eine [RKSV-Kasse](#812-rksv-registrierkasse) in Betrieb ist, lässt sich *Umsätze & Bestellungen* nicht löschen (Aufbewahrungspflicht 7 Jahre). Die RKSV-Belege (DEP) werden bei keinem Reset gelöscht.
+
 > **Hinweis:** **Vereine** (samt Aktiv/Pausiert), **Helfer**, Benutzer und die SumUp-Zugangsdaten der Vereine bleiben bei jedem Reset erhalten. Mit *Produkte & Speisekarte* entfallen bei Helfern die Stück-Kontingente der gelöschten Produktgruppen.
 
 Neben jedem Bereich steht, wie viele Einträge betroffen sind. Wählst du *Tische*, *Produkte* oder *Drucker*, wird *Umsätze & Bestellungen* automatisch mit einbezogen. **Nie gelöscht werden** Benutzerkonten, SumUp-Zugangsdaten und -Verbindung, gekoppelte Kartenterminals sowie die [Datensicherungen](#810-datensicherung). Die fortlaufenden Nummern beginnen wieder bei **#1**.
@@ -1152,6 +1200,7 @@ Diese Vorgänge laufen ohne Zutun:
 | Nach Software-Updates suchen (ggf. installieren) | täglich 03:00 Uhr |
 | Datensicherung der Datenbank (die letzten 14 bleiben) | täglich 04:00 Uhr |
 | Lebenszeichen für die Kachel **Zeitplaner** | jede Minute |
+| RKSV: nach einem Ausfall den Sammelbeleg signieren, Monats- und Jahresbelege anlegen | jede Minute |
 | Artikel-Sperren der Küche aufheben | beim Tagesabschluss |
 | Nicht abgeholte Abholnummern ausblenden | nach der eingestellten Zeit (Standard 10 Minuten) |
 
@@ -1169,6 +1218,7 @@ Diese Vorgänge laufen ohne Zutun:
 - Ausverkaufte oder neue Produkte aktiviert/deaktiviert, Bestände gesetzt
 - Self Ordering in den *Einstellungen* ein- bzw. ausgeschaltet
 - Bei mehreren Vereinen: unter *Vereine* die Vereine der heutigen Veranstaltung auf **Aktiv**, die übrigen auf **Pausiert**
+- Mit RKSV: in der *Übersicht* keine Meldung **RKSV-Signatur ausgefallen**; der Server braucht Internet
 - Unter *Kassensturz* jedem Kellner **Wechselgeld ausgeben**
 - Bei Becherpfand: Pfandartikel angelegt und bei den Getränken als **Pfand** gewählt
 - Helfer unter *Helfer* angelegt und **Alle Helferkarten (PDF)** gedruckt (oder Backstage-Codes übernommen)
@@ -1203,7 +1253,7 @@ Diese Vorgänge laufen ohne Zutun:
 - **Geräte** lassen sich nicht löschen, nur sperren.
 - **Tagesabschluss sperrt den aktuellen Tag** bis Mitternacht.
 - **Storno einer Kartenzahlung:** Der Betrag wird nicht automatisch an die Karte erstattet – bitte über SumUp zurückzahlen.
-- **Keine Registrierkassen-Signatur (RKSV):** WolfCash erstellt noch keine signierten Belege und keinen RKSV-Nullbeleg; die [Steuersätze](#45-steuersatze-und-umsatzsteuer) sind der erste Schritt dorthin. Der Tagesabschluss ist ein interner Bericht. Kläre mit deinem Steuerberater, ob das für deinen Einsatz ausreicht.
+- **Registrierkassen-Signatur (RKSV):** Signierte Belege gibt es nur für Vereine, die unter [RKSV](#812-rksv-registrierkasse) eine Kasse in Betrieb genommen haben. Die Registrierung bei FinanzOnline machst du selbst mit den angezeigten Daten. Trainingsbelege gibt es nicht. Der Tagesabschluss ist ein interner Bericht. Ob Helfer-Verpflegung, „Auf Haus“ und Zahlungen auf Rechnung einen RKSV-Beleg brauchen (WolfCash signiert sie mit), klärst du mit deinem Steuerberater.
 - **Anmeldung:** Kein Abmelde-Button, keine Zwei-Faktor-Anmeldung. **Passwort vergessen?** funktioniert nur mit eingerichtetem Mailserver.
 - **Bestellübersicht:** Die Summen oben gelten nur für die aktuelle Seite.
 

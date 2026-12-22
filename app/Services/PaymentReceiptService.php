@@ -194,6 +194,17 @@ class PaymentReceiptService
                     : null,
         ];
 
+        /*
+         * RKSV: Beleg in der Kette der Kasse des kassierenden Vereins
+         * signieren (nur wenn der Verein eine aktive Kasse hat).
+         */
+        $rksvReceipt = app(\App\Services\Rksv\RksvService::class)
+            ->signPayment($payment, $payload['taxes']);
+
+        if ($rksvReceipt) {
+            $payload['rksv'] = $rksvReceipt->printData();
+        }
+
         $printJob = PrintJob::create([
             'order_id' => $order->id,
             'payment_id' => $payment->id,
@@ -311,6 +322,8 @@ class PaymentReceiptService
                 fn (PrintOutput $output): bool =>
                     $output->status
                     === PrintOutput::STATUS_PRINTED
+                    // Stornobelege (RKSV) zählen nicht als Ausdruck des Belegs
+                    && empty($output->payload['storno_of'] ?? null)
             );
 
         $manualPayload = array_merge(

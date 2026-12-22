@@ -23,7 +23,9 @@
         <div class="mt-[1.45em]">
             @foreach($document->lines as $line)
                 @php $formatted = $line instanceof \App\Printing\PrintLine; @endphp
-                @if($formatted && $line->size !== \App\Enums\PrintTextSize::Normal)
+                @if($formatted && $line->qr !== null)
+                    <div class="my-1 text-center"><x-rksv-qr :content="$line->qr" :size="140" /></div>
+                @elseif($formatted && $line->size !== \App\Enums\PrintTextSize::Normal)
                     <x-print-jobs.scaled-line :line="$line" />
                 @else
                     <div @class([
