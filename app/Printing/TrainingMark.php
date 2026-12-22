@@ -12,6 +12,14 @@ class TrainingMark
 
     public const RECEIPT = 'KEIN VERKAUF';
 
+    /** Überschriften im Training (z. B. Testbon statt Produktionsbon) */
+    public const TITLES = [
+        'Produktionsbon' => 'Testbon',
+        'Bestellbon' => 'Test-Bestellbon',
+        'Stornobon' => 'Test-Stornobon',
+        'Zahlungsbeleg' => 'Testbeleg',
+    ];
+
     public static function apply(RenderedPrint $document, string $notice): RenderedPrint
     {
         $mark = [
@@ -20,7 +28,7 @@ class TrainingMark
         ];
 
         return new RenderedPrint(
-            title: $document->title,
+            title: self::TITLES[$document->title] ?? $document->title,
             lines: [...$mark, '', ...$document->lines, '', ...$mark],
             cutPaper: $document->cutPaper,
             openDrawer: false,

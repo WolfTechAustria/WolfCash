@@ -154,7 +154,10 @@ class TrainingModeTest extends TestCase
             'status' => PrintJob::STATUS_PENDING,
             'payload' => ['items' => [['name' => 'Bier', 'quantity' => 1]]],
         ]);
-        $lines = array_map('strval', app(ProductionTicketRenderer::class)->render($job)[0]->lines);
+        $document = app(ProductionTicketRenderer::class)->render($job)[0];
+        $lines = array_map('strval', $document->lines);
+
+        $this->assertSame('Testbon', $document->title);
 
         $this->assertSame('*** TRAINING ***', $lines[0]);
         $this->assertContains('NICHT ZUBEREITEN', $lines);

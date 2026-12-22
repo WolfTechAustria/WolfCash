@@ -604,8 +604,8 @@ Zum Einschulen der Kellner vor dem Fest: Ein Gerät im Trainingsmodus boniert, s
 | Bereich | Verhalten |
 |---|---|
 | Kasse | oben ein gelber Balken **TRAININGSMODUS**; das Gerät sieht nur seine eigenen Trainingsbestellungen, echte Kassen sehen sie nicht – auch nicht am selben Tisch |
-| Bons und Küchenmonitor | werden gedruckt bzw. angezeigt, aber oben und unten mit „*** TRAINING *** NICHT ZUBEREITEN“ gekennzeichnet |
-| Zahlungsbelege | tragen „*** TRAINING *** KEIN VERKAUF“ |
+| Bons und Küchenmonitor | werden gedruckt bzw. angezeigt, aber als **Testbon** (statt Produktionsbon) und oben und unten mit „*** TRAINING *** NICHT ZUBEREITEN“ gekennzeichnet |
+| Zahlungsbelege | heißen **Testbeleg** (mit RKSV **Trainingsbeleg**) und tragen „*** TRAINING *** KEIN VERKAUF“ |
 | Zahlungsarten | Bar, Bon, Helfer, Rabatte und Pfand funktionieren; **Karte** und **Tap to Pay** sind gesperrt, weil echtes Geld fließen würde |
 | Bestand und Helfer | Trainingsbuchungen verbrauchen keinen Bestand, kein Helfer-Kontingent und keine Abholnummern |
 | Berichte | Übersicht, Bestellungen, Stornos, Tagesübersicht, Tagesabschluss, Kassensturz, Verkaufsstatistik und Veranstaltungen zählen Trainingsdaten nicht mit |
