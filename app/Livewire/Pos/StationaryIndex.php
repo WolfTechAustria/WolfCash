@@ -13,6 +13,8 @@ use Livewire\Component;
 
 class StationaryIndex extends Component
 {
+    use Concerns\UsesTrainingMode;
+
     use ManagesProductCart;
 
     public Table $table;

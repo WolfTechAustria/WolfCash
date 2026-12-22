@@ -26,7 +26,9 @@ class HelperService
     {
         $date ??= today();
 
+        // Trainingsbuchungen verbrauchen kein Kontingent
         $paymentIds = Payment::query()
+            ->live()
             ->where('helper_id', $helper->id)
             ->where('payment_method', Payment::HELPER)
             ->whereDate('created_at', $date)

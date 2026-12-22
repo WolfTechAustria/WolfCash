@@ -86,6 +86,17 @@ class StockService
     {
         $quantity = max(0, $quantity);
 
+        /*
+         * Trainingsmodus: Bestand nur prüfen, nichts reservieren, damit
+         * echte Kassen nicht weniger verkaufen können.
+         */
+        if (\App\Support\Training::active()) {
+            $product = Product::query()->find($productId);
+            $available = $product ? $this->availableFor($product, $holder) : 0;
+
+            return $available === null ? $quantity : min($quantity, $available);
+        }
+
         $granted = DB::transaction(function () use ($holder, $productId, $quantity): int {
             $product = RowLock::forUpdate(Product::query()->whereKey($productId))
                 ->first();
@@ -200,6 +211,11 @@ class StockService
      */
     public function consume(array $cart, ?string $holder, bool $strict = true): void
     {
+        // Trainingsmodus verbraucht keinen echten Bestand
+        if (\App\Support\Training::active()) {
+            return;
+        }
+
         $quantities = [];
 
         foreach ($cart as $item) {

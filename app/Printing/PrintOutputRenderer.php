@@ -22,7 +22,7 @@ class PrintOutputRenderer
             );
         }
 
-        return match ($output->type) {
+        $document = match ($output->type) {
             PrintOutput::TYPE_CANCELLATION =>
             $this->renderCancellation($output),
 
@@ -32,6 +32,15 @@ class PrintOutputRenderer
             default =>
             $this->renderProduction($output),
         };
+
+        if ($output->printJob->order?->is_training) {
+            $document = TrainingMark::apply(
+                $document,
+                $output->type === PrintOutput::TYPE_RECEIPT ? TrainingMark::RECEIPT : TrainingMark::PRODUCTION
+            );
+        }
+
+        return $document;
     }
 
     private function renderProduction(PrintOutput $output): RenderedPrint
@@ -249,7 +258,11 @@ class PrintOutputRenderer
         // RKSV-Daten des Belegs (Snapshot) und Stornobeleg
         $rksv = $payload['rksv'] ?? null;
         $isStorno = ($rksv['type'] ?? null) === \App\Models\RksvReceipt::TYPE_STORNO;
-        $documentName = $isStorno ? 'Stornobeleg' : 'Zahlungsbeleg';
+        $documentName = match (true) {
+            $isStorno => 'Stornobeleg',
+            ($rksv['type'] ?? null) === \App\Models\RksvReceipt::TYPE_TRAINING => 'Trainingsbeleg',
+            default => 'Zahlungsbeleg',
+        };
 
         if ($title !== '') {
             if ($headerLines !== []) {

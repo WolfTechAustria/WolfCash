@@ -17,6 +17,8 @@ use Throwable;
 
 class Index extends Component
 {
+    use Concerns\UsesTrainingMode;
+
     use ManagesProductCart;
 
     public ?int $selectedTable = null;

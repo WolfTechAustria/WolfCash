@@ -59,7 +59,7 @@ class EventReport
             : ($closing->snapshot ?? []));
 
         // Tage ohne Abschluss: gab es Bestellungen (dann noch offen)?
-        $ordersByDay = Order::query()
+        $ordersByDay = Order::query()->live()
             ->whereDate('created_at', '>=', $event->starts_on)
             ->whereDate('created_at', '<=', $event->ends_on)
             ->get(['created_at'])

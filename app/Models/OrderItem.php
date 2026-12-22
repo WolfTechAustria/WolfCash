@@ -65,6 +65,11 @@ class OrderItem extends Model
          * Abspalten einer Teilzahlung).
          */
         static::creating(function (OrderItem $item): void {
+            // Trainingskennzeichen der Bestellung übernehmen
+            if (! array_key_exists('is_training', $item->getAttributes()) && $item->order_id) {
+                $item->is_training = (bool) Order::withoutGlobalScopes()->whereKey($item->order_id)->value('is_training');
+            }
+
             // Pfand-Snapshot: spätere Änderungen am Artikel ändern die Historie nicht
             if (! array_key_exists('is_deposit', $item->getAttributes()) && $item->product_id) {
                 $item->is_deposit = (bool) Product::query()->whereKey($item->product_id)->value('is_deposit');
@@ -85,6 +90,12 @@ class OrderItem extends Model
                 ? Club::normalizeId(ProductCategory::query()->whereKey($categoryId)->value('club_id'))
                 : null;
         });
+    }
+
+    /** Nur echte Positionen (ohne Trainingsmodus) – für Berichte. */
+    public function scopeLive(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        $query->where($query->qualifyColumn('is_training'), false);
     }
 
     public const STATUS_PENDING = 'pending';
@@ -163,6 +174,7 @@ class OrderItem extends Model
             'cancelled_quantity' => 'integer',
             'cancelled_at' => 'datetime',
             'is_deposit' => 'boolean',
+            'is_training' => 'boolean',
             'discount_percent' => 'integer',
             'discounted_at' => 'datetime',
         ];

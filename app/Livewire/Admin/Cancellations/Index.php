@@ -69,7 +69,7 @@ class Index extends Component
 
     private function cancellationQuery(): Builder
     {
-        return OrderItemCancellation::query()
+        return OrderItemCancellation::query()->whereHas('orderItem', fn ($q) => $q->live())
             ->with([
                 'orderItem.product',
                 'orderItem.order.table',

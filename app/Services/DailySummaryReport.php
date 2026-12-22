@@ -46,18 +46,18 @@ class DailySummaryReport
      */
     public function build(CarbonInterface $date, string $device = '', ?Club $club = null): array
     {
-        $orders = Order::query()
+        $orders = Order::query()->live()
             ->whereDate('created_at', $date)
             ->with(['table', 'items.payment', 'items.product', 'items.device', 'items.user', 'payments'])
             ->get();
 
-        $payments = Payment::query()
+        $payments = Payment::query()->live()
             ->whereDate('created_at', $date)
             ->with(['order.table', 'order.items', 'items', 'device', 'user', 'helper'])
             ->latest('created_at')
             ->get();
 
-        $cancellations = OrderItemCancellation::query()
+        $cancellations = OrderItemCancellation::query()->whereHas('orderItem', fn ($q) => $q->live())
             ->whereDate('cancelled_at', $date)
             ->with('orderItem')
             ->get();

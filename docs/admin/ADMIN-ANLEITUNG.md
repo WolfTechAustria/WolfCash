@@ -47,7 +47,7 @@ Es gibt zwei Benutzerrollen. Kellner brauchen kein eigenes Konto: Sie arbeiten a
 | Rolle | Darf |
 |---|---|
 | **Admin** | alles: Speisekarte, Tische, Drucker, Arbeitsplätze, Geräte, Kartenterminals, Benutzer, Protokoll, Updates, Einstellungen, System zurücksetzen |
-| **Mitarbeiter** | den Betrieb: Übersicht, Bestellungen (inkl. nachträglich stornieren und Belege nachdrucken), Stornos, Tagesübersicht und **Tagesabschluss**, Tagesabschlüsse, Verkaufsstatistik, Nachrichten, Druckjobs, Kasse und Küchenmonitor |
+| **Mitarbeiter** | den Betrieb: Übersicht, Bestellungen (inkl. nachträglich stornieren und Belege nachdrucken), Stornos, Tagesübersicht und **Tagesabschluss**, Tagesabschlüsse, Verkaufsstatistik, Trainingsmodus, Nachrichten, Druckjobs, Kasse und Küchenmonitor |
 
 Menüpunkte, die nur Admins bedienen dürfen, sehen Mitarbeiter gar nicht. Auch ein direkter Aufruf wird mit „Nur für Admins.“ abgewiesen.
 
@@ -93,7 +93,7 @@ Die Menüleiste links ist in Bereiche gegliedert (Mitarbeiter sehen nur die Betr
 |---|---|
 | *(oben)* | Übersicht |
 | **Speisekarte** | Produkte, Kategorien, Produktgruppen, Preisaktionen |
-| **Betrieb** | Bestellungen, Stornos, Kassensturz, Helfer, Nachrichten, Druckjobs |
+| **Betrieb** | Bestellungen, Stornos, Kassensturz, Helfer, Trainingsmodus, Nachrichten, Druckjobs |
 | **Auswertungen** | Tagesübersicht, Tagesabschlüsse, Veranstaltungen, Verkaufsstatistik |
 | **Ausstattung** | Tische, Geräte, Drucker, Arbeitsplätze, Kartenterminals |
 | **Verwaltung** | Vereine, RKSV, Benutzer, Protokoll, Datensicherung, Updates |
@@ -591,6 +591,30 @@ Als fester Bildschirm wird sie wie ein Küchenmonitor eingerichtet. Beim Install
 
 > **Hinweis:** Die Abholanzeige zeigt nur Nummern, keine Namen oder Produkte.
 
+### 6.12 Trainingsmodus
+
+<!-- seite: admin.training -->
+
+Zum Einschulen der Kellner vor dem Fest: Ein Gerät im Trainingsmodus boniert, storniert und kassiert wie gewohnt, aber nichts davon zählt.
+
+**Einschalten:** Unter **Betrieb → Trainingsmodus** (Admins und Mitarbeiter) beim gewünschten Gerät den Schalter umlegen. Mitarbeiter mit Verein sehen nur die Geräte ihres Vereins. Unter [Geräte](#84-gerate-und-wolfcash-app) trägt das Gerät dann das Kennzeichen **Training**. Wirksam wird der Schalter beim nächsten Tippen an der Kasse.
+
+**Was im Trainingsmodus passiert:**
+
+| Bereich | Verhalten |
+|---|---|
+| Kasse | oben ein gelber Balken **TRAININGSMODUS**; das Gerät sieht nur seine eigenen Trainingsbestellungen, echte Kassen sehen sie nicht – auch nicht am selben Tisch |
+| Bons und Küchenmonitor | werden gedruckt bzw. angezeigt, aber oben und unten mit „*** TRAINING *** NICHT ZUBEREITEN“ gekennzeichnet |
+| Zahlungsbelege | tragen „*** TRAINING *** KEIN VERKAUF“ |
+| Zahlungsarten | Bar, Bon, Helfer, Rabatte und Pfand funktionieren; **Karte** und **Tap to Pay** sind gesperrt, weil echtes Geld fließen würde |
+| Bestand und Helfer | Trainingsbuchungen verbrauchen keinen Bestand, kein Helfer-Kontingent und keine Abholnummern |
+| Berichte | Übersicht, Bestellungen, Stornos, Tagesübersicht, Tagesabschluss, Kassensturz, Verkaufsstatistik und Veranstaltungen zählen Trainingsdaten nicht mit |
+| RKSV | hat der Verein eine [RKSV-Kasse](#812-rksv-registrierkasse), bekommt jede Trainingszahlung einen signierten **Trainingsbeleg**; der Umsatzzähler bleibt unverändert |
+
+**Trainingsdaten löschen:** Beim [Tagesabschluss](#74-tagesubersicht-und-tagesabschluss) werden alle Trainingsbestellungen und -zahlungen automatisch gelöscht. Benutzer ohne Verein können sie vorher mit **Trainingsdaten löschen** entfernen; die Seite zeigt, wie viele Bestellungen und Zahlungen es gibt. RKSV-Trainingsbelege bleiben im DEP erhalten.
+
+> ⚠️ **Achtung:** Nach der Schulung den Trainingsmodus wieder ausschalten. Solange er an ist, zählen die Buchungen dieses Geräts nicht.
+
 ## 7. Bestellungen und Auswertungen
 
 Die Seiten in diesem Bereich dienen der Kontrolle. Bestellungen und Zahlungen werden in der Kasse erfasst.
@@ -1041,6 +1065,8 @@ Signiert wird über die Cloud-Signatureinheit von **A-Trust** (a.sign RK). Jeder
 
 **Was auf dem Beleg steht:** Statt **Beleg: #** stehen **Kasse** und die fortlaufende **Beleg-Nr.** dieser Kasse, unten der QR-Code mit den signierten Belegdaten (Beträge je Steuersatz, verschlüsselter Umsatzzähler, Verweis auf den vorigen Beleg). Die Beträge kommen aus den [Steuersätzen](#45-steuersatze-und-umsatzsteuer) der Positionen. Eingelöste Bons bekommen keinen eigenen RKSV-Beleg, weil der Bon schon beim Verkauf an der Kassa erfasst wurde; Trinkgeld zählt nicht zum Umsatz.
 
+**Trainingsmodus:** Zahlungen eines Geräts im [Trainingsmodus](#612-trainingsmodus) bekommen einen **Trainingsbeleg**. Er wird signiert und steht im DEP, verändert aber den Umsatzzähler nicht (im Zählerfeld steht „TRA“).
+
 **Storno:** Ein signierter Beleg wird nie geändert. Das Storno einer bezahlten Position erzeugt einen eigenen **Stornobeleg** mit negativem Betrag; ein Nachdruck des ursprünglichen Belegs zeigt ihn unverändert mit dem Hinweis **Storniert: … (Stornobeleg …)**.
 
 **Ausfall der Signatur:** Ist A-Trust nicht erreichbar (kein Internet, Störung), wird **trotzdem weiter kassiert**. Die Belege tragen dann den Vermerk **Sicherheitseinrichtung ausgefallen**, und die Übersicht zeigt **RKSV-Signatur ausgefallen**. Sobald A-Trust wieder antwortet, signiert WolfCash automatisch einen **Sammelbeleg** und die Meldung verschwindet; mit **Jetzt erneut versuchen** geht es sofort.
@@ -1224,6 +1250,7 @@ Diese Vorgänge laufen ohne Zutun:
 | Lebenszeichen für die Kachel **Zeitplaner** | jede Minute |
 | RKSV: nach einem Ausfall den Sammelbeleg signieren, Monats- und Jahresbelege anlegen | jede Minute |
 | Artikel-Sperren der Küche aufheben | beim Tagesabschluss |
+| Trainingsdaten löschen (siehe [Trainingsmodus](#612-trainingsmodus)) | beim Tagesabschluss |
 | Nicht abgeholte Abholnummern ausblenden | nach der eingestellten Zeit (Standard 10 Minuten) |
 
 **Live-Updates:** Bestand und Sperren, Küchenmonitor, Abholnummern, Nachrichten und der Update-Hinweis werden sofort an alle Geräte übertragen (Reverb). Fällt das aus, aktualisieren sich die Seiten selbst: Kasse alle 10 s, Küchenmonitor alle 15 s, Übersicht alle 30 s, Nachrichten spätestens nach 60 s.
@@ -1246,6 +1273,7 @@ Diese Vorgänge laufen ohne Zutun:
 - Helfer unter *Helfer* angelegt und **Alle Helferkarten (PDF)** gedruckt (oder Backstage-Codes übernommen)
 - Unter *Preisaktionen* prüfen, welche Aktionen heute laufen (z. B. Happy Hour)
 - Für ein mehrtägiges Fest unter *Veranstaltungen* die Veranstaltung anlegen
+- Nach der Kellnerschulung unter *Trainingsmodus* alle Geräte wieder auf Normalbetrieb
 - Bei Selbstabholung: unter *Tische* die **Abholnummer** der betroffenen Kassen eingeschaltet, Abholanzeige läuft
 
 **Während des Betriebs**
@@ -1275,7 +1303,7 @@ Diese Vorgänge laufen ohne Zutun:
 - **Geräte** lassen sich nicht löschen, nur sperren.
 - **Tagesabschluss sperrt den aktuellen Tag** bis Mitternacht.
 - **Storno einer Kartenzahlung:** Der Betrag wird nicht automatisch an die Karte erstattet – bitte über SumUp zurückzahlen.
-- **Registrierkassen-Signatur (RKSV):** Signierte Belege gibt es nur für Vereine, die unter [RKSV](#812-rksv-registrierkasse) eine Kasse in Betrieb genommen haben. Die Registrierung bei FinanzOnline machst du selbst mit den angezeigten Daten. Trainingsbelege gibt es nicht. Der Tagesabschluss ist ein interner Bericht. Ob Helfer-Verpflegung, „Auf Haus“ und Zahlungen auf Rechnung einen RKSV-Beleg brauchen (WolfCash signiert sie mit), klärst du mit deinem Steuerberater.
+- **Registrierkassen-Signatur (RKSV):** Signierte Belege gibt es nur für Vereine, die unter [RKSV](#812-rksv-registrierkasse) eine Kasse in Betrieb genommen haben. Die Registrierung bei FinanzOnline machst du selbst mit den angezeigten Daten. Der Tagesabschluss ist ein interner Bericht. Ob Helfer-Verpflegung, „Auf Haus“ und Zahlungen auf Rechnung einen RKSV-Beleg brauchen (WolfCash signiert sie mit), klärst du mit deinem Steuerberater.
 - **Anmeldung:** Kein Abmelde-Button, keine Zwei-Faktor-Anmeldung. **Passwort vergessen?** funktioniert nur mit eingerichtetem Mailserver.
 - **Bestellübersicht:** Die Summen oben gelten nur für die aktuelle Seite.
 

@@ -55,7 +55,7 @@ class DailyClosingService
                 );
             }
 
-            $orders = Order::query()
+            $orders = Order::query()->live()
                 ->with([
                     'items.product',
                     'items.device',
@@ -87,13 +87,13 @@ class DailyClosingService
                 );
             }
 
-            $payments = Payment::query()
+            $payments = Payment::query()->live()
                 ->with(['order.table', 'order.items', 'items', 'helper', 'device', 'user'])
                 ->whereDate('created_at', $businessDate)
                 ->lockForUpdate()
                 ->get();
 
-            $cancellations = OrderItemCancellation::query()
+            $cancellations = OrderItemCancellation::query()->whereHas('orderItem', fn ($q) => $q->live())
                 ->with([
                     'orderItem.product',
                     'orderItem.order.table',
@@ -460,6 +460,9 @@ class DailyClosingService
             $this->stockService->unblockAll(
                 $businessDate->copy()->endOfDay()
             );
+
+            // Trainingsdaten werden mit dem Tagesabschluss gelöscht
+            app(TrainingService::class)->purge();
 
             return $closing;
         });

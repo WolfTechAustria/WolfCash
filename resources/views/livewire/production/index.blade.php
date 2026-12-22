@@ -236,6 +236,9 @@
                     </div>
 
                     <div class="mt-[1.45em]">
+                        @if($job->order?->is_training)
+                            <div class="mb-[0.6em] bg-amber-400 text-center font-bold text-black">*** TRAINING – NICHT ZUBEREITEN ***</div>
+                        @endif
                         @if(! empty($job->payload['pickup_number']))
                             <div class="text-center font-bold">ABHOLNUMMER</div>
                             <div class="mb-[0.6em] text-center text-[2.4em] font-bold leading-tight">{{ $job->payload['pickup_number'] }}</div>

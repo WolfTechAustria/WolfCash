@@ -26,6 +26,8 @@ use Throwable;
 
 class Checkout extends Component
 {
+    use Concerns\UsesTrainingMode;
+
     public Table $table;
 
     public ?Order $order = null;
@@ -712,7 +714,8 @@ class Checkout extends Component
 
     public function getCardPaymentEnabledProperty(): bool
     {
-        return Setting::cardPaymentEnabled();
+        // Im Trainingsmodus fließt kein echtes Geld
+        return Setting::cardPaymentEnabled() && ! \App\Support\Training::active();
     }
 
     /*

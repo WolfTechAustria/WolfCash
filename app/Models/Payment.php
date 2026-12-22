@@ -76,9 +76,26 @@ class Payment extends Model
         'invoice_recipient_vat_id',
     ];
 
+    protected static function booted(): void
+    {
+        // Trainingskennzeichen der Bestellung übernehmen
+        static::creating(function (Payment $payment): void {
+            if (! array_key_exists('is_training', $payment->getAttributes()) && $payment->order_id) {
+                $payment->is_training = (bool) Order::withoutGlobalScopes()->whereKey($payment->order_id)->value('is_training');
+            }
+        });
+    }
+
+    /** Nur echte Zahlungen (ohne Trainingsmodus) – für Berichte. */
+    public function scopeLive(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        $query->where($query->qualifyColumn('is_training'), false);
+    }
+
     protected function casts(): array
     {
         return [
+            'is_training' => 'boolean',
             'amount' => 'decimal:2',
             'tip_amount' => 'decimal:2',
         ];

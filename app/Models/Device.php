@@ -21,12 +21,14 @@ class Device extends Model
         'approved_by',
         'status',
         'api_token',
+        'training_mode',
     ];
 
     protected $casts = [
         'last_seen_at' => 'datetime',
         'approved_at' => 'datetime',
         'status' => DeviceStatus::class,
+        'training_mode' => 'boolean',
 
         /*
          * Laravel verschlüsselt den Token in der Datenbank.

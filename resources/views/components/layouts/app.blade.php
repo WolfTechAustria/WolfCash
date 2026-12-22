@@ -67,6 +67,7 @@
                 ['route' => 'admin.cancellations', 'label' => 'Stornos', 'icon' => 'receipt-refund'],
                 ['route' => 'admin.cash-counts', 'label' => 'Kassensturz', 'icon' => 'banknotes', 'feature' => 'cash_counts'],
                 ['route' => 'admin.helpers', 'label' => 'Helfer', 'icon' => 'user-group', 'clubAdmin' => true, 'feature' => 'helpers'],
+                ['route' => 'admin.training', 'label' => 'Trainingsmodus', 'icon' => 'academic-cap'],
                 ['route' => 'admin.messages', 'label' => 'Nachrichten', 'icon' => 'chat-bubble-left-right'],
                 ['route' => 'admin.print-jobs', 'label' => 'Druckjobs', 'icon' => 'inbox-stack'],
             ],
@@ -206,6 +207,12 @@
             @endunless
         </div>
     </header>
+
+    @if(\App\Support\Training::active())
+        <div class="bg-amber-500 px-4 py-2 text-center text-sm font-bold text-black" role="status">
+            TRAININGSMODUS – Buchungen zählen nicht, Bons sind als Training gekennzeichnet, keine Kartenzahlung.
+        </div>
+    @endif
 
     <main>
         {{ $slot }}

@@ -31,6 +31,9 @@ class RksvReceipt extends Model
     // Nullbeleg auf Wunsch (z. B. zur Kontrolle)
     public const TYPE_NULL = 'null';
 
+    // Beleg aus dem Trainingsmodus: Umsatzzähler bleibt unverändert
+    public const TYPE_TRAINING = 'training';
+
     public const LABELS = [
         self::TYPE_STANDARD => 'Beleg',
         self::TYPE_STORNO => 'Stornobeleg',
@@ -40,6 +43,7 @@ class RksvReceipt extends Model
         self::TYPE_CLOSING => 'Schlussbeleg',
         self::TYPE_COLLECTIVE => 'Sammelbeleg',
         self::TYPE_NULL => 'Nullbeleg',
+        self::TYPE_TRAINING => 'Trainingsbeleg',
     ];
 
     protected $fillable = [

@@ -31,7 +31,8 @@ class PickupService
      */
     public function issue(Order $order, Table $table, array $items): ?PickupTicket
     {
-        if (! $table->pickup_numbers) {
+        // Trainingsbestellungen verbrauchen keine echten Abholnummern
+        if (! $table->pickup_numbers || $order->is_training) {
             return null;
         }
 

@@ -127,7 +127,7 @@ class OrderCancellationService
              * außer bei per Bon bezahlten Positionen, die bereits beim
              * Einlösen zurückgebucht wurden.
              */
-            if ($payment?->payment_method !== Payment::VOUCHER) {
+            if ($payment?->payment_method !== Payment::VOUCHER && ! $lockedItem->is_training) {
                 $this->stockService->restock(
                     $lockedItem->product_id,
                     $quantity

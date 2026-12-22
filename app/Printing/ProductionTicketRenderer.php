@@ -16,6 +16,23 @@ class ProductionTicketRenderer
             'productionStation',
         ]);
 
+        $documents = $this->renderDocuments($job);
+
+        if ($job->order?->is_training) {
+            $documents = array_map(
+                fn (RenderedPrint $document) => TrainingMark::apply($document, TrainingMark::PRODUCTION),
+                $documents
+            );
+        }
+
+        return $documents;
+    }
+
+    /**
+     * @return array<int, RenderedPrint>
+     */
+    private function renderDocuments(PrintJob $job): array
+    {
         if ($job->type === PrintJob::TYPE_STATIONARY_ORDER) {
             return $this->renderStationaryOrderTickets($job);
         }

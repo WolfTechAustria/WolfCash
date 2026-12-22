@@ -62,6 +62,10 @@ class PaymentService
     ): ?Payment {
         $this->dailyClosingService->assertOpen(today());
 
+        if ($order->is_training && $method === Payment::CARD) {
+            throw new \RuntimeException('Im Trainingsmodus ist keine Kartenzahlung möglich.');
+        }
+
         return DB::transaction(function () use (
             $order,
             $selectedForPayment,
@@ -259,6 +263,10 @@ class PaymentService
     ): ?Payment {
         $this->dailyClosingService->assertOpen(today());
 
+        if ($order->is_training && $method === Payment::CARD) {
+            throw new \RuntimeException('Im Trainingsmodus ist keine Kartenzahlung möglich.');
+        }
+
         return DB::transaction(function () use (
             $order,
             $method,
@@ -432,7 +440,7 @@ class PaymentService
          * verkauft und vom Bestand abgebucht; die erneute Abbuchung
          * durch die Tischbestellung wird hier ausgeglichen.
          */
-        if ($payment->payment_method !== Payment::VOUCHER) {
+        if ($payment->payment_method !== Payment::VOUCHER || $payment->is_training) {
             return;
         }
 

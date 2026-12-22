@@ -123,6 +123,9 @@
                         <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ $badge[0] }}">
                                 {{ $badge[1] }}
                             </span>
+                        @if($device->training_mode)
+                            <a href="{{ route('admin.training') }}" wire:navigate class="ml-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-500">Training</a>
+                        @endif
                     </td>
                     @if($clubs->isNotEmpty())
                         <td class="px-4 py-3">

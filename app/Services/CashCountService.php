@@ -39,7 +39,7 @@ class CashCountService
     {
         $date = Carbon::parse($date)->startOfDay();
 
-        $keys = Payment::query()
+        $keys = Payment::query()->live()
             ->whereDate('created_at', $date)
             ->where('payment_method', Payment::CASH)
             ->where(fn ($q) => $q->whereNotNull('device_id')->orWhereNotNull('user_id'))
@@ -281,7 +281,7 @@ class CashCountService
 
     private function cashSales(?int $deviceId, ?int $userId, Carbon $date, ?Carbon $after): float
     {
-        return round((float) Payment::query()
+        return round((float) Payment::query()->live()
             ->whereDate('created_at', $date)
             ->where('payment_method', Payment::CASH)
             ->when(
@@ -298,7 +298,7 @@ class CashCountService
      */
     private function cardTips(?int $deviceId, ?int $userId, CarbonInterface $date): float
     {
-        return round((float) Payment::query()
+        return round((float) Payment::query()->live()
             ->whereDate('created_at', $date)
             ->where('tip_amount', '>', 0)
             ->when(

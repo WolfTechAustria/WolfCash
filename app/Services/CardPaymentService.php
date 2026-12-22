@@ -64,6 +64,10 @@ class CardPaymentService
         string $currency = 'EUR',
         float $tip = 0.0,
     ): CardPayment {
+        if ($order->is_training) {
+            throw new CardPaymentException('Im Trainingsmodus ist keine Kartenzahlung möglich.');
+        }
+
         $device = EnsureFloorDevice::resolveDevice(request());
 
         $reader = CardReader::forDevice($device);
@@ -145,6 +149,10 @@ class CardPaymentService
         string $currency = 'EUR',
         float $tip = 0.0,
     ): CardPayment {
+        if ($order->is_training) {
+            throw new CardPaymentException('Im Trainingsmodus ist keine Kartenzahlung möglich.');
+        }
+
         $device = EnsureFloorDevice::resolveDevice(request());
 
         // Tap to Pay bucht auf das SumUp-Konto des kassierenden Vereins

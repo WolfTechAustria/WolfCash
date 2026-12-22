@@ -33,7 +33,7 @@ class Index extends Component
      */
     private function revenuePayments(): Builder
     {
-        return $this->clubPayments(Payment::query())
+        return $this->clubPayments(Payment::query()->live())
             ->where('payment_method', '!=', Payment::VOUCHER);
     }
 
@@ -136,10 +136,10 @@ class Index extends Component
             ])
             ->sum('amount');
 
-        $openOrders = Order::query()
+        $openOrders = Order::query()->live()
             ->where('status', Order::STATUS_OPEN);
 
-        $openAmount = (float) $this->clubItems(OrderItem::query())
+        $openAmount = (float) $this->clubItems(OrderItem::query()->live())
             ->whereIn('order_id', (clone $openOrders)->select('id'))
             ->whereNull('paid_at')
             ->selectRaw('COALESCE(SUM((quantity - cancelled_quantity) * price), 0) AS open_amount')
@@ -147,7 +147,7 @@ class Index extends Component
 
         $tables = Table::query()->where('is_stationary', false);
 
-        $cancellationsToday = OrderItemCancellation::query()
+        $cancellationsToday = OrderItemCancellation::query()->whereHas('orderItem', fn ($q) => $q->live())
             ->with('orderItem:id,price')
             ->whereDate('cancelled_at', $today)
             ->get();
@@ -162,11 +162,11 @@ class Index extends Component
             'average_receipt' => $paymentsToday > 0
                 ? round($revenueToday / $paymentsToday, 2)
                 : 0,
-            'orders_today' => Order::query()->whereDate('created_at', $today)->count(),
+            'orders_today' => Order::query()->live()->whereDate('created_at', $today)->count(),
             'orders_open' => (clone $openOrders)->count(),
             'open_amount' => round(max(0, $openAmount), 2),
             'tables_total' => (clone $tables)->count(),
-            'tables_occupied' => (clone $tables)->whereHas('openOrder')->count(),
+            'tables_occupied' => (clone $tables)->whereHas('openOrder', fn ($q) => $q->live())->count(),
             'cancellations_count' => $cancellationsToday->count(),
             'cancellations_amount' => round($cancellationsToday->sum(
                 fn (OrderItemCancellation $cancellation) =>
@@ -229,7 +229,7 @@ class Index extends Component
 
     private function paymentMethods(): array
     {
-        return $this->clubPayments(Payment::query())
+        return $this->clubPayments(Payment::query()->live())
             ->whereDate('created_at', today())
             ->select('payment_method', DB::raw('SUM(amount) AS total'), DB::raw('COUNT(*) AS count'))
             ->groupBy('payment_method')
@@ -246,7 +246,7 @@ class Index extends Component
 
     private function topProducts(): array
     {
-        return $this->clubItems(OrderItem::query())
+        return $this->clubItems(OrderItem::query()->live())
             ->whereDate('order_items.created_at', today())
             ->join('products', 'products.id', '=', 'order_items.product_id')
             /*

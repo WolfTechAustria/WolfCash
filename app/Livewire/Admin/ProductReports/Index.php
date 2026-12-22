@@ -247,7 +247,7 @@ class Index extends Component
             [$from, $to] = [$to, $from];
         }
 
-        return OrderItem::query()
+        return OrderItem::query()->live()
             ->with([
                 'product.category.group',
                 'order',

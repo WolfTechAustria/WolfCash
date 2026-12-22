@@ -32,6 +32,8 @@ class RksvService
     // Base64 von „STO“ (Stornobeleg) im Feld Umsatzzähler
     private const STORNO_COUNTER = 'STO';
 
+    private const TRAINING_COUNTER = 'TRA';
+
     private const JWS_HEADER = '{"alg":"ES256"}';
 
     // Höchstens so viele Monatsbelege werden auf einmal nachgeholt
@@ -179,7 +181,7 @@ class RksvService
 
             return $this->append(
                 $register,
-                RksvReceipt::TYPE_STANDARD,
+                $payment->is_training ? RksvReceipt::TYPE_TRAINING : RksvReceipt::TYPE_STANDARD,
                 $this->amounts($taxes),
                 paymentId: $payment->id,
             );
@@ -334,12 +336,17 @@ class RksvService
         );
 
         $number = $register->last_receipt_number + 1;
-        $turnover = $register->turnover_cents + array_sum($amounts);
+        // Trainingsbelege verändern den Umsatzzähler nicht
+        $turnover = $type === RksvReceipt::TYPE_TRAINING
+            ? $register->turnover_cents
+            : $register->turnover_cents + array_sum($amounts);
         $signedAt = Carbon::now();
 
-        $counter = $type === RksvReceipt::TYPE_STORNO
-            ? base64_encode(self::STORNO_COUNTER)
-            : self::encryptTurnover($turnover, $register->register_id, (string) $number, $register->aesKeyRaw());
+        $counter = match ($type) {
+            RksvReceipt::TYPE_STORNO => base64_encode(self::STORNO_COUNTER),
+            RksvReceipt::TYPE_TRAINING => base64_encode(self::TRAINING_COUNTER),
+            default => self::encryptTurnover($turnover, $register->register_id, (string) $number, $register->aesKeyRaw()),
+        };
 
         $previous = $register->last_jws ?? $register->register_id;
         $chain = base64_encode(substr(hash('sha256', $previous, true), 0, 8));

@@ -7,6 +7,22 @@ use Illuminate\Database\Eloquent\Model;
 
 class Order extends Model
 {
+    protected static function booted(): void
+    {
+        static::addGlobalScope(new \App\Models\Scopes\TrainingScope);
+
+        // Trainingsmodus des bedienenden Geräts als Kennzeichen
+        static::creating(function (Order $order): void {
+            if (! array_key_exists('is_training', $order->getAttributes())) {
+                $order->is_training = \App\Support\Training::active();
+            }
+        });
+    }
+
+    protected $casts = [
+        'is_training' => 'boolean',
+    ];
+
     protected $fillable = [
         'table_id',
         'status',
@@ -49,6 +65,13 @@ class Order extends Model
      * Lädt den noch unbezahlten Betrag als open_amount mit — gleiche
      * Rechnung wie in closeIfSettled(), aber ohne Abfrage pro Bestellung.
      */
+    /** Nur echte Bestellungen (ohne Trainingsmodus) – für Berichte. */
+    public function scopeLive(Builder $query): void
+    {
+        $query->withoutGlobalScope(\App\Models\Scopes\TrainingScope::class)
+            ->where($query->qualifyColumn('is_training'), false);
+    }
+
     public function scopeWithOpenAmount(Builder $query): void
     {
         $query->addSelect([

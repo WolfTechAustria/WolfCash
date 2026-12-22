@@ -48,7 +48,7 @@ class Index extends Component
 
     public function getOrdersProperty(): LengthAwarePaginator
     {
-        return Order::query()
+        return Order::query()->live()
             ->with([
                 'table',
                 'items.product',
