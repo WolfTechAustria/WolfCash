@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.9.0 (2026-12-22)
+
+RKSV Phase B: signierte Belege je Verein über A-Trust, Stornobelege, Ausfallbehandlung, DEP-Export
+
+- RKSV Phase B: signierte Belege je Verein über A-Trust (Cloud-HSM)
+
 ## v2.8.0 (2026-12-22)
 
 RKSV Phase A: Steuersätze je Kategorie/Produkt, Umsatzsteuer je Verein, USt-Aufstellung auf Beleg und in Berichten
