@@ -24,6 +24,7 @@ class Product extends Model
         'blocked_at',
         'is_deposit',
         'deposit_product_id',
+        'tax_rate',
     ];
 
     protected function casts(): array

@@ -281,6 +281,7 @@ class OrderCancellationService
         }
 
         $payload['items'] = $items;
+        $payload['taxes'] = PaymentReceiptService::taxesFor($items);
         $payload['amount'] = round((float) $payment->amount, 2);
         $payload['corrected_at'] = now()->toIso8601String();
         $payload['cancellations'] = [

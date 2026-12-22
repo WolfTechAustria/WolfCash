@@ -16,6 +16,7 @@ class SelfOrderItem extends Model
         'regular_price',
         'price_promotion_id',
         'promotion_name',
+        'tax_rate',
         'note',
     ];
 

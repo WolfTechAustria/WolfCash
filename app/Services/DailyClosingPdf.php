@@ -49,6 +49,7 @@ class DailyClosingPdf
             'cashCounts' => $snapshot['cash_counts'] ?? [],
             'tips' => $snapshot['tips'] ?? [],
             'promotions' => $snapshot['promotions'] ?? [],
+            'taxes' => $snapshot['taxes'] ?? [],
             'closedBy' => $this->userName($closing),
             'businessName' => Branding::name(),
             'generatedAt' => now(),

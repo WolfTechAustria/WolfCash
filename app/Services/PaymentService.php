@@ -123,6 +123,7 @@ class PaymentService
                     'total' => $lineTotal,
                     'note' => $item->note,
                     'is_deposit' => (bool) $item->is_deposit,
+                    'tax_rate' => \App\Support\TaxRate::normalize($item->tax_rate),
                 ];
 
                 /*
@@ -303,6 +304,7 @@ class PaymentService
                     'total' => $lineTotal,
                     'note' => $item->note,
                     'is_deposit' => (bool) $item->is_deposit,
+                    'tax_rate' => \App\Support\TaxRate::normalize($item->tax_rate),
                 ];
 
                 $item->update([

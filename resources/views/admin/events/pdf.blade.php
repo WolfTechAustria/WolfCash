@@ -137,6 +137,7 @@
     @include('admin.partials.club-settlement-pdf', ['settlement' => $settlement, 'clubTitle' => $club_filter ? 'Abrechnung '.$club_filter['name'] : 'Je Verein'])
 @endif
 
+@include('admin.partials.tax-figures-pdf', ['taxes' => $taxes])
 @include('admin.partials.festival-figures-pdf', ['helpers' => $helpers, 'discounts' => [], 'cashCounts' => [], 'tips' => $tips, 'promotions' => $promotions])
 
 @if($discounts !== [])

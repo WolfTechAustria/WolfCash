@@ -115,6 +115,7 @@ class ClosingSnapshot
         $snapshot['cash_counts'] = $filterClub('cash_counts');
         $snapshot['tips'] = $filterClub('tips');
         $snapshot['promotions'] = $filterClub('promotions');
+        $snapshot['taxes'] = $filterClub('taxes');
 
         $snapshot['summary'] = array_merge($snapshot['summary'] ?? [], [
             'orders_total' => $orders->count(),
@@ -170,6 +171,7 @@ class ClosingSnapshot
             'cash_counts' => [],
             'tips' => [],
             'promotions' => [],
+            'taxes' => [],
             'club_filter' => ['id' => $club->id, 'name' => $club->name],
         ]);
     }

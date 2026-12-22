@@ -123,6 +123,7 @@
     @include('admin.partials.club-settlement-pdf', ['clubTitle' => $clubFilter ? 'Abrechnung '.$clubFilter['name'] : 'Je Verein'])
 @endif
 
+@include('admin.partials.tax-figures-pdf')
 @include('admin.partials.festival-figures-pdf')
 
 <h2>Verkaufte Produkte ({{ count($products) }})</h2>

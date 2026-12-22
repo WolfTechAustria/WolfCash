@@ -108,6 +108,7 @@ class DiscountService
                         'regular_price' => $item->regular_price,
                         'price_promotion_id' => $item->price_promotion_id,
                         'promotion_name' => $item->promotion_name,
+                        'tax_rate' => $item->tax_rate,
                         'quantity' => $discountQuantity,
                         'note' => $item->note,
                         'status' => $item->status,

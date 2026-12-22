@@ -657,6 +657,7 @@ class MultiClubTest extends TestCase
         Livewire::test(Categories::class)
             ->set('name', 'Kuchen')
             ->set('product_group_id', $own->id)
+            ->set('tax_rate', '10')
             ->set('club_id', null) // wird ignoriert
             ->call('save')
             ->assertHasNoErrors();

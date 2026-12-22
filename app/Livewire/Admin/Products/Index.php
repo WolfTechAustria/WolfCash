@@ -35,6 +35,9 @@ class Index extends Component
 
     public ?int $deposit_product_id = null;
 
+    /** Eigener Steuersatz; leer = wie Kategorie. */
+    public string $tax_rate = '';
+
     public ?int $editingId = null;
 
     public string $search = '';
@@ -56,6 +59,8 @@ class Index extends Component
             'print_mode' => 'required',
 
             'available_quantity' => 'required|integer|min:-1',
+
+            'tax_rate' => ['nullable', Rule::in(array_keys(\App\Support\TaxRate::options()))],
 
             'deposit_product_id' => [
                 'nullable',
@@ -90,6 +95,7 @@ class Index extends Component
             'available_quantity' => $this->available_quantity,
             'is_active' => $this->is_active,
             'is_deposit' => $this->is_deposit,
+            'tax_rate' => $this->tax_rate !== '' ? (float) $this->tax_rate : null,
             // Pfandartikel: kein Bon, kein Bestand, selbst ohne Pfand
             'deposit_product_id' => $this->is_deposit ? null : $this->deposit_product_id,
         ];
@@ -129,6 +135,7 @@ class Index extends Component
             'editingId',
             'is_deposit',
             'deposit_product_id',
+            'tax_rate',
         ]);
 
         $this->print_mode = 'grouped';
@@ -220,6 +227,8 @@ class Index extends Component
         $this->is_deposit = (bool) $product->is_deposit;
 
         $this->deposit_product_id = $product->deposit_product_id;
+
+        $this->tax_rate = $product->tax_rate !== null ? \App\Support\TaxRate::key($product->tax_rate) : '';
     }
 
 
@@ -231,6 +240,8 @@ class Index extends Component
                 ->managedBy($this->user())
                 ->orderBy('name')
                 ->get(),
+
+            'taxRates' => \App\Support\TaxRate::options(),
 
             'depositProducts' => Product::query()
                 ->where('is_deposit', true)

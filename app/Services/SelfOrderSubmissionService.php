@@ -142,6 +142,9 @@ class SelfOrderSubmissionService
                     'price_promotion_id' => $item->price_promotion_id,
                     'promotion_name' => $item->promotion_name,
 
+                    // Steuersatz zum Zeitpunkt der Bestellung (alte Datensätze: aus dem Produkt)
+                    ...($item->tax_rate !== null ? ['tax_rate' => (float) $item->tax_rate] : []),
+
                     'note' =>
                         $item->note,
 
@@ -268,6 +271,10 @@ class SelfOrderSubmissionService
 
                     'note' =>
                         $item->note,
+
+                    'tax_rate' => $item->tax_rate !== null
+                        ? \App\Support\TaxRate::normalize($item->tax_rate)
+                        : \App\Support\TaxRate::forProductId($item->product_id),
                 ];
             }
 

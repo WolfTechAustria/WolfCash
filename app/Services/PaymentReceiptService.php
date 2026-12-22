@@ -21,6 +21,36 @@ class PaymentReceiptService
      * Ob der automatische Belegdruck für diese Zahlung mangels
      * Drucker ausgefallen ist (Hinweis im Kassier-Dialog).
      */
+    /**
+     * Umsatz je Steuersatz der Belegpositionen (Trinkgeld zählt nicht).
+     *
+     * @param  array<int, array{total: float|int, tax_rate?: float|int|null}>  $items
+     * @return array<int, array{rate: float, letter: string, gross: float, net: float, tax: float}>
+     */
+    public static function taxesFor(array $items): array
+    {
+        return \App\Support\TaxBreakdown::fromLines(array_map(fn (array $item) => [
+            'gross' => (float) ($item['total'] ?? 0),
+            'rate' => $item['tax_rate'] ?? null,
+        ], $items));
+    }
+
+    /**
+     * Angaben des kassierenden Vereins für den Belegkopf.
+     *
+     * @return array{vat_liable: bool, vat_id: string|null, address: string|null}
+     */
+    public static function vendorFor(?int $clubId): array
+    {
+        $club = \App\Models\Club::resolve($clubId);
+
+        return [
+            'vat_liable' => (bool) $club->vat_liable,
+            'vat_id' => filled($club->vat_id) ? trim((string) $club->vat_id) : null,
+            'address' => filled($club->address) ? trim((string) $club->address) : null,
+        ];
+    }
+
     public static function automaticPrintFailed(Payment $payment): bool
     {
         $job = PrintJob::query()
@@ -124,6 +154,12 @@ class PaymentReceiptService
                 (float) $payment->amount,
                 2
             ),
+
+            // Umsatz je Steuersatz (Snapshot, Nachdruck identisch)
+            'taxes' => self::taxesFor($items),
+
+            // Belegkopf des Vereins (Umsatzsteuer, UID, Anschrift)
+            'vendor' => self::vendorFor($payment->club_id),
 
             // Trinkgeld bei Kartenzahlung (zusätzlich zum Betrag)
             'tip_amount' => round((float) $payment->tip_amount, 2),

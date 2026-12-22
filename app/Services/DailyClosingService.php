@@ -335,6 +335,9 @@ class DailyClosingService
 
                 'promotions' => $promotions,
 
+                // Umsatz je Steuersatz (Vereine mit Umsatzsteuer)
+                'taxes' => FestivalFigures::taxes($orders->flatMap(fn (Order $order) => $order->items)),
+
                 'cash_counts' => $cashCounts,
 
                 'cancellations' => $cancellations

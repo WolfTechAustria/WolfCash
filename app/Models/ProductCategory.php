@@ -15,6 +15,7 @@ class ProductCategory extends Model
         'name',
         'sort_order',
         'club_id',
+        'tax_rate',
     ];
 
     public function group()

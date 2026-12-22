@@ -589,6 +589,7 @@ class Index extends Component
                         'regular_price' => $resolved['regular_price'],
                         'price_promotion_id' => $resolved['price_promotion_id'],
                         'promotion_name' => $resolved['promotion_name'],
+                        'tax_rate' => \App\Support\TaxRate::forProduct($product),
                         'note' => $note !== ''
                             ? $note
                             : null,
@@ -685,6 +686,7 @@ class Index extends Component
                         'regular_price' => $item['regular_price'] ?? null,
                         'price_promotion_id' => $item['price_promotion_id'] ?? null,
                         'promotion_name' => $item['promotion_name'] ?? null,
+                        'tax_rate' => $item['tax_rate'] ?? null,
 
                         'note' =>
                             $item['note'],

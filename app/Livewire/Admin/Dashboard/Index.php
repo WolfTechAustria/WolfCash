@@ -304,6 +304,8 @@ class Index extends Component
             'paymentMethods' => $this->paymentMethods(),
             'topProducts' => $this->topProducts(),
             'operations' => $this->operations(),
+            // Kategorien ohne Steuersatz (zählen vorerst als 20 %)
+            'missingTaxRates' => \App\Support\TaxRate::missingCategoryCount(),
             'server' => $serverMetrics->collect(),
             'updatedAt' => now(),
         ])->layout('components.layouts.app');

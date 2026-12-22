@@ -39,6 +39,7 @@ class EventReport
      *     helpers: list<array<string, mixed>>,
      *     tips: list<array<string, mixed>>,
      *     promotions: list<array<string, mixed>>,
+     *     taxes: list<array<string, mixed>>,
      *     discounts: list<array{reason: string, quantity: int, amount: float}>,
      *     cash_counts: list<array<string, mixed>>,
      *     club_filter: ?array{id: int, name: string},
@@ -98,10 +99,30 @@ class EventReport
             'helpers' => $this->mergeRows($snapshots, 'helpers', fn (array $row) => ($row['helper_id'] ?? '').'|'.$row['name'], ['amount', 'count']),
             'tips' => $this->mergeRows($snapshots, 'tips', fn (array $row) => $row['key'] ?? $row['name'], ['amount', 'count']),
             'promotions' => $this->mergeRows($snapshots, 'promotions', fn (array $row) => $row['name'].'|'.($row['club_id'] ?? ''), ['quantity', 'revenue', 'savings']),
+            'taxes' => $this->taxes($snapshots),
             'discounts' => $this->discountsByReason($snapshots),
             'cash_counts' => $this->cashCounts($closings, $snapshots),
             'club_filter' => $club ? ['id' => $club->id, 'name' => $club->name] : null,
         ];
+    }
+
+    /**
+     * Umsatz je Steuersatz und Verein über alle Tage (aus den
+     * Bruttobeträgen neu berechnet).
+     *
+     * @param  Collection<string, array<string, mixed>>  $snapshots
+     */
+    private function taxes(Collection $snapshots): array
+    {
+        return $snapshots
+            ->flatMap(fn (array $snapshot) => $snapshot['taxes'] ?? [])
+            ->groupBy(fn (array $row) => (int) ($row['club_id'] ?? 0))
+            ->flatMap(fn (Collection $rows, $clubId) => array_map(
+                fn (array $row) => ['club_id' => (int) $clubId, ...$row],
+                \App\Support\TaxBreakdown::merge([$rows->all()])
+            ))
+            ->values()
+            ->all();
     }
 
     /**

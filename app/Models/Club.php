@@ -27,6 +27,9 @@ class Club extends Model
         'is_default',
         'is_active',
         'sort_order',
+        'vat_liable',
+        'vat_id',
+        'address',
     ];
 
     protected function casts(): array
@@ -34,6 +37,7 @@ class Club extends Model
         return [
             'is_default' => 'boolean',
             'is_active' => 'boolean',
+            'vat_liable' => 'boolean',
             'sort_order' => 'integer',
         ];
     }

@@ -222,6 +222,7 @@
         <x-club-settlement :settlement="$snapshot['clubs'] ?? []" :filter="$clubFilter" />
     @endif
 
+    <x-tax-figures :taxes="$snapshot['taxes'] ?? []" />
     <x-festival-figures :summary="$summary" :helpers="$snapshot['helpers'] ?? []" :discounts="$snapshot['discounts'] ?? []" :cash-counts="$snapshot['cash_counts'] ?? []" :tips="$snapshot['tips'] ?? []" :promotions="$snapshot['promotions'] ?? []" />
 
     {{-- Snapshot-Bestellungen --}}

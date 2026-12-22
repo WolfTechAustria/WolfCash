@@ -21,6 +21,7 @@ class OrderItem extends Model
         'discounted_by_device_id',
         'discounted_by_user_id',
         'discounted_at',
+        'tax_rate',
     ];
 
     protected $fillable = [
@@ -50,6 +51,7 @@ class OrderItem extends Model
         'production_printed_quantity',
         'cancelled_quantity',
         'pickup_ticket_id',
+        'tax_rate',
         'cancelled_at',
         'cancelled_by',
         'cancellation_reason',
@@ -66,6 +68,11 @@ class OrderItem extends Model
             // Pfand-Snapshot: spätere Änderungen am Artikel ändern die Historie nicht
             if (! array_key_exists('is_deposit', $item->getAttributes()) && $item->product_id) {
                 $item->is_deposit = (bool) Product::query()->whereKey($item->product_id)->value('is_deposit');
+            }
+
+            // Steuersatz-Snapshot (außer ausdrücklich übergeben, z. B. beim Abspalten)
+            if (! array_key_exists('tax_rate', $item->getAttributes()) && $item->product_id) {
+                $item->tax_rate = \App\Support\TaxRate::forProductId((int) $item->product_id);
             }
 
             if (array_key_exists('club_id', $item->getAttributes()) || ! $item->product_id) {

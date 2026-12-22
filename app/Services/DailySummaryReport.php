@@ -107,6 +107,7 @@ class DailySummaryReport
                 'discounts' => FestivalFigures::discounts($orders->flatMap(fn (Order $order) => $order->items)),
                 'tips' => FestivalFigures::tips($payments),
                 'promotions' => FestivalFigures::promotions($orders->flatMap(fn (Order $order) => $order->items)),
+                'taxes' => FestivalFigures::taxes($orders->flatMap(fn (Order $order) => $order->items)),
             ];
         }
 
@@ -159,6 +160,7 @@ class DailySummaryReport
             'discounts' => FestivalFigures::discounts($filteredOrders->flatMap(fn (Order $order) => $order->items)),
             'tips' => FestivalFigures::tips($filteredPayments),
             'promotions' => FestivalFigures::promotions($filteredOrders->flatMap(fn (Order $order) => $order->items)),
+            'taxes' => FestivalFigures::taxes($filteredOrders->flatMap(fn (Order $order) => $order->items)),
         ];
     }
 

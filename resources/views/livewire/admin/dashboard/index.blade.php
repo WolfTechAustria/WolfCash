@@ -276,6 +276,18 @@
                     </a>
                 @endif
 
+                @if($missingTaxRates > 0)
+                    <a href="{{ route('admin.product-categories') }}" class="block py-2.5 hover:text-accent">
+                        <div class="flex items-center justify-between">
+                            <dt class="text-occupied">Steuersätze fehlen</dt>
+                            <dd class="rounded-full bg-accent/15 px-2 py-0.5 text-xs font-semibold text-accent">
+                                ! {{ $missingTaxRates }} {{ $missingTaxRates === 1 ? 'Kategorie' : 'Kategorien' }}
+                            </dd>
+                        </div>
+                        <p class="mt-1 text-xs text-dim">Ohne Steuersatz zählen sie als 20 %. Antippen und unter Produktkategorien den richtigen Satz wählen.</p>
+                    </a>
+                @endif
+
                 @foreach($operations['card_payments_attention'] as $cardPayment)
                     <div class="py-2.5">
                         <div class="flex items-center justify-between">

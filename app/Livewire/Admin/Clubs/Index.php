@@ -41,6 +41,13 @@ class Index extends Component
 
     public string $receiptIntro = '';
 
+    /** Umsatzsteuer auf Belegen und in Berichten ausweisen. */
+    public bool $vatLiable = false;
+
+    public string $vatId = '';
+
+    public string $address = '';
+
     protected function rules(): array
     {
         return [
@@ -56,6 +63,9 @@ class Index extends Component
             }],
             'receiptTitle' => ['nullable', 'string', 'max:255'],
             'receiptIntro' => ['nullable', 'string', 'max:1000'],
+            'vatLiable' => ['boolean'],
+            'vatId' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z]{2}[A-Za-z0-9 ]{2,28}$/'],
+            'address' => ['nullable', 'string', 'max:500'],
         ];
     }
 
@@ -68,6 +78,8 @@ class Index extends Component
             'email' => 'E-Mail',
             'receiptTitle' => 'Überschrift',
             'receiptIntro' => 'Vortext',
+            'vatId' => 'UID-Nummer',
+            'address' => 'Anschrift',
         ];
     }
 
@@ -101,6 +113,9 @@ class Index extends Component
         $this->email = (string) $club->email;
         $this->receiptTitle = (string) $club->receipt_title;
         $this->receiptIntro = (string) $club->receipt_intro;
+        $this->vatLiable = (bool) $club->vat_liable;
+        $this->vatId = (string) $club->vat_id;
+        $this->address = (string) $club->address;
         $this->showForm = true;
     }
 
@@ -128,6 +143,9 @@ class Index extends Component
             'email' => implode(', ', self::addresses($this->email)) ?: null,
             'receipt_title' => trim($this->receiptTitle) ?: null,
             'receipt_intro' => trim($this->receiptIntro) ?: null,
+            'vat_liable' => $this->vatLiable,
+            'vat_id' => strtoupper(str_replace(' ', '', trim($this->vatId))) ?: null,
+            'address' => trim($this->address) ?: null,
         ];
 
         if ($this->editingId !== null) {
@@ -229,7 +247,7 @@ class Index extends Component
 
     private function resetForm(): void
     {
-        $this->reset(['editingId', 'showForm', 'name', 'shortName', 'color', 'email', 'receiptTitle', 'receiptIntro']);
+        $this->reset(['editingId', 'showForm', 'name', 'shortName', 'color', 'email', 'receiptTitle', 'receiptIntro', 'vatLiable', 'vatId', 'address']);
         $this->resetErrorBag();
     }
 

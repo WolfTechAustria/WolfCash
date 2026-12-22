@@ -25,6 +25,9 @@ class Index extends Component
     /** Verein, dem der Umsatz gehört (leer = Standardverein). */
     public ?int $club_id = null;
 
+    /** Umsatzsteuersatz (Pflicht; Produkte können abweichen). */
+    public ?string $tax_rate = null;
+
     public ?int $editingId = null;
 
     public ?int $filterGroupId = null;
@@ -47,6 +50,16 @@ class Index extends Component
 
             'club_id'
             => 'nullable|exists:clubs,id',
+
+            'tax_rate' => ['required', Rule::in(array_keys(\App\Support\TaxRate::options()))],
+        ];
+    }
+
+    protected function messages(): array
+    {
+        return [
+            'tax_rate.required' => 'Bitte einen Steuersatz wählen.',
+            'tax_rate.in' => 'Bitte einen gültigen Steuersatz wählen.',
         ];
     }
 
@@ -77,6 +90,7 @@ class Index extends Component
             'printer_id' => $this->printer_id,
             'production_station_id' => $this->production_station_id,
             'club_id' => Club::normalizeId($club),
+            'tax_rate' => (float) $this->tax_rate,
         ];
 
         if ($this->editingId) {
@@ -94,6 +108,7 @@ class Index extends Component
             'printer_id',
             'production_station_id',
             'club_id',
+            'tax_rate',
             'editingId',
         ]);
     }
@@ -108,6 +123,7 @@ class Index extends Component
         $this->printer_id = $category->printer_id;
         $this->production_station_id = $category->production_station_id;
         $this->club_id = $category->club_id;
+        $this->tax_rate = $category->tax_rate !== null ? \App\Support\TaxRate::key($category->tax_rate) : null;
     }
 
     /**
@@ -165,6 +181,7 @@ class Index extends Component
                 // Vereins-Admins wählen keinen Verein (immer der eigene)
                 'clubs' => Club::isMulti() && $this->user()->isAdmin() ? Club::ordered() : collect(),
                 'showClub' => Club::isMulti(),
+                'taxRates' => \App\Support\TaxRate::options(),
             ]
         )->layout('components.layouts.app');
     }

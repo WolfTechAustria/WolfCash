@@ -99,6 +99,32 @@
                     <span class="text-xs text-dim">Gedruckt auf Zahlungsbelegen, die dieser Verein kassiert. Leer = Überschrift und Vortext aus den Einstellungen.</span>
                     @error('receiptIntro') <span class="text-xs text-occupied">{{ $message }}</span> @enderror
                 </div>
+
+                <div class="flex flex-col gap-2 rounded-xl border border-line p-3 sm:col-span-2">
+                    <label class="flex items-center gap-2 text-sm font-medium">
+                        <input type="checkbox" wire:model.live="vatLiable" class="h-4 w-4 rounded border-line bg-surface-2 accent-accent">
+                        Umsatzsteuer ausweisen
+                    </label>
+                    <span class="text-xs text-dim">Belege zeigen dann je Position den Steuersatz und eine Aufstellung mit Netto, USt und Brutto; Berichte zeigen den Umsatz je Steuersatz. Aus lassen, wenn der Verein keine Umsatzsteuer abführt (im Zweifel den Steuerberater fragen).</span>
+
+                    @if($vatLiable)
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <div class="flex flex-col gap-1">
+                                <label for="club-vat-id" class="text-xs font-medium text-dim">UID-Nummer</label>
+                                <input id="club-vat-id" type="text" wire:model="vatId" maxlength="30" placeholder="z. B. ATU12345678"
+                                       class="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm outline-none transition focus:border-accent">
+                                @error('vatId') <span class="text-xs text-occupied">{{ $message }}</span> @enderror
+                            </div>
+                            <div class="flex flex-col gap-1">
+                                <label for="club-address" class="text-xs font-medium text-dim">Anschrift</label>
+                                <textarea id="club-address" wire:model="address" rows="2" maxlength="500" placeholder="Straße Nr.&#10;PLZ Ort"
+                                          class="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-sm outline-none transition focus:border-accent"></textarea>
+                                @error('address') <span class="text-xs text-occupied">{{ $message }}</span> @enderror
+                            </div>
+                        </div>
+                        <span class="text-xs text-dim">Anschrift und UID-Nummer stehen oben auf dem Beleg. Steht beides schon im Vortext, hier leer lassen.</span>
+                    @endif
+                </div>
             </div>
 
             <div class="mt-5 flex gap-2">
@@ -162,7 +188,12 @@
                         </td>
                     @endif
                     <td class="px-4 py-3 text-dim">{{ $club->email ?: '–' }}</td>
-                    <td class="px-4 py-3 text-dim">{{ $club->receipt_title ?: 'aus den Einstellungen' }}</td>
+                    <td class="px-4 py-3 text-dim">
+                        {{ $club->receipt_title ?: 'aus den Einstellungen' }}
+                        @if($club->vat_liable)
+                            <span class="block text-xs">mit Umsatzsteuer{{ $club->vat_id ? ' · '.$club->vat_id : '' }}</span>
+                        @endif
+                    </td>
                     <td class="px-4 py-3 text-right">
                         <div class="flex justify-end gap-2">
                             <a

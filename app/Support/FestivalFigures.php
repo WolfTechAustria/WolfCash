@@ -41,6 +41,37 @@ class FestivalFigures
     }
 
     /**
+     * Umsatz je Steuersatz und Verein (nur Vereine, die Umsatzsteuer
+     * ausweisen): bezahlte, nicht stornierte Positionen inkl. Pfand.
+     *
+     * @param  Collection<int, OrderItem>  $items
+     * @return list<array{club_id: int, rate: float, letter: string, gross: float, net: float, tax: float}>
+     */
+    public static function taxes(Collection $items): array
+    {
+        $liable = Club::ordered()->filter(fn (Club $club) => (bool) $club->vat_liable)->pluck('id')->all();
+
+        if ($liable === []) {
+            return [];
+        }
+
+        return $items
+            ->filter(fn (OrderItem $item) => $item->paid_at !== null
+                && $item->open_quantity > 0
+                && in_array(Club::resolveId($item->club_id), $liable, true))
+            ->groupBy(fn (OrderItem $item) => Club::resolveId($item->club_id))
+            ->flatMap(fn (Collection $group, $clubId) => array_map(
+                fn (array $row) => ['club_id' => (int) $clubId, ...$row],
+                TaxBreakdown::fromLines($group->map(fn (OrderItem $item) => [
+                    'gross' => (float) $item->price * $item->open_quantity,
+                    'rate' => $item->tax_rate,
+                ]))
+            ))
+            ->values()
+            ->all();
+    }
+
+    /**
      * Verkäufe zum Aktionspreis je Preisaktion: Stück, Umsatz und
      * Nachlass gegenüber dem Normalpreis.
      *

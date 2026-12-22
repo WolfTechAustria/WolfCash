@@ -163,6 +163,7 @@
         <x-club-settlement :settlement="$settlement" :filter="$club_filter" />
     @endif
 
+    <x-tax-figures :taxes="$taxes" />
     <x-festival-figures :summary="$summary" :helpers="$helpers" :tips="$tips" :promotions="$promotions" />
 
     @if($discounts !== [])

@@ -55,6 +55,16 @@
         @endif
 
         <div class="flex flex-col gap-1">
+            <label class="text-xs font-medium text-dim">Steuersatz</label>
+            <select wire:model="tax_rate" class="w-32 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm focus:border-accent focus:outline-none">
+                <option value="">Satz wählen</option>
+                @foreach($taxRates as $value => $label)
+                    <option value="{{ $value }}">{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+
+        <div class="flex flex-col gap-1">
             <label class="text-xs font-medium text-dim">Name</label>
             <input
                 type="text"
@@ -69,6 +79,14 @@
         </button>
 
     </form>
+
+    @if($errors->hasAny(['name', 'product_group_id', 'tax_rate']))
+        <div class="mb-4 rounded-lg border border-occupied/40 bg-occupied-soft px-4 py-2.5 text-sm text-occupied">
+            @foreach(['product_group_id', 'tax_rate', 'name'] as $field)
+                @error($field)<p>{{ $message }}</p>@enderror
+            @endforeach
+        </div>
+    @endif
 
     @error('delete')
     <div class="mb-4 rounded-lg border border-occupied/40 bg-occupied-soft px-4 py-2.5 text-sm text-occupied">
@@ -102,6 +120,7 @@
                     <th class="px-4 py-3 text-left font-medium">Verein</th>
                 @endif
                 <th class="px-4 py-3 text-left font-medium">Name</th>
+                <th class="px-4 py-3 text-left font-medium">Steuer</th>
                 <th class="px-4 py-3 text-right font-medium">Aktion</th>
             </tr>
             </thead>
@@ -126,6 +145,13 @@
                         <td class="px-4 py-3 text-dim">{{ \App\Models\Club::resolve($category->club_id)->label() }}</td>
                     @endif
                     <td class="px-4 py-3 font-medium">{{ $category->name }}</td>
+                    <td class="px-4 py-3">
+                        @if($category->tax_rate !== null)
+                            <span class="text-dim">{{ \App\Support\TaxRate::label($category->tax_rate) }}</span>
+                        @else
+                            <span class="text-occupied">fehlt (zählt 20 %)</span>
+                        @endif
+                    </td>
                     <td class="px-4 py-3 text-right">
                         <div class="flex justify-end gap-2">
                             <button
@@ -145,7 +171,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="6" class="px-4 py-8 text-center text-dim">Noch keine Kategorien angelegt.</td>
+                    <td colspan="8" class="px-4 py-8 text-center text-dim">Noch keine Kategorien angelegt.</td>
                 </tr>
             @endforelse
             </tbody>

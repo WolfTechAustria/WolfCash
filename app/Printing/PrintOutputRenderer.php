@@ -254,8 +254,34 @@ class PrintOutputRenderer
             $headerLines[] = 'Zahlungsbeleg';
         }
 
+        /*
+         * Umsatzsteuer nur, wenn der kassierende Verein sie ausweist
+         * (Einstellung je Verein, Snapshot im Beleg).
+         */
+        $vendor = $payload['vendor'] ?? [];
+        $showVat = ! empty($vendor['vat_liable']);
+        $taxes = $showVat ? ($payload['taxes'] ?? []) : [];
+
+        $lines = [str_repeat('=', 32)];
+
+        if ($showVat) {
+            foreach (preg_split('/\r\n|\r|\n/', (string) ($vendor['address'] ?? '')) as $addressLine) {
+                if (trim($addressLine) !== '') {
+                    $lines[] = trim($addressLine);
+                }
+            }
+
+            if (! empty($vendor['vat_id'])) {
+                $lines[] = 'UID: '.$vendor['vat_id'];
+            }
+
+            if (count($lines) > 1) {
+                $lines[] = str_repeat('-', 32);
+            }
+        }
+
         $lines = [
-            str_repeat('=', 32),
+            ...$lines,
 
             'Beleg: #'.$receiptNumber,
             'Bestellung: #'.$orderId,
@@ -340,15 +366,16 @@ class PrintOutputRenderer
                 )
             );
 
-            $lines[] = sprintf(
-                '  Summe: %s EUR',
+            $lines[] = rtrim(sprintf(
+                '  Summe: %s EUR %s',
                 number_format(
                     $lineTotal,
                     2,
                     ',',
                     '.'
-                )
-            );
+                ),
+                $showVat ? \App\Support\TaxRate::letter($item['tax_rate'] ?? null) : ''
+            ));
 
             if (! empty($item['note'])) {
                 $lines[] = '  > '.$item['note'];
@@ -375,6 +402,23 @@ class PrintOutputRenderer
         }
 
         $lines[] = 'Zahlungsart: '.$paymentMethod;
+
+        if ($taxes !== []) {
+            $money = fn (float $value) => number_format($value, 2, ',', '.');
+
+            $lines[] = str_repeat('-', 32);
+            $lines[] = sprintf('%-6s%9s%8s%9s', 'Satz', 'Netto', 'USt', 'Brutto');
+
+            foreach ($taxes as $tax) {
+                $lines[] = sprintf(
+                    '%-6s%9s%8s%9s',
+                    ($tax['letter'] ?? '?').' '.\App\Support\TaxRate::key($tax['rate'] ?? null).'%',
+                    $money((float) $tax['net']),
+                    $money((float) $tax['tax']),
+                    $money((float) $tax['gross'])
+                );
+            }
+        }
 
         $lines[] = str_repeat('=', 32);
 

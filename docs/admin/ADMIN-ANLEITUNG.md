@@ -126,7 +126,7 @@ Eingelöste Bons/Gutscheine zählen nicht zum Umsatz, sie werden bei den Zahlung
 
 **Diagramme:** Umsatz nach Stunde, Letzte 7 Tage, Zahlungsarten und Top-Produkte (mit Link zur Statistik).
 
-**Betrieb:** Geräte online (in den letzten 5 Minuten gemeldet), Geräte, die auf Freigabe warten, Druckjobs in der Warteschlange (ohne Belege mit **Kein Drucker** bzw. **Nicht gedruckt**) und fehlgeschlagene Drucke heute.
+**Betrieb:** Geräte online (in den letzten 5 Minuten gemeldet), Geräte, die auf Freigabe warten, Druckjobs in der Warteschlange (ohne Belege mit **Kein Drucker** bzw. **Nicht gedruckt**) und fehlgeschlagene Drucke heute. Haben Kategorien noch keinen Steuersatz, steht hier **Steuersätze fehlen** mit ihrer Anzahl; ein Klick öffnet die Kategorien (siehe [Steuersätze](#45-steuersatze-und-umsatzsteuer)).
 
 > ⚠️ **Achtung – „Kartenzahlung prüfen“:** Erscheint diese rote Zeile, wurde bei SumUp abgebucht, die Zahlung konnte aber nicht verbucht werden. Prüfe die Zahlung mit der angezeigten Transaktions-ID im SumUp-Dashboard und erstatte sie dort oder kassiere die Bestellung anders ab.
 
@@ -165,7 +165,7 @@ Viele Einträge bauen aufeinander auf: Ein Produkt braucht eine Kategorie, eine 
 | 2 | Drucker anlegen und **Testdruck** | Technik → Drucker |
 | 3 | Arbeitsplätze anlegen (z. B. Schank, Küche, Grill) – ohne Arbeitsplatz wird **nichts gedruckt** | Technik → Arbeitsplätze |
 | 4 | Produktgruppen anlegen (z. B. Getränke, Speisen) | Produktgruppen |
-| 5 | Kategorien anlegen, Drucker und Arbeitsplatz zuordnen | Kategorien |
+| 5 | Kategorien anlegen, Drucker, Arbeitsplatz und Steuersatz zuordnen | Kategorien |
 | 6 | Produkte mit Preis, Druckmodus und Bestand anlegen | Produkte |
 | 7 | Tische und stationäre Kassen anlegen, Drucker je Kasse wählen | Tische |
 | 8 | Belegdrucker, Belegtext, Zahlungsarten und ggf. Self Ordering einstellen | Einstellungen |
@@ -218,6 +218,7 @@ Die Kategorie (Seitentitel „Produktkategorien“) bestimmt, **wo** ein Produkt
 | Drucker | nein | Bondrucker für die Bestellbons |
 | Arbeitsplatz | nein* | Station in Küche/Schank (z. B. Grill) |
 | Name | ja | z. B. „Bier“, „Vom Grill“ |
+| Steuersatz | ja | Umsatzsteuersatz der Produkte dieser Kategorie (20, 13, 10 oder 0 %), siehe [Steuersätze](#45-steuersatze-und-umsatzsteuer). Die Spalte **Steuer** der Liste zeigt ihn; „fehlt (zählt 20 %)“ heißt, dass noch kein Satz gewählt wurde. |
 | Verein | nein | nur ab zwei Vereinen: wem der Umsatz der Produkte gehört (leer = Standardverein), siehe [Mehrere Vereine](#811-mehrere-vereine). Vereins-Admins sehen das Feld nicht – ihre Kategorien gehören immer ihrem Verein. |
 
 > **Wichtig – Arbeitsplatz nicht vergessen:** Bons werden **pro Arbeitsplatz** erstellt. Eine Kategorie **ohne Arbeitsplatz** erzeugt keinen Bon und erscheint nicht am Küchenmonitor – auch wenn ein Drucker ausgewählt ist. Hat sie einen Arbeitsplatz, aber keinen Drucker, wird die Bestellung nur am Küchenmonitor angezeigt.
@@ -237,6 +238,7 @@ Vereins-Admins sehen hier nur die Produkte ihres Vereins und können nur Kategor
 1. **Name** eingeben.
 2. **Kategorie** wählen (angezeigt als „Gruppe → Kategorie“).
 3. **Preis (€)** eingeben (Bruttopreis, z. B. `4.60`).
+   Den **Steuersatz** lässt du meist auf **Wie Kategorie**. Nur wenn dieses Produkt einen anderen Satz hat als seine Kategorie, wählst du hier einen eigenen (siehe [Steuersätze](#45-steuersatze-und-umsatzsteuer)).
 4. **Druckmodus** wählen:
    - **Sammelbon** – alle Stück eines Produkts auf einem Bon (Standard).
    - **Einzelbons** – ein eigener Bon pro Stück (z. B. für Grillhendl, wenn jede Portion einzeln ausgegeben wird).
@@ -255,7 +257,7 @@ Dann bucht die Kasse zu jedem Getränk automatisch eine Pfandzeile mit derselben
 
 **Liste:** Pfandartikel tragen das Kennzeichen **Pfandartikel**, Produkte mit Pfand zeigen darunter „+ Becherpfand“.
 
-**Liste:** Pro Produkt stehen Gruppe, Kategorie, der (von der Kategorie geerbte) Drucker und Arbeitsplatz, Preis, Druckmodus, Bestand und Status. Oben filterst du nach Kategorie oder suchst nach dem Namen. Mit dem Griff **⠿** änderst du die Reihenfolge in der Kasse – das wirkt auf die gerade angezeigte (gefilterte) Liste.
+**Liste:** Pro Produkt stehen Gruppe, Kategorie, der (von der Kategorie geerbte) Drucker und Arbeitsplatz, Preis mit Steuersatz (**eigen** = eigener Satz statt dem der Kategorie), Druckmodus, Bestand und Status. Oben filterst du nach Kategorie oder suchst nach dem Namen. Mit dem Griff **⠿** änderst du die Reihenfolge in der Kasse – das wirkt auf die gerade angezeigte (gefilterte) Liste.
 
 - **Aktiv/Inaktiv:** Ein Klick auf den Status-Button schaltet um. Inaktive Produkte verschwinden aus Kasse und Self-Order-Seite, bleiben aber in allen Auswertungen erhalten.
 - **Von Küche gesperrt:** Dieses Kennzeichen erscheint, wenn die Küche den Artikel am Küchenmonitor gesperrt hat (siehe [Artikel sperren](#67-artikel-sperren-und-bestand-andern)).
@@ -295,6 +297,29 @@ Mit Preisaktionen gelten zu bestimmten Zeiten andere Preise, z. B. eine Happy Ho
 Tagesübersicht und Tagesabschluss zeigen je Aktion verkaufte Stück, Umsatz und den gewährten **Nachlass** (siehe [7.4](#74-tagesubersicht-und-tagesabschluss)).
 
 > **Hinweis:** Die Aktionen richten sich nach der Uhrzeit des Servers. Die Kachel **Systemzeit** in der [Übersicht](#23-ubersicht-dashboard) zeigt, ob sie stimmt.
+
+### 4.5 Steuersätze und Umsatzsteuer
+
+Jedes Produkt hat einen Umsatzsteuersatz: **20 %**, **13 %**, **10 %** oder **0 %**. Die Preise sind immer Bruttopreise, an ihnen ändert sich nichts.
+
+**Wo der Satz herkommt:**
+
+1. Jede [Kategorie](#42-kategorien) hat einen **Steuersatz** (z. B. Getränke 20 %, Speisen 10 %).
+2. Ein [Produkt](#43-produkte) übernimmt ihn (**Wie Kategorie**) oder bekommt einen eigenen Satz, wenn es in seiner Kategorie eine Ausnahme ist.
+3. Pfandartikel haben ihren eigenen Satz wie jedes andere Produkt. Trinkgeld hat keine Umsatzsteuer.
+
+Jede Bestellposition merkt sich ihren Satz beim Bonieren. Ändert man den Satz später, bleiben alte Belege und Berichte unverändert.
+
+> ⚠️ **Achtung:** Kategorien, die vor diesem Update angelegt wurden, haben noch **keinen** Satz und zählen so lange als 20 %. Die [Übersicht](#23-ubersicht-dashboard) zeigt dann unter **Betrieb** den Hinweis **Steuersätze fehlen**. Gehe die Kategorien durch und wähle bei jeder den richtigen Satz; welcher Satz gilt, sagt dir im Zweifel dein Steuerberater.
+
+**Umsatzsteuer ausweisen:** Ob Belege und Berichte die Umsatzsteuer zeigen, stellst du je Verein unter [Vereine](#811-mehrere-vereine) ein (Standard: aus). Viele gemeinnützige Vereine führen keine Umsatzsteuer ab – dann bleibt der Schalter aus und die Belege sehen aus wie bisher. Ist er an:
+
+- Auf dem **Zahlungsbeleg** stehen oben **Anschrift** und **UID-Nummer** des Vereins, hinter jeder Position der Buchstabe des Steuersatzes (**A** = 20 %, **B** = 10 %, **C** = 13 %, **D** = 0 %) und unten eine Aufstellung mit **Netto**, **USt** und **Brutto** je Satz.
+- [Tagesübersicht](#74-tagesubersicht-und-tagesabschluss), [Tagesabschluss](#75-tagesabschlusse) und [Veranstaltung](#78-veranstaltungen) zeigen den Abschnitt **Umsatz je Steuersatz**, bei mehreren Vereinen je Verein.
+
+> **Hinweis:** Gezählt werden bezahlte, nicht stornierte Positionen samt Pfand, ohne Trinkgeld. Netto und USt werden je Satz aus der Summe der Bruttopreise berechnet. Ob Helfer-Verpflegung, „Auf Haus“ oder eingelöste Bons umsatzsteuerlich anders zu behandeln sind, klärst du mit dem Steuerberater.
+
+> **Hinweis:** Die Steuersätze sind die Grundlage für die Registrierkassen-Signatur (RKSV), die in einer späteren Version folgt.
 
 ---
 
@@ -624,6 +649,8 @@ Alle stornierten Positionen und Teilmengen. Filter: **Zeitraum**, **Tisch**, **P
 - **Preisaktionen** – je [Preisaktion](#44-preisaktionen) verkaufte Stück, Umsatz und Nachlass gegenüber dem Normalpreis.
 - **Trinkgeld (Karte)** – Kartentrinkgeld je Kellner. Es ist nicht im Umsatz enthalten.
 
+**Umsatz je Steuersatz:** Weist mindestens ein Verein Umsatzsteuer aus, steht über diesen Abschnitten je Satz **Netto**, **USt** und **Brutto** (siehe [Steuersätze](#45-steuersatze-und-umsatzsteuer)).
+
 **Nach Gerät:** Die Tabelle zeigt je Gerät, was boniert und was kassiert wurde („Ohne Gerät“ = z. B. Self Order). Ein Klick auf eine Zeile – oder der Filter **Gerät** – zeigt nur die Werte dieses Geräts: Zahlungen = mit diesem Gerät kassiert, Umsatz und Stornos = mit diesem Gerät boniert. Praktisch für die Abrechnung mit einzelnen Kellnern.
 
 **Je Verein:** Ab zwei Vereinen zeigt die Seite je Verein den **Umsatz** und was er **bar**, mit **Karte**, per **Rechnung** und **Auf Haus** kassiert hat, darunter die **Verrechnung** (z. B. „Feuerwehr zahlt an Musikverein 12,00 €“). Der Filter **Verein** zeigt nur die Werte eines Vereins: Umsatz und Stornos = Positionen dieses Vereins, Zahlungen = vom Verein kassiert, **Bezahlt** = Umsatz des Vereins. Benutzer mit Verein sehen immer nur ihren Verein.
@@ -657,7 +684,7 @@ Liste aller abgeschlossenen Geschäftstage mit Bestellungen, Bezahlt, Bar, Karte
 - **PDF herunterladen** – Kennzahlen, verkaufte Produkte, Zahlungen und Stornos des gespeicherten Abschlusses als PDF.
 - **Per E-Mail senden** – schickt dieses PDF an die eingetragenen Empfänger (vorbelegt aus [9.6 E-Mail](#96-e-mail), mehrere Adressen durch Komma getrennt). Der Versand steht im Protokoll.
 
-Der Abschluss enthält auch Pfand, Helfer-Verpflegung, Rabatte, Preisaktionen, Kartentrinkgeld und den [Kassensturz](#77-kassensturz) aller Kellner und Kassen des Tages samt Gesamtdifferenz. Noch nicht gezählte Kassen stehen dort als „nicht gezählt“.
+Der Abschluss enthält auch den Umsatz je Steuersatz (bei Vereinen mit Umsatzsteuer), Pfand, Helfer-Verpflegung, Rabatte, Preisaktionen, Kartentrinkgeld und den [Kassensturz](#77-kassensturz) aller Kellner und Kassen des Tages samt Gesamtdifferenz. Noch nicht gezählte Kassen stehen dort als „nicht gezählt“.
 
 Ab zwei Vereinen enthält der Abschluss den Abschnitt **Je Verein** mit der Verrechnung. Links neben den Knöpfen wählst du **Alle Vereine** oder **Nur** *Verein*: Dann enthalten PDF und E-Mail nur die Positionen, Zahlungen und Stornos dieses Vereins samt seiner Verrechnung, und als Empfänger wird die **E-Mail des Kassiers** des Vereins vorgeschlagen. Benutzer mit Verein bekommen immer die Fassung ihres Vereins; auch Liste und Details zeigen ihnen nur dessen Beträge.
 
@@ -718,7 +745,7 @@ Eine Veranstaltung fasst mehrere Tage zusammen, z. B. „Zeltfest“ von Freitag
 - **Kennzahlen** über alle Tage: Verrechenbarer Umsatz, Bezahlt, Bar, Karte, Storniert, Bons, Helfer-Verpflegung und Kassensturz-Differenz.
 - **Tage** – je Tag **abgeschlossen** (Klick öffnet den Abschluss), **noch nicht abgeschlossen** oder **kein Betrieb**.
 - **Je Verein** – Umsatz und Kassiertes je Verein und die **Verrechnung über das ganze Fest**: Zahlungen in beide Richtungen werden gegeneinander aufgerechnet, sodass nur noch eine Überweisung je Vereinspaar bleibt.
-- Pfand, Helfer, Preisaktionen, Kartentrinkgeld, **Rabatte nach Begründung**, **Kassensturz** je Tag und Kellner sowie die **verkauften Produkte**.
+- **Umsatz je Steuersatz** (bei Vereinen mit Umsatzsteuer), Pfand, Helfer, Preisaktionen, Kartentrinkgeld, **Rabatte nach Begründung**, **Kassensturz** je Tag und Kellner sowie die **verkauften Produkte**.
 
 **PDF herunterladen** und **Per E-Mail senden** funktionieren wie beim [Tagesabschluss](#75-tagesabschlusse). Mit **Alle Vereine** / **Nur** *Verein* wählst du die Fassung für einen Verein; als Empfänger wird dann die E-Mail des Kassiers vorgeschlagen. Benutzer mit Verein sehen immer nur ihren Verein. Der Versand steht im Protokoll.
 
@@ -945,6 +972,8 @@ Fehlgeschlagene Sicherungen werden oben rot mit der Fehlermeldung angezeigt. All
 
 <!-- seite: admin.clubs -->
 
+> **Hinweis:** Auch mit nur einem Verein findest du hier den Standardverein. Dort stellst du ein, ob die Umsatzsteuer ausgewiesen wird (siehe [Steuersätze](#45-steuersatze-und-umsatzsteuer)).
+
 Nutzen mehrere Vereine dasselbe System – abwechselnd mit eigenen Veranstaltungen oder gemeinsam auf einem Fest (z. B. Bar = Feuerwehr, Küche = Musikverein) –, legst du sie unter **Vereine** an. Beim Update auf diese Version wurde automatisch ein **Standardverein** angelegt, dem alle bisherigen Daten gehören. Solange es nur einen Verein gibt, bleibt die Kasse unverändert.
 
 **Verein anlegen** öffnet das Formular:
@@ -956,6 +985,7 @@ Nutzen mehrere Vereine dasselbe System – abwechselnd mit eigenen Veranstaltung
 | Farbe | Kennfarbe in Listen und in der Abrechnung |
 | E-Mail des Kassiers | wird beim Versenden des Tagesabschlusses vorgeschlagen, mehrere mit Komma trennen |
 | Belegkopf – Überschrift / Vortext | auf Zahlungsbelegen, die dieser Verein kassiert; leer = aus den [Einstellungen](#93-zahlungsbelege) |
+| Umsatzsteuer ausweisen | Belege und Berichte zeigen Steuersätze und Umsatzsteuer (Standard: aus), siehe [Steuersätze](#45-steuersatze-und-umsatzsteuer). Nur mit Haken erscheinen **UID-Nummer** (z. B. ATU12345678) und **Anschrift** – beides steht dann oben auf dem Beleg. Stehen sie schon im Vortext, leer lassen. |
 
 **So wird abgerechnet:**
 
@@ -1015,7 +1045,7 @@ Tischnummer und Produkte auf Produktions-, Storno- und Selbstbedienungsbons lass
 | **Überschrift auf dem Zahlungsbeleg** | max. 32 Zeichen, leer = „Zahlungsbeleg“ | – |
 | **Vortext** | max. 300 Zeichen, z. B. Veranstaltung, Adresse, UID; Zeilenumbrüche werden übernommen | – |
 
-Bei mehreren Vereinen kann jeder Verein unter [Vereine](#811-mehrere-vereine) einen eigenen **Belegkopf** haben; er ersetzt Überschrift und Vortext auf den Belegen, die dieser Verein kassiert.
+Bei mehreren Vereinen kann jeder Verein unter [Vereine](#811-mehrere-vereine) einen eigenen **Belegkopf** haben; er ersetzt Überschrift und Vortext auf den Belegen, die dieser Verein kassiert. Ob der Beleg die Umsatzsteuer ausweist, stellst du ebenfalls dort je Verein ein (siehe [Steuersätze](#45-steuersatze-und-umsatzsteuer)).
 
 Die Belegvorschau zeigt das Ergebnis. Empfehlung für Vereinsfeste: automatischen Belegdruck **aus**, manuellen Belegdruck **ein** – so wird nur auf Wunsch des Gastes gedruckt.
 
@@ -1173,8 +1203,8 @@ Diese Vorgänge laufen ohne Zutun:
 - **Geräte** lassen sich nicht löschen, nur sperren.
 - **Tagesabschluss sperrt den aktuellen Tag** bis Mitternacht.
 - **Storno einer Kartenzahlung:** Der Betrag wird nicht automatisch an die Karte erstattet – bitte über SumUp zurückzahlen.
-- **Keine Registrierkassen-Signatur (RKSV):** WolfCash erstellt keine signierten Belege und keinen RKSV-Nullbeleg. Der Tagesabschluss ist ein interner Bericht. Kläre mit deinem Steuerberater, ob das für deinen Einsatz ausreicht.
-- **Anmeldung:** Kein Abmelde-Button, kein „Passwort vergessen“, keine Zwei-Faktor-Anmeldung.
+- **Keine Registrierkassen-Signatur (RKSV):** WolfCash erstellt noch keine signierten Belege und keinen RKSV-Nullbeleg; die [Steuersätze](#45-steuersatze-und-umsatzsteuer) sind der erste Schritt dorthin. Der Tagesabschluss ist ein interner Bericht. Kläre mit deinem Steuerberater, ob das für deinen Einsatz ausreicht.
+- **Anmeldung:** Kein Abmelde-Button, keine Zwei-Faktor-Anmeldung. **Passwort vergessen?** funktioniert nur mit eingerichtetem Mailserver.
 - **Bestellübersicht:** Die Summen oben gelten nur für die aktuelle Seite.
 
 ---

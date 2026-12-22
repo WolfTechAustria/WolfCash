@@ -82,6 +82,19 @@
             >
         </div>
 
+        <div class="flex flex-col gap-1">
+            <label class="text-xs font-medium text-dim">Steuersatz</label>
+            <select wire:model="tax_rate" class="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm focus:border-accent focus:outline-none">
+                <option value="">Wie Kategorie</option>
+                @foreach($taxRates as $value => $label)
+                    <option value="{{ $value }}">{{ $label }}</option>
+                @endforeach
+            </select>
+            @error('tax_rate')
+                <span class="text-xs text-occupied">{{ $message }}</span>
+            @enderror
+        </div>
+
         <div class="flex items-end gap-2 pb-2.5">
             <label class="flex items-center gap-2 text-sm">
                 <input type="checkbox" wire:model="is_active" class="h-4 w-4 rounded border-line bg-surface-2 accent-accent">
@@ -164,7 +177,12 @@
                     <td class="px-4 py-3 text-dim">{{ $product->category?->name }}</td>
                     <td class="px-4 py-3 text-dim">{{ $product->category?->printer?->name }}</td>
                     <td class="px-4 py-3 text-dim">{{ $product->category?->productionStation?->name }}</td>
-                    <td class="px-4 py-3 text-right font-display tabular-nums">{{ number_format($product->price, 2, ',', '.') }} €</td>
+                    <td class="px-4 py-3 text-right font-display tabular-nums">
+                        {{ number_format($product->price, 2, ',', '.') }} €
+                        <span class="block font-sans text-xs {{ $product->tax_rate === null && $product->category?->tax_rate === null ? 'text-occupied' : 'text-dim' }}" title="{{ $product->tax_rate !== null ? 'Eigener Steuersatz' : 'Steuersatz der Kategorie' }}">
+                            {{ \App\Support\TaxRate::label(\App\Support\TaxRate::forProduct($product)) }}@if($product->tax_rate !== null) · eigen @endif
+                        </span>
+                    </td>
                     <td class="px-4 py-3 text-dim">
                         @if($product->print_mode === 'grouped') Sammelbon @endif
                         @if($product->print_mode === 'split') Einzelbons @endif

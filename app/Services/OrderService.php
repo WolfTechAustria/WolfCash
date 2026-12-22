@@ -122,6 +122,9 @@ class OrderService
                     'price_promotion_id' => $item['price_promotion_id'] ?? null,
                     'promotion_name' => $item['promotion_name'] ?? null,
 
+                    // Steuersatz der Self-Order übernehmen, sonst aus dem Produkt
+                    ...(array_key_exists('tax_rate', $item) ? ['tax_rate' => $item['tax_rate']] : []),
+
                     'note' =>
                         $item['note']
                         ?? null,
