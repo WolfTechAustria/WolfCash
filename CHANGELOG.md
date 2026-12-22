@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.8.0 (2026-12-22)
+
+RKSV Phase A: Steuersätze je Kategorie/Produkt, Umsatzsteuer je Verein, USt-Aufstellung auf Beleg und in Berichten
+
+- RKSV Phase A: Steuersätze je Kategorie/Produkt und Umsatzsteuer je Verein
+
 ## v2.7.5 (2026-12-21)
 
 Schreibrechte nach Updates reparieren (Logo-Upload)
