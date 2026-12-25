@@ -56,7 +56,7 @@ Nutzen mehrere Vereine das System (siehe [Mehrere Vereine](#811-mehrere-vereine)
 | Zuordnung | Darf |
 |---|---|
 | **Admin ohne Verein** (Gesamt-Admin) | alles wie oben, für alle Vereine |
-| **Admin mit Verein** (Vereins-Admin) | **Vereine**, **RKSV**, **Kartenterminals** und die **Speisekarte** (Produktgruppen, Kategorien, Produkte) nur für den eigenen Verein; Berichte nur für den eigenen Verein. Geräte, Tische, Drucker, Benutzer, Einstellungen usw. bleiben beim Gesamt-Admin. |
+| **Admin mit Verein** (Vereins-Admin) | **Vereine**, **RKSV**, **Buchhaltungs-Export**, **Kartenterminals** und die **Speisekarte** (Produktgruppen, Kategorien, Produkte) nur für den eigenen Verein; Berichte nur für den eigenen Verein. Geräte, Tische, Drucker, Benutzer, Einstellungen usw. bleiben beim Gesamt-Admin. |
 | **Mitarbeiter mit Verein** | den Betrieb wie ein Mitarbeiter, Übersicht, Tagesübersicht, Tagesabschlüsse und Verkaufsstatistik aber nur für den eigenen Verein |
 
 > **Hinweis:** Den **Tagesabschluss durchführen** können nur Benutzer ohne Verein, weil er alle Vereine gemeinsam abschließt.
@@ -94,13 +94,13 @@ Die Menüleiste links ist in Bereiche gegliedert (Mitarbeiter sehen nur die Betr
 | *(oben)* | Übersicht |
 | **Speisekarte** | Produkte, Kategorien, Produktgruppen, Preisaktionen |
 | **Betrieb** | Bestellungen, Stornos, Kassensturz, Helfer, Trainingsmodus, Nachrichten, Druckjobs |
-| **Auswertungen** | Tagesübersicht, Tagesabschlüsse, Kellner-Endauswertung, Veranstaltungen, Verkaufsstatistik |
+| **Auswertungen** | Tagesübersicht, Tagesabschlüsse, Kellner-Endauswertung, Veranstaltungen, Verkaufsstatistik, Buchhaltungs-Export |
 | **Ausstattung** | Tische, Geräte, Drucker, Arbeitsplätze, Kartenterminals |
 | **Verwaltung** | Vereine, RKSV, Benutzer, Protokoll, Datensicherung, Updates |
 | **Hilfe** | Anleitung (diese Seite) |
 | **Gefahrenzone** | System zurücksetzen (rot) |
 
-Das Menü zeigt nur eingeschaltete Funktionen: **Preisaktionen**, **Kassensturz**, **Helfer**, **Veranstaltungen** und **RKSV** schaltest du unter [Funktionen](#99-funktionen) ein und aus, **Kartenterminals** mit der [Kartenzahlung](#94-zahlungsarten). RKSV ist anfangs ausgeschaltet.
+Das Menü zeigt nur eingeschaltete Funktionen: **Preisaktionen**, **Kassensturz**, **Helfer**, **Veranstaltungen**, **RKSV** und **Buchhaltungs-Export** schaltest du unter [Funktionen](#99-funktionen) ein und aus, **Kartenterminals** mit der [Kartenzahlung](#94-zahlungsarten). RKSV und Buchhaltungs-Export sind anfangs ausgeschaltet.
 
 Unten in der Leiste sitzen der Schalter **Nachtansicht / Tagansicht** und **Einstellungen**. Ohne eigene Wahl richtet sich die Ansicht nach der Hell/Dunkel-Einstellung des Geräts bzw. Browsers und wechselt mit, wenn das Gerät z. B. abends umschaltet. Ein Tipp auf den Schalter legt die Ansicht für dieses Gerät fest; schaltest du wieder auf die Ansicht des Geräts zurück, folgt sie wieder automatisch der Geräteeinstellung. Einstellungen öffnet ein kleines Menü mit **Allgemeine Einstellungen** (nur Admins) und **Kasse öffnen**.
 
@@ -810,6 +810,43 @@ Unter **Auswertungen → Kellner-Endauswertung** siehst du je Kellner, was er bo
 
 > **Hinweis:** Boniert und Kassiert können sich unterscheiden: Kassiert ein Kollege den Tisch, zählt der Umsatz bei ihm, das Bonieren aber beim ersten Kellner. Auch Tage ohne Tagesabschluss zählen mit, [Trainingsbuchungen](#612-trainingsmodus) nicht.
 
+### 7.10 Buchhaltungs-Export
+
+<!-- seite: admin.accounting-export -->
+
+Unter **Auswertungen → Buchhaltungs-Export** lädst du die Kassenbuchungen als Datei für den Steuerberater herunter, im Format **BMD NTCS** oder **DATEV**. Die Seite ist für Admins; Vereins-Admins sehen nur ihren Verein. Zuerst unter [Funktionen](#99-funktionen) **Buchhaltungs-Export** einschalten.
+
+*[Abbildung folgt: Buchhaltungs-Export mit Buchungsübersicht]*
+
+**Einmal einrichten:** **Format und Konten** öffnen, mit dem Steuerberater durchgehen und **Speichern**. Bei mehreren Vereinen hat jeder seine eigenen Einstellungen.
+
+| Feld | Bedeutung |
+|---|---|
+| **Format** | BMD NTCS oder DATEV; beim Wechsel passen sich unveränderte Vorschläge an |
+| **Konten** | Kontonummern, auf die gebucht wird. Leere Felder brauchst du erst, wenn es dafür Buchungen gibt – die Seite meldet dann **Konto fehlt**. |
+| **Kassendifferenzen** | bucht Fehl- und Mehrbeträge aus dem [Kassensturz](#77-kassensturz); leer = nicht buchen |
+| **Steuercodes** | Code der Buchhaltung je Steuersatz |
+| **Buchungssymbol** (nur BMD) | meist „KA“ für Kassa |
+| **Beraternummer**, **Mandantennummer**, **Sachkontenlänge**, **Wirtschaftsjahr beginnt im** (nur DATEV) | nennt dir der Steuerberater; alle Konten müssen so viele Stellen haben wie die Sachkontenlänge |
+| **Erlöskonten sind Automatikkonten** (nur DATEV) | DATEV rechnet die Steuer bei Erlösen selbst heraus. Ohne Haken steht der Steuercode in der Datei. |
+
+> ⚠️ **Achtung:** Die vorgeschlagenen Nummern sind nur üblich, nicht verbindlich. Lass den Steuerberater die erste Datei in einen **Test-Mandanten** einlesen, bevor ihr sie echt verwendet.
+
+**Exportieren:** **Zeitraum** wählen (ein Monat oder **Benutzerdefiniert**, höchstens ein Jahr), die Buchungen in der Tabelle prüfen und **Datei herunterladen** klicken. Bei DATEV muss der Zeitraum in einem Wirtschaftsjahr liegen.
+
+**Was gebucht wird**, je Tag zusammengefasst:
+
+- **Umsatz** je Zahlungsart und Steuersatz. Führt der Verein keine Umsatzsteuer ab (**Umsatzsteuer ausweisen** ist aus, siehe [Steuersätze](#45-steuersatze-und-umsatzsteuer)), geht alles auf **Erlöse ohne Umsatzsteuer**.
+- **Pfand** als Saldo aus eingenommen und zurückgezahlt, **Trinkgeld (Karte)** ohne Steuer.
+- **Zahlungen auf Rechnung** einzeln mit dem Namen des Empfängers.
+- **Mehrere Vereine:** Kassiert ein Verein für einen anderen, läuft der Betrag bei beiden über **Verrechnung mit anderen Vereinen**.
+
+**Nicht gebucht** werden eingelöste Bons (der Umsatz zählt schon beim Bonverkauf), Helfer-Verpflegung und „Auf Haus“. Ihre Beträge stehen unter der Tabelle, damit der Steuerberater sie beurteilen kann.
+
+> **Hinweis:** Es zählen nur Tage mit [Tagesabschluss](#74-tagesubersicht-und-tagesabschluss). Fehlt einer, steht er oben unter „Ohne Tagesabschluss, nicht enthalten“.
+
+> **Hinweis:** Dieselbe Datei nicht zweimal einlesen, sonst ist alles doppelt gebucht. **Letzte Exporte** zeigt, welcher Zeitraum schon heruntergeladen wurde. Die Umsatzsteuer wird je Buchung gerundet und kann vom Tagesabschluss um einzelne Cent abweichen.
+
 ---
 
 ## 8. Technik
@@ -974,7 +1011,7 @@ Das Protokoll zeigt, wer wann was getan hat. Es wird automatisch geführt und ka
 | Küche | Position fertig, Position zurückgesetzt, Bon abgeschlossen, Druck wiederholt, Bon ohne Druck übernommen, Artikel gesperrt/Bestand |
 | Speisekarte | Produkt angelegt, geändert, gelöscht |
 | Geräte und Karten | Gerät freigegeben, gesperrt, umbenannt; Kartenterminal gekoppelt, entfernt; SumUp verbunden, getrennt |
-| Verwaltung | Einstellungen, Benutzer angelegt/geändert/gelöscht, Nachricht gesendet, Software-Update, Fehlgeschlagene Jobs, Datensicherung, System-Reset |
+| Verwaltung | Einstellungen, Buchhaltungs-Export, Benutzer angelegt/geändert/gelöscht, Nachricht gesendet, Software-Update, Fehlgeschlagene Jobs, Datensicherung, System-Reset |
 | Anmeldung | Anmeldung, Anmeldung fehlgeschlagen, Abmeldung |
 
 Rot markiert sind Eingriffe (z. B. Storno, Sperre, fehlgeschlagene Anmeldung), grün Geldflüsse. Gelöscht werden Einträge nur über [System zurücksetzen](#10-system-zurucksetzen), Bereich **Protokoll**.
@@ -1220,8 +1257,9 @@ Ganz oben in den Einstellungen schaltest du ganze Funktionen ein und aus. Was au
 | **Veranstaltungen** | kein Menüpunkt [Veranstaltungen](#78-veranstaltungen) |
 | **Kassensturz** | kein Menüpunkt [Kassensturz](#77-kassensturz) |
 | **RKSV (Registrierkasse)** | kein Menüpunkt [RKSV](#812-rksv-registrierkasse) (Standard: aus). Sobald es eine RKSV-Kasse gibt, bleibt die Funktion immer an. |
+| **Buchhaltungs-Export** | kein Menüpunkt [Buchhaltungs-Export](#710-buchhaltungs-export) (Standard: aus) |
 
-Neu eingerichtet sind alle Funktionen außer RKSV eingeschaltet. **Kartenzahlung** (mit dem Menüpunkt **Kartenterminals**) und **Self Ordering** schaltest du in ihren eigenen Abschnitten ([Zahlungsarten](#94-zahlungsarten), [Self Ordering](#95-self-ordering)).
+Neu eingerichtet sind alle Funktionen außer RKSV und Buchhaltungs-Export eingeschaltet. **Kartenzahlung** (mit dem Menüpunkt **Kartenterminals**) und **Self Ordering** schaltest du in ihren eigenen Abschnitten ([Zahlungsarten](#94-zahlungsarten), [Self Ordering](#95-self-ordering)).
 
 ---
 
@@ -1319,6 +1357,7 @@ Diese Vorgänge laufen ohne Zutun:
 - **Tagesabschluss durchführen**, ggf. **PDF exportieren**
 - Bei mehreren Vereinen: die **Verrechnung** im Abschluss begleichen und jedem Kassier die Fassung **Nur** *Verein* per E-Mail senden
 - Am letzten Festtag: unter *Veranstaltungen* die **Auswertung** prüfen und das PDF per E-Mail an die Kassiere senden
+- Für den Steuerberater: nach dem letzten Tagesabschluss unter *Buchhaltungs-Export* die **Datei herunterladen**
 - Nach der letzten Veranstaltung: unter *Datensicherung* **Jetzt sichern** und die Datei herunterladen oder per E-Mail senden
 
 ---

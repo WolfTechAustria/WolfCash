@@ -30,6 +30,7 @@ class Club extends Model
         'vat_liable',
         'vat_id',
         'address',
+        'accounting',
     ];
 
     protected function casts(): array
@@ -39,6 +40,7 @@ class Club extends Model
             'is_active' => 'boolean',
             'vat_liable' => 'boolean',
             'sort_order' => 'integer',
+            'accounting' => 'array',
         ];
     }
 

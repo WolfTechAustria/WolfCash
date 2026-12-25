@@ -80,6 +80,7 @@
                 ['route' => 'admin.waiter-reports', 'label' => 'Kellner-Endauswertung', 'icon' => 'users'],
                 ['route' => 'admin.events', 'label' => 'Veranstaltungen', 'icon' => 'calendar-days', 'feature' => 'events'],
                 ['route' => 'admin.product-reports', 'label' => 'Verkaufsstatistik', 'icon' => 'chart-bar'],
+                ['route' => 'admin.accounting-export', 'label' => 'Buchhaltungs-Export', 'icon' => 'arrow-down-tray', 'clubAdmin' => true, 'feature' => 'accounting'],
             ],
         ],
         [

@@ -25,6 +25,8 @@ final class Features
 
     public const RKSV = 'rksv';
 
+    public const ACCOUNTING = 'accounting';
+
     public const CARD_PAYMENT = 'card_payment';
 
     public const SELF_ORDERING = 'self_ordering';
@@ -58,6 +60,11 @@ final class Features
         self::RKSV => [
             'label' => 'RKSV (Registrierkasse)',
             'description' => 'Signierte Belege über A-Trust, je Verein unter Verwaltung → RKSV einzurichten.',
+            'default' => false,
+        ],
+        self::ACCOUNTING => [
+            'label' => 'Buchhaltungs-Export',
+            'description' => 'Buchungen für den Steuerberater im Format BMD NTCS oder DATEV.',
             'default' => false,
         ],
     ];

@@ -283,6 +283,10 @@ Route::middleware('auth')->group(function () {
                 ->name('admin.clubs');
 
             // RKSV: Registrierkasse je Verein (A-Trust), DEP-Export, Belege
+            Route::get('/accounting-export', \App\Livewire\Admin\AccountingExport\Index::class)
+                ->middleware('feature:accounting')
+                ->name('admin.accounting-export');
+
             Route::get('/rksv', \App\Livewire\Admin\Rksv\Index::class)
                 ->middleware('feature:rksv')
                 ->name('admin.rksv');
