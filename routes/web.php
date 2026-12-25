@@ -234,6 +234,10 @@ Route::middleware('auth')->group(function () {
             ->middleware('feature:events')
             ->name('admin.events.show');
 
+        // Endauswertung je Kellner mit Excel-Export
+        Route::get('/waiter-reports', \App\Livewire\Admin\WaiterReports\Index::class)
+            ->name('admin.waiter-reports');
+
         // Verkaufsstatistik
         Route::get(
             '/product-reports',

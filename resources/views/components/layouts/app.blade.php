@@ -77,6 +77,7 @@
             'items' => [
                 ['route' => 'admin.daily-summary', 'label' => 'Tagesübersicht', 'icon' => 'chart-pie'],
                 ['route' => 'admin.daily-closings', 'label' => 'Tagesabschlüsse', 'icon' => 'clipboard-document-check'],
+                ['route' => 'admin.waiter-reports', 'label' => 'Kellner-Endauswertung', 'icon' => 'users'],
                 ['route' => 'admin.events', 'label' => 'Veranstaltungen', 'icon' => 'calendar-days', 'feature' => 'events'],
                 ['route' => 'admin.product-reports', 'label' => 'Verkaufsstatistik', 'icon' => 'chart-bar'],
             ],

@@ -47,7 +47,7 @@ Es gibt zwei Benutzerrollen. Kellner brauchen kein eigenes Konto: Sie arbeiten a
 | Rolle | Darf |
 |---|---|
 | **Admin** | alles: Speisekarte, Tische, Drucker, Arbeitsplätze, Geräte, Kartenterminals, Benutzer, Protokoll, Updates, Einstellungen, System zurücksetzen |
-| **Mitarbeiter** | den Betrieb: Übersicht, Bestellungen (inkl. nachträglich stornieren und Belege nachdrucken), Stornos, Tagesübersicht und **Tagesabschluss**, Tagesabschlüsse, Verkaufsstatistik, Trainingsmodus, Nachrichten, Druckjobs, Kasse und Küchenmonitor |
+| **Mitarbeiter** | den Betrieb: Übersicht, Bestellungen (inkl. nachträglich stornieren und Belege nachdrucken), Stornos, Tagesübersicht und **Tagesabschluss**, Tagesabschlüsse, Kellner-Endauswertung, Verkaufsstatistik, Trainingsmodus, Nachrichten, Druckjobs, Kasse und Küchenmonitor |
 
 Menüpunkte, die nur Admins bedienen dürfen, sehen Mitarbeiter gar nicht. Auch ein direkter Aufruf wird mit „Nur für Admins.“ abgewiesen.
 
@@ -94,7 +94,7 @@ Die Menüleiste links ist in Bereiche gegliedert (Mitarbeiter sehen nur die Betr
 | *(oben)* | Übersicht |
 | **Speisekarte** | Produkte, Kategorien, Produktgruppen, Preisaktionen |
 | **Betrieb** | Bestellungen, Stornos, Kassensturz, Helfer, Trainingsmodus, Nachrichten, Druckjobs |
-| **Auswertungen** | Tagesübersicht, Tagesabschlüsse, Veranstaltungen, Verkaufsstatistik |
+| **Auswertungen** | Tagesübersicht, Tagesabschlüsse, Kellner-Endauswertung, Veranstaltungen, Verkaufsstatistik |
 | **Ausstattung** | Tische, Geräte, Drucker, Arbeitsplätze, Kartenterminals |
 | **Verwaltung** | Vereine, RKSV, Benutzer, Protokoll, Datensicherung, Updates |
 | **Hilfe** | Anleitung (diese Seite) |
@@ -783,6 +783,33 @@ Eine Veranstaltung fasst mehrere Tage zusammen, z. B. „Zeltfest“ von Freitag
 
 > ⚠️ **Achtung:** Gezählt werden nur **abgeschlossene** Tage. Steht ein Tag auf „noch nicht abgeschlossen“, fehlt er in der Auswertung – zuerst den [Tagesabschluss](#74-tagesubersicht-und-tagesabschluss) durchführen.
 
+### 7.9 Kellner-Endauswertung
+
+<!-- seite: admin.waiter-reports -->
+
+Unter **Auswertungen → Kellner-Endauswertung** siehst du je Kellner, was er boniert und kassiert hat, z. B. für die Abrechnung am Festende. Kellner ist das Gerät; eine Kasse ohne Gerät erscheint als „Name (ohne Gerät)“, Online-Bestellungen unter „Ohne Gerät (z. B. Self Order)“. Auch Mitarbeiter dürfen die Seite öffnen; Benutzer mit Verein sehen nur ihren Verein.
+
+*[Abbildung folgt: Kellner-Endauswertung mit aufgeklapptem Kellner]*
+
+- **Zeitraum** – **Heute**, **Gestern**, eine angelegte [Veranstaltung](#78-veranstaltungen) oder **Benutzerdefiniert** (Von/Bis, höchstens 31 Tage). Ab zwei Vereinen gibt es zusätzlich **Verein**.
+- **Kellner anklicken** klappt die Details auf: alle Zahlungsarten, Pfand, gewährte Rabatte, Wechselgeld und die bonierten Artikel.
+
+| Spalte | Bedeutung |
+|---|---|
+| **Boniert** | bonierte Artikel ohne Stornos, Pfand und eingelöste Bons |
+| **Storniert** | Wert der Stornos auf Positionen, die der Kellner boniert hat |
+| **Kassiert** | Umsatz, den der Kellner abgerechnet hat (alle Zahlungsarten, auch Helfer, Auf Haus und Rechnung), ohne Pfand und eingelöste Bons |
+| **Bar**, **Karte** | Zahlungen nach Zahlungsart; Bar enthält auch das Pfand |
+| **Trinkgeld (Karte)** | steht dem Kellner zu und ist nicht im Umsatz enthalten |
+| **Bar abzuliefern** | Wechselgeld + Bar |
+| **Kassensturz** | Differenz aller Zählungen im Zeitraum oder „noch nicht gezählt“, solange Bargeld offen ist |
+
+**Bar abzuliefern** und **Kassensturz** erscheinen nur, wenn der [Kassensturz](#77-kassensturz) eingeschaltet ist.
+
+**Excel exportieren** lädt eine Excel-Datei mit eigenen Blättern für **Kellner** (alle Spalten mit Summe), **Artikel** je Kellner, einzelne **Zahlungen**, **Stornos** und **Kassensturz**.
+
+> **Hinweis:** Boniert und Kassiert können sich unterscheiden: Kassiert ein Kollege den Tisch, zählt der Umsatz bei ihm, das Bonieren aber beim ersten Kellner. Auch Tage ohne Tagesabschluss zählen mit, [Trainingsbuchungen](#612-trainingsmodus) nicht.
+
 ---
 
 ## 8. Technik
@@ -1288,6 +1315,7 @@ Diese Vorgänge laufen ohne Zutun:
 
 - *Tagesübersicht*: alle **offenen Bestellungen** abkassieren
 - Unter *Kassensturz* das Bargeld jedes Kellners **zählen** und das **Protokoll (PDF)** unterschreiben lassen, danach angezeigtes **Kartentrinkgeld** bar auszahlen
+- Kellner abrechnen: unter *Kellner-Endauswertung* prüfen, ob alle gezählt sind, ggf. **Excel exportieren**
 - **Tagesabschluss durchführen**, ggf. **PDF exportieren**
 - Bei mehreren Vereinen: die **Verrechnung** im Abschluss begleichen und jedem Kassier die Fassung **Nur** *Verein* per E-Mail senden
 - Am letzten Festtag: unter *Veranstaltungen* die **Auswertung** prüfen und das PDF per E-Mail an die Kassiere senden
