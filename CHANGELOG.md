@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.10.3 (2026-12-25)
+
+Kellner-Endauswertung mit Excel-Export
+
+- Kellner-Endauswertung mit Excel-Export
+
 ## v2.10.2 (2026-12-22)
 
 Trainingsmodus: Testbon statt Produktionsbon
