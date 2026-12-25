@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.10.4 (2026-12-25)
+
+Buchhaltungs-Export für BMD und DATEV
+
+- Buchhaltungs-Export für BMD NTCS und DATEV
+
 ## v2.10.3 (2026-12-25)
 
 Kellner-Endauswertung mit Excel-Export
