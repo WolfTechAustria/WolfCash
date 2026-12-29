@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.10.6 (2026-12-29)
+
+Benutzer ohne Passwort anlegen: Die Person bekommt eine Einladung per E-Mail und vergibt ihr Passwort selbst. Links in E-Mails führen immer zur öffentlichen Adresse der Kasse.
+
+- Einladung per E-Mail für neue Benutzer ohne Passwort
+
 ## v2.10.5 (2026-12-29)
 
 Tap to Pay jetzt auch für Android-Handys (Android 11 oder neuer, mit NFC)
