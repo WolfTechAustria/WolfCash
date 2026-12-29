@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.10.5 (2026-12-29)
+
+Tap to Pay jetzt auch für Android-Handys (Android 11 oder neuer, mit NFC)
+
+- Tap to Pay am Android-Handy: Menüpunkt, Texte und Anleitung
+
 ## v2.10.4 (2026-12-25)
 
 Buchhaltungs-Export für BMD und DATEV
