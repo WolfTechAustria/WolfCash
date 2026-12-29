@@ -25,6 +25,8 @@
             Passwort speichern
         </button>
 
-        <a href="{{ route('password.request') }}" class="text-center text-xs text-dim underline hover:text-accent">Neuen Link anfordern</a>
+        @unless($invitation)
+            <a href="{{ route('password.request') }}" class="text-center text-xs text-dim underline hover:text-accent">Neuen Link anfordern</a>
+        @endunless
     </form>
 </div>

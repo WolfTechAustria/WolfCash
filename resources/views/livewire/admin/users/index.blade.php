@@ -127,6 +127,8 @@
                         Mindestens 8 Zeichen.
                         @if($editingId)
                             Leer lassen, um das bisherige Passwort zu behalten.
+                        @elseif($mailAvailable)
+                            Leer lassen: Die Person bekommt eine E-Mail und vergibt ihr Passwort selbst.
                         @endif
                     </p>
                     @error('password')
@@ -197,6 +199,9 @@
                         @if($isSelf)
                             <span class="ml-1 rounded-full bg-accent/15 px-2 py-0.5 text-xs font-medium text-accent">Du</span>
                         @endif
+                        @if($user->hasPendingInvitation())
+                            <span class="ml-1 whitespace-nowrap rounded-full bg-occupied-soft px-2 py-0.5 text-xs font-medium text-occupied" title="Hat noch kein Passwort vergeben">Einladung offen</span>
+                        @endif
                     </td>
                     <td class="px-4 py-3 text-dim">{{ $user->email }}</td>
                     <td class="px-4 py-3">
@@ -224,10 +229,10 @@
                                 <button
                                     type="button"
                                     wire:click="sendResetLink({{ $user->id }})"
-                                    wire:confirm="Link zum Zurücksetzen des Passworts an {{ $user->email }} senden?"
+                                    wire:confirm="{{ $user->hasPendingInvitation() ? 'Einladung' : 'Link zum Zurücksetzen des Passworts' }} an {{ $user->email }} senden?"
                                     class="rounded-full border border-line px-3 py-1 text-xs font-medium text-dim transition hover:border-accent hover:text-accent"
                                 >
-                                    Passwort-Link senden
+                                    {{ $user->hasPendingInvitation() ? 'Einladung erneut senden' : 'Passwort-Link senden' }}
                                 </button>
                             @endif
 

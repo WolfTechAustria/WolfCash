@@ -99,6 +99,14 @@ class User extends Authenticatable
         return $this->belongsTo(Club::class);
     }
 
+    /**
+     * Eingeladen, hat aber noch kein Passwort vergeben.
+     */
+    public function hasPendingInvitation(): bool
+    {
+        return $this->invited_at !== null;
+    }
+
     public function roleLabel(): string
     {
         if ($this->isClubAdmin()) {
@@ -117,6 +125,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'invited_at' => 'datetime',
             'password' => 'hashed',
         ];
     }

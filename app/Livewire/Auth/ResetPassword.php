@@ -9,12 +9,16 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * Neues Passwort über den Link aus der E-Mail festlegen.
+ * Neues Passwort über den Link aus der E-Mail festlegen (Passwort
+ * vergessen oder Einladung).
  */
 class ResetPassword extends Component
 {
     #[Locked]
     public string $token = '';
+
+    #[Locked]
+    public bool $invitation = false;
 
     public string $email = '';
 
@@ -22,9 +26,10 @@ class ResetPassword extends Component
 
     public string $password_confirmation = '';
 
-    public function mount(string $token): void
+    public function mount(string $token, bool $invitation = false): void
     {
         $this->token = $token;
+        $this->invitation = $invitation;
         $this->email = (string) request()->query('email', '');
     }
 
@@ -40,18 +45,20 @@ class ResetPassword extends Component
             'password.min' => 'Das Passwort muss mindestens 8 Zeichen haben.',
         ]);
 
-        $status = $reset->reset($this->email, $this->token, $this->password);
+        $status = $reset->reset($this->email, $this->token, $this->password, $this->invitation);
 
         if ($status !== Password::PASSWORD_RESET) {
             $this->addError('email', match ($status) {
                 Password::RESET_THROTTLED => 'Bitte kurz warten und erneut versuchen.',
-                default => 'Der Link ist ungültig oder abgelaufen. Bitte einen neuen Link anfordern.',
+                default => $this->invitation
+                    ? 'Die Einladung ist ungültig, abgelaufen oder wurde schon verwendet. Bitte einen Administrator um eine neue.'
+                    : 'Der Link ist ungültig oder abgelaufen. Bitte einen neuen Link anfordern.',
             });
 
             return null;
         }
 
-        session()->flash('status', 'Dein Passwort wurde geändert. Du kannst dich jetzt anmelden.');
+        session()->flash('status', 'Dein Passwort wurde '.($this->invitation ? 'gespeichert' : 'geändert').'. Du kannst dich jetzt anmelden.');
 
         return redirect()->route('login');
     }

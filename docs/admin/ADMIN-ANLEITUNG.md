@@ -991,7 +991,11 @@ Mit **Status prüfen** siehst du, ob das Terminal online ist und wie voll der Ak
 | E-Mail (Anmeldename) | muss eindeutig sein |
 | Rolle | **Admin** oder **Mitarbeiter** (siehe [Rollen und Rechte](#12-rollen-und-rechte)) |
 | Verein | nur bei mehreren Vereinen: **Alle Vereine** oder ein Verein. Mit Verein sieht der Benutzer Berichte nur für diesen Verein; ein Admin mit Verein ist **Vereins-Admin**. |
-| Passwort / Passwort wiederholen | mindestens 8 Zeichen; beim Bearbeiten leer lassen = Passwort bleibt |
+| Passwort / Passwort wiederholen | mindestens 8 Zeichen. Beim Anlegen leer lassen = die Person bekommt eine **Einladung** per E-Mail; beim Bearbeiten leer lassen = Passwort bleibt |
+
+**Einladung per E-Mail:** Legst du einen Benutzer ohne Passwort an, bekommt er eine E-Mail mit einem Link und vergibt sein Passwort selbst. Der Link gilt 7 Tage und nur einmal. Bis dahin steht neben dem Namen **Einladung offen**, und die Person kann sich noch nicht anmelden. **Einladung erneut senden** schickt einen neuen Link, der alte gilt dann nicht mehr.
+
+> **Hinweis:** Einladungen brauchen einen eingerichteten [Mailserver](#96-e-mail). Ohne ihn ist das Passwort beim Anlegen Pflicht. Der Link führt immer zur öffentlichen Adresse des Kassensystems.
 
 **Bearbeiten** ändert Name, E-Mail, Rolle oder Passwort. **Passwort-Link senden** schickt der Person nach Rückfrage einen Link, mit dem sie ihr Passwort selbst neu festlegt (siehe [Anmelden](#21-anmelden)) – so musst du kein Passwort weitergeben. Der Knopf erscheint nur, wenn der [Mailserver](#96-e-mail) eingerichtet ist. **Löschen** fragt nach – die Person kann sich danach nicht mehr anmelden, ihre offenen Sitzungen werden sofort beendet. Bestellungen, Zahlungen und Stornos bleiben erhalten, im Protokoll bleibt der Name sichtbar.
 
@@ -1219,7 +1223,7 @@ Beim Speichern mit aktivem Self Ordering werden fehlende QR-Codes automatisch er
 
 ### 9.6 E-Mail
 
-Mailserver für den Versand des Tagesabschlusses, der Veranstaltungsauswertung und der Links zum Zurücksetzen des Passworts. Der Bereich hat einen eigenen Knopf **E-Mail-Einstellungen speichern**. Die Zugangsdaten (SMTP) bekommst du von deinem E-Mail-Anbieter.
+Mailserver für den Versand des Tagesabschlusses, der Veranstaltungsauswertung, der Einladungen neuer Benutzer und der Links zum Zurücksetzen des Passworts. Der Bereich hat einen eigenen Knopf **E-Mail-Einstellungen speichern**. Die Zugangsdaten (SMTP) bekommst du von deinem E-Mail-Anbieter.
 
 | Einstellung | Bedeutung |
 |---|---|

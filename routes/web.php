@@ -102,6 +102,10 @@ Route::view('/passwort-vergessen', 'auth.forgot-password')->name('password.reque
 Route::get('/passwort-zuruecksetzen/{token}', fn (string $token) => view('auth.reset-password', ['token' => $token]))
     ->name('password.reset');
 
+// Einladung neuer Benutzer: gleiche Seite, Link gilt länger
+Route::get('/einladung/{token}', fn (string $token) => view('auth.reset-password', ['token' => $token, 'invitation' => true]))
+    ->name('password.invitation');
+
 
 /*
 |--------------------------------------------------------------------------

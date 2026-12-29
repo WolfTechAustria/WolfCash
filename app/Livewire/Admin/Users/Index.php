@@ -7,7 +7,9 @@ use App\Models\ActivityLog;
 use App\Models\Club;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\PasswordResetService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Livewire\Component;
@@ -53,11 +55,15 @@ class Index extends Component
                 Rule::unique('users', 'email')->ignore($this->editingId),
             ],
             /*
-             * Beim Bearbeiten optional: leer lassen behält das
-             * bisherige Passwort.
+             * Leer lassen: beim Bearbeiten bleibt das bisherige Passwort,
+             * beim Anlegen kommt eine Einladung per E-Mail. Ohne
+             * Mailserver ist es beim Anlegen Pflicht.
              */
             'password' => [
-                $this->editingId ? 'nullable' : 'required',
+                $this->editingId || app(PasswordResetService::class)->mailAvailable()
+                    ? 'required_with:password_confirmation'
+                    : 'required',
+                'nullable',
                 'confirmed',
                 Password::min(8),
             ],
@@ -69,6 +75,8 @@ class Index extends Component
         return [
             'email.unique' => 'Diese E-Mail-Adresse wird bereits verwendet.',
             'password.confirmed' => 'Die Passwörter stimmen nicht überein.',
+            'password.required_with' => 'Die Passwörter stimmen nicht überein.',
+            'password.required' => 'Bitte ein Passwort vergeben. Eine Einladung per E-Mail ist erst möglich, wenn der E-Mail-Versand eingerichtet ist (Einstellungen → E-Mail).',
         ];
     }
 
@@ -97,7 +105,7 @@ class Index extends Component
         $this->resetForm();
     }
 
-    public function save(ActivityLogger $logger): void
+    public function save(ActivityLogger $logger, PasswordResetService $passwords): void
     {
         $this->email = mb_strtolower(trim($this->email));
         $this->name = trim($this->name);
@@ -139,6 +147,11 @@ class Index extends Component
 
                 $user->update($data);
 
+                // Admin hat das Passwort vergeben: Einladung ist erledigt
+                if (isset($data['password'])) {
+                    $user->forceFill(['invited_at' => null])->save();
+                }
+
                 return true;
             });
 
@@ -164,7 +177,12 @@ class Index extends Component
 
             $message = 'Benutzer '.$user->name.' wurde gespeichert.';
         } else {
-            $user = User::create($data);
+            $invite = $this->password === '';
+
+            // Bis die Person selbst eines vergibt: zufällig, kennt niemand
+            $user = new User($data + ['password' => Str::random(64)]);
+            $user->forceFill(['invited_at' => $invite ? now() : null])->save();
+
 
             $logger->log(
                 ActivityLog::USER_CREATED,
@@ -173,6 +191,17 @@ class Index extends Component
             );
 
             $message = 'Benutzer '.$user->name.' wurde angelegt.';
+
+            if ($invite) {
+                if (! $passwords->sendInvitation($user, auth()->id())) {
+                    $this->resetForm();
+                    $this->addError('delete', $message.' Die Einladung an '.$user->email.' konnte aber nicht gesendet werden. Details stehen im Fehlerprotokoll. Mit „Einladung erneut senden“ versuchst du es noch einmal.');
+
+                    return;
+                }
+
+                $message .= ' Die Einladung ist an '.$user->email.' unterwegs.';
+            }
         }
 
         $this->resetForm();
@@ -182,8 +211,9 @@ class Index extends Component
 
     /**
      * Link zum Zurücksetzen per E-Mail, statt selbst ein Passwort zu vergeben.
+     * Wer noch keines hat, bekommt die Einladung noch einmal.
      */
-    public function sendResetLink(int $id, \App\Services\PasswordResetService $reset): void
+    public function sendResetLink(int $id, PasswordResetService $reset): void
     {
         $this->resetErrorBag('delete');
 
@@ -195,13 +225,19 @@ class Index extends Component
             return;
         }
 
-        if (! $reset->sendLink($user->email, auth()->id())) {
+        $invited = $user->hasPendingInvitation();
+
+        $sent = $invited
+            ? $reset->sendInvitation($user, auth()->id())
+            : $reset->sendLink($user->email, auth()->id());
+
+        if (! $sent) {
             $this->addError('delete', 'Die E-Mail an '.$user->email.' konnte nicht gesendet werden. Details stehen im Fehlerprotokoll.');
 
             return;
         }
 
-        session()->flash('userSaved', 'Link zum Zurücksetzen des Passworts an '.$user->email.' gesendet.');
+        session()->flash('userSaved', ($invited ? 'Einladung' : 'Link zum Zurücksetzen des Passworts').' an '.$user->email.' gesendet.');
     }
 
     public function delete(int $id, ActivityLogger $logger): void
