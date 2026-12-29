@@ -111,6 +111,31 @@ class FloorDeviceGateTest extends TestCase
             ->assertDontSee('user-scalable=no');
     }
 
+    public function test_tap_to_pay_menu_item_depends_on_platform(): void
+    {
+        $device = $this->device(DeviceStatus::Approved);
+        $open = "JSON.stringify({ type: 'OPEN_TAP_TO_PAY' })";
+        $page = fn () => $this->withSession(['mobile_device_id' => $device->id])->get('/pos')->assertOk();
+
+        $page()->assertDontSee($open, false);
+
+        // iPhone: immer sichtbar.
+        $device->update(['platform' => 'ios']);
+        $page()
+            ->assertSee($open, false)
+            ->assertDontSee('data-tap-to-pay-menu', false);
+
+        // Android: ausgeblendet, bis die App das Gerät als geeignet meldet.
+        $device->update(['platform' => 'android']);
+        $page()
+            ->assertSee($open, false)
+            ->assertSeeInOrder(['style="display: none;"', 'data-tap-to-pay-menu='], false)
+            ->assertSee("type: 'TAP_TO_PAY_STATUS_REQUEST'", false);
+
+        Setting::putValue(Setting::CARD_PAYMENT_ENABLED, false);
+        $page()->assertDontSee($open, false);
+    }
+
     public function test_mobile_app_has_no_leave_button_and_no_zoom(): void
     {
         $device = $this->device(DeviceStatus::Approved);

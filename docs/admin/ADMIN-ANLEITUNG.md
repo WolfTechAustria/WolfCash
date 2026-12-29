@@ -443,7 +443,7 @@ Oben stehen **Gesamt**, **Bezahlt**, **Offen** und **Auswahl**.
 |---|---|---|
 | **Bar** | Auswahl · Bar / Rest · Bar | immer verfügbar |
 | **Karte** | Auswahl · Karte / Rest · Karte | Kartenzahlung eingeschaltet, SumUp-Terminal gekoppelt |
-| **Tap to Pay** | Auswahl · Tap to Pay / Rest · Tap to Pay (ganz oben) | WolfCash-App am iPhone, SumUp verbunden, einmalig von einem Admin aktiviert |
+| **Tap to Pay** | Auswahl · Tap to Pay / Rest · Tap to Pay (ganz oben) | WolfCash-App am iPhone oder am Android-Handy (ab Android 11, mit NFC), SumUp verbunden; am iPhone einmalig von einem Admin aktiviert |
 | **Bon** | Auswahl · Bon / Rest · Bon | „Bon / Gutschein“ eingeschaltet, nicht an der Stationärkasse |
 | **Helfer** | Helfer → Auswahl · Helfer / Rest · Helfer | mindestens ein aktiver [Helfer](#610-helfer-und-helferkarten) und die [Funktion](#99-funktionen) **Helfer** eingeschaltet |
 
@@ -459,7 +459,7 @@ Trinkgeld ist **kein Umsatz**. Es gehört dem Kellner, der kassiert hat: Tagesü
 
 > **Hinweis:** Die Kamera funktioniert nur, wenn WolfCash über HTTPS aufgerufen wird. Sonst bleiben Hand-Scanner oder Eintippen.
 
-> **Hinweis:** Meldet die App, dass Tap to Pay gerade nicht geht, steht unter den Buttons **Tap to Pay nicht verfügbar:** mit dem Grund (z. B. SumUp-Anmeldung fehlgeschlagen). **Erneut prüfen** fragt die App noch einmal. Die Tap-to-Pay-Buttons bleiben dabei sichtbar und zeigen beim Antippen den Grund. Ist Tap to Pay noch nicht aktiviert, startet der Button die Aktivierung: ein Admin bestätigt mit E-Mail und Passwort, dann folgen Apples Nutzungsbedingungen und eine kurze Anleitung (siehe SUMUP-EINRICHTUNG.md). Im Kassenmenü ⋮ → **Tap to Pay** stehen Status, Aktivierung und Anleitung.
+> **Hinweis:** Meldet die App, dass Tap to Pay gerade nicht geht, steht unter den Buttons **Tap to Pay nicht verfügbar:** mit dem Grund (z. B. SumUp-Anmeldung fehlgeschlagen). **Erneut prüfen** fragt die App noch einmal. Die Tap-to-Pay-Buttons bleiben dabei sichtbar und zeigen beim Antippen den Grund. Ist Tap to Pay am iPhone noch nicht aktiviert, startet der Button die Aktivierung: ein Admin bestätigt mit E-Mail und Passwort, dann folgen Apples Nutzungsbedingungen und eine kurze Anleitung (siehe SUMUP-EINRICHTUNG.md). Am Android-Handy ist keine Aktivierung nötig. Im Kassenmenü ⋮ → **Tap to Pay** stehen Status und Anleitung, am iPhone auch die Aktivierung; am Android-Handy erscheint der Punkt nur, wenn das Gerät Tap to Pay unterstützt.
 
 **Kartenzahlung:** Während die Zahlung läuft, liegt ein Fenster **Kartenzahlung läuft** mit dem Betrag über der Abrechnung. Ist sie durch, erscheint kurz **Kartenzahlung erfolgreich**; wird sie abgebrochen oder abgelehnt, erscheint ein großes rotes X **Zahlung abgebrochen**; bei anderen Problemen **Zahlung nicht abgeschlossen**. Beide bleiben mit dem Grund stehen, bis **OK** getippt wird. WolfCash schickt den Betrag an das Terminal dieses Geräts (oder an das einzige vorhandene) und zeigt „Bitte am Terminal … bezahlen“. Bei Tap to Pay hält der Gast Karte oder Handy an das Kassengerät. **Abbrechen** stoppt den Vorgang. Wird abgebrochen oder abgelehnt, erscheint „Es wurde nichts abgebucht.“ Wurde abgebucht, aber die Buchung schlägt fehl, erstattet WolfCash automatisch oder meldet die Zahlung in der Übersicht unter „Kartenzahlung prüfen“.
 

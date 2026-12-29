@@ -1,6 +1,6 @@
 # SumUp einrichten (Kartenterminals und Tap to Pay)
 
-Diese Anleitung verbindet WolfCash mit einem SumUp-Konto. Danach kann die Kasse Kartenzahlungen über SumUp-Solo-Terminals annehmen und – mit der WolfCash-App – direkt am iPhone über **Tap to Pay**.
+Diese Anleitung verbindet WolfCash mit einem SumUp-Konto. Danach kann die Kasse Kartenzahlungen über SumUp-Solo-Terminals annehmen und – mit der WolfCash-App – direkt am iPhone oder Android-Handy über **Tap to Pay**.
 
 Alle Einstellungen in WolfCash liegen unter **Admin → Kartenterminals**.
 
@@ -64,6 +64,14 @@ Die Verbindung gilt dauerhaft; WolfCash erneuert die Zugriffe selbst. Über **Tr
 - Beim Abrechnen stehen **Auswahl · Tap to Pay** und **Rest · Tap to Pay** ganz oben. Geht Tap to Pay gerade nicht, nennt der Knopf den Grund (z. B. iOS aktualisieren).
 - Die Anleitung (Karte antippen, Wallets, PIN-Eingabe) gibt es jederzeit im Kassenmenü ⋮ → **Tap to Pay**.
 
+## 6. Tap to Pay am Android-Handy
+
+- Handy mit NFC und Android 11 oder neuer, WolfCash-App installiert und mit der Kasse verbunden. Auf anderen Android-Geräten bietet die Kasse Tap to Pay nicht an.
+- Eine Aktivierung wie am iPhone gibt es nicht: Ist SumUp verbunden, ist das Handy bereit.
+- **NFC** muss eingeschaltet sein, **USB-Debugging** und die **Entwickleroptionen** müssen ausgeschaltet sein, sonst kann SumUp die Zahlung ablehnen.
+- Beim Abrechnen stehen **Auswahl · Tap to Pay** und **Rest · Tap to Pay** ganz oben. Der Gast hält die Karte an die Rückseite des Handys, dort wo die NFC-Antenne sitzt.
+- SumUp prüft die Sicherheit des Geräts. Stuft es ein Handy als nicht sicher ein (z. B. gerootet), ist Tap to Pay darauf nicht möglich.
+
 ## Fehlersuche
 
 | Problem | Ursache / Lösung |
@@ -74,4 +82,4 @@ Die Verbindung gilt dauerhaft; WolfCash erneuert die Zugriffe selbst. Über **Tr
 | „Das angemeldete SumUp-Konto (…) ist nicht das eingerichtete Konto (…)“ | Mit dem Konto anmelden, dessen Händlercode unter SumUp-Zugangsdaten eingetragen ist (dem Konto der Kartenterminals). |
 | „Kartenzahlung läuft“ bleibt stehen, obwohl am iPhone „Zahlung erfolgreich“ kam | Die Zahlung liegt auf einem anderen SumUp-Konto als dem verbundenen. Im SumUp-Dashboard nach dem Transaktionscode vom Beleg suchen; Händlercode, API-Key und Verbindung auf dieses Konto vereinheitlichen. Die Zahlung in SumUp erstatten. |
 | „SumUp am iPhone ist mit Konto … angemeldet, die Kasse mit …“ | Das SumUp-Konto am iPhone passt nicht zum verbundenen Konto, die App kassiert deshalb nicht. App ganz schließen und neu öffnen; bleibt die Meldung, die Verbindung trennen und mit dem richtigen Konto neu verbinden. |
-| Tap to Pay wird in der Kasse nicht angeboten | Verbindung, Affiliate Key und App-ID prüfen; iPhone-Modell und iOS-Version prüfen; Unterkonten werden nicht unterstützt. |
+| Tap to Pay wird in der Kasse nicht angeboten | Verbindung, Affiliate Key und App-ID prüfen; iPhone-Modell und iOS-Version bzw. NFC und Android-Version (ab 11) prüfen; Unterkonten werden nicht unterstützt. |

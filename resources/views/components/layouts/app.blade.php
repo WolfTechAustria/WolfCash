@@ -7,10 +7,14 @@
      */
     $inMobileApp = request()->hasSession() && request()->session()->has('mobile_device_id');
 
-    // Tap to Pay gibt es nur in der iPhone-App (Menüpunkt für Status, Aktivierung, Anleitung).
-    $inIphoneApp = $inMobileApp
-        && \App\Models\Device::query()->whereKey(request()->session()->get('mobile_device_id'))->value('platform') === 'ios'
-        && \App\Models\Setting::cardPaymentEnabled();
+    /*
+     * Menüpunkt „Tap to Pay“ (Status, Aktivierung, Anleitung). Am iPhone
+     * immer; unter Android erst, wenn die App meldet, dass das Gerät es
+     * kann (Android 11, NFC, App-Version mit SumUp-SDK).
+     */
+    $tapToPayPlatform = $inMobileApp && \App\Models\Setting::cardPaymentEnabled()
+        ? \App\Models\Device::query()->whereKey(request()->session()->get('mobile_device_id'))->value('platform')
+        : null;
 @endphp
 <!doctype html>
 <html lang="de" class="{{ $lightTheme ? '' : 'dark' }}">
@@ -187,9 +191,18 @@
                             Kassensystem wechseln
                         </flux:menu.item>
 
-                        @if($inIphoneApp)
+                        @if($tapToPayPlatform === 'ios')
                             <flux:menu.item
                                 icon="device-phone-mobile"
+                                onclick="window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'OPEN_TAP_TO_PAY' }))"
+                            >
+                                Tap to Pay
+                            </flux:menu.item>
+                        @elseif($tapToPayPlatform === 'android')
+                            <flux:menu.item
+                                icon="device-phone-mobile"
+                                data-tap-to-pay-menu
+                                style="display: none"
                                 onclick="window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'OPEN_TAP_TO_PAY' }))"
                             >
                                 Tap to Pay
@@ -349,6 +362,65 @@
 @fluxScripts
 
 {{-- Tag/Nacht-Umschaltung für alle [data-theme-toggle] (siehe x-theme-toggle) --}}
+@if($tapToPayPlatform === 'android')
+    <script>
+        (function () {
+            const KEY = 'wolfcash_tap_to_pay_supported';
+
+            const show = () => {
+                let supported = false;
+
+                try {
+                    supported = localStorage.getItem(KEY) === '1';
+                } catch {
+                    // Ohne Speicher bleibt der Menüpunkt ausgeblendet.
+                }
+
+                document.querySelectorAll('[data-tap-to-pay-menu]').forEach((item) => {
+                    item.style.display = supported ? '' : 'none';
+                });
+            };
+
+            show();
+
+            if (window.wolfcashTapToPayMenu) {
+                return;
+            }
+            window.wolfcashTapToPayMenu = true;
+
+            document.addEventListener('livewire:navigated', show);
+
+            // Antwort der App auf TAP_TO_PAY_STATUS_REQUEST (hier und beim Abrechnen).
+            window.addEventListener('wolfcash-native-message', ({ detail }) => {
+                if (detail?.type !== 'TAP_TO_PAY_STATUS' || typeof detail.supported !== 'boolean') {
+                    return;
+                }
+
+                try {
+                    localStorage.setItem(KEY, detail.supported ? '1' : '0');
+                } catch {
+                    return;
+                }
+
+                show();
+            });
+
+            // Noch nicht als geeignet bekannt: einmal je Seitenaufruf nachfragen.
+            let known = false;
+
+            try {
+                known = localStorage.getItem(KEY) === '1';
+            } catch {
+                // Ohne Speicher fragt die Kasse jedes Mal.
+            }
+
+            if (! known) {
+                window.ReactNativeWebView?.postMessage(JSON.stringify({ type: 'TAP_TO_PAY_STATUS_REQUEST' }));
+            }
+        })();
+    </script>
+@endif
+
 <script>
     (function () {
         // Nur einmal registrieren – ein doppelter Klick-Handler würde

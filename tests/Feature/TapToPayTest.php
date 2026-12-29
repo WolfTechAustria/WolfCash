@@ -333,6 +333,16 @@ class TapToPayTest extends TestCase
         $this->assertSame(0, CardPayment::count());
     }
 
+    public function test_unavailable_without_reason_does_not_mention_iphone(): void
+    {
+        $this->connect();
+
+        $this->checkout()
+            ->call('nativeTapToPayStatus', false, null, true, true)
+            ->call('tapToPayUnavailable')
+            ->assertSet('paymentErrorMessage', 'Tap to Pay nicht verfügbar: Tap to Pay ist auf diesem Gerät gerade nicht bereit.');
+    }
+
     public function test_button_starts_activation_until_terms_are_accepted(): void
     {
         $this->connect();

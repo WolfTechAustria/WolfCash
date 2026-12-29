@@ -372,7 +372,7 @@
             @php
                 $cardPaymentEnabled = $this->cardPaymentEnabled;
                 /*
-                 * Tap to Pay (Apple-Vorgaben): auf dem iPhone ganz oben und
+                 * Tap to Pay (Apple-Vorgaben, gilt auch für Android): ganz oben und
                  * nie ausgeblendet. Geht es gerade nicht, nennt der Knopf
                  * den Grund; ist es noch nicht aktiviert, startet er die
                  * Aktivierung.
@@ -385,7 +385,7 @@
             @endphp
 
             @if($tapToPayButton)
-                <div class="mb-2.5 grid grid-cols-2 gap-2.5" aria-label="Tap to Pay auf dem iPhone">
+                <div class="mb-2.5 grid grid-cols-2 gap-2.5" aria-label="Tap to Pay">
                     @foreach(['selected' => 'Auswahl', 'remaining' => 'Rest'] as $tapMode => $tapLabel)
                         <button
                             type="button"
@@ -411,6 +411,7 @@
                     @endforeach
                 </div>
 
+                {{-- Nur iPhone: unter Android gibt es keine Aktivierung. --}}
                 @unless($tapToPayActivated || ! $tapToPayAvailable)
                     <p class="-mt-1 mb-2.5 text-xs text-dim">Tap to Pay auf dem iPhone ist noch nicht aktiviert: Knopf antippen, ein Admin bestätigt einmalig.</p>
                 @endunless

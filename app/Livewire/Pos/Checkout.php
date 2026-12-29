@@ -57,14 +57,15 @@ class Checkout extends Component
 
     /*
      * Von der App gemeldet: das Gerät kann grundsätzlich Tap to Pay
-     * (iPhone-App mit SumUp-SDK). Dann bleibt der Knopf immer sichtbar,
+     * (iPhone oder Android mit SumUp-SDK). Dann bleibt der Knopf immer sichtbar,
      * wie Apple es verlangt, auch wenn Tap to Pay gerade nicht geht.
      */
     public bool $tapToPaySupported = false;
 
     /*
      * Apples Nutzungsbedingungen sind akzeptiert. Sonst startet der
-     * Knopf die Aktivierung (mit Admin-Freigabe in der App).
+     * Knopf die Aktivierung (mit Admin-Freigabe in der App). Unter
+     * Android gibt es keine Aktivierung: ist das SDK bereit, gilt es als aktiviert.
      */
     public bool $tapToPayActivated = true;
 
@@ -922,7 +923,7 @@ class Checkout extends Component
     public function tapToPayUnavailable(): void
     {
         $reason = $this->tapToPayUnavailableReason
-            ?? 'Tap to Pay ist auf diesem iPhone gerade nicht bereit.';
+            ?? 'Tap to Pay ist auf diesem Gerät gerade nicht bereit.';
 
         $this->paymentError('Tap to Pay nicht verfügbar: '.$reason);
 
