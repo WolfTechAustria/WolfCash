@@ -3,7 +3,9 @@
 namespace App\Livewire\Admin\CashCounts;
 
 use App\Models\CashCount;
+use App\Models\CashSkim;
 use App\Models\DailyClosing;
+use App\Models\Setting;
 use App\Services\CashCountService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -15,7 +17,7 @@ use Throwable;
 
 /**
  * Kassensturz je Kellner (Gerät) bzw. Kasse ohne Gerät: Wechselgeld
- * ausgeben, nach Stückelung zählen, Zählprotokoll als PDF.
+ * ausgeben, Bargeld abschöpfen, nach Stückelung zählen, Zählprotokoll als PDF.
  */
 class Index extends Component
 {
@@ -28,6 +30,13 @@ class Index extends Component
     public ?string $floatKey = null;
 
     public string $floatAmount = '';
+
+    /*
+     * Popup „Abschöpfen“
+     */
+    public ?string $skimKey = null;
+
+    public string $skimAmount = '';
 
     /*
      * Popup „Zählen“: Stückelung (Cent) => Anzahl
@@ -115,6 +124,62 @@ class Index extends Component
         $this->floatKey = null;
     }
 
+    public function openSkim(string $key): void
+    {
+        $holder = $this->holder($key);
+
+        // Vorschlag: alles bis auf das Wechselgeld, auf ganze 10 € abgerundet
+        $suggestion = floor(max(0, $holder['expected'] - $holder['float']) / 10) * 10;
+
+        $this->skimKey = $key;
+        $this->skimAmount = $suggestion > 0 ? number_format($suggestion, 2, ',', '') : '';
+        $this->resetErrorBag();
+    }
+
+    public function saveSkim(CashCountService $service): void
+    {
+        if (! $this->skimKey) {
+            return;
+        }
+
+        $this->holder($this->skimKey);
+
+        $amount = str_replace(',', '.', trim($this->skimAmount));
+
+        if (! is_numeric($amount)) {
+            $this->addError('skimAmount', 'Bitte einen Betrag angeben.');
+
+            return;
+        }
+
+        try {
+            $service->skim($this->skimKey, $this->selectedDate(), (float) $amount, auth()->user());
+        } catch (RuntimeException $exception) {
+            $this->addError('skimAmount', $exception->getMessage());
+
+            return;
+        }
+
+        $this->skimKey = null;
+    }
+
+    public function cancelSkim(int $skimId, CashCountService $service): void
+    {
+        $skim = CashSkim::query()->with('cashCount')->find($skimId);
+
+        if (! $skim) {
+            return;
+        }
+
+        abort_unless(auth()->user()->canSeeClub($skim->cashCount->club_id), 404);
+
+        try {
+            $service->cancelSkim($skim);
+        } catch (RuntimeException $exception) {
+            $this->addError('skimAmount', $exception->getMessage());
+        }
+    }
+
     public function openCount(string $key): void
     {
         $this->holder($key);
@@ -128,6 +193,7 @@ class Index extends Component
     public function closeModals(): void
     {
         $this->floatKey = null;
+        $this->skimKey = null;
         $this->countKey = null;
     }
 
@@ -169,7 +235,7 @@ class Index extends Component
 
     public function downloadPdf(int $countId): StreamedResponse
     {
-        $count = CashCount::query()->with(['countedByUser', 'openedByUser'])->findOrFail($countId);
+        $count = CashCount::query()->with(['countedByUser', 'openedByUser', 'skims.createdByUser'])->findOrFail($countId);
 
         abort_unless($count->isCounted() && auth()->user()->canSeeClub($count->club_id), 404);
 
@@ -196,6 +262,8 @@ class Index extends Component
             'holders' => $holders,
             'closed' => DailyClosing::query()->whereDate('business_date', $date)->exists(),
             'countHolder' => $this->countKey ? $holders->firstWhere('key', $this->countKey) : null,
+            'skimLimit' => Setting::cashSkimLimit(),
+            'skimHolder' => $this->skimKey ? $holders->firstWhere('key', $this->skimKey) : null,
             'floatHolder' => $this->floatKey ? $holders->firstWhere('key', $this->floatKey) : null,
         ])->layout('components.layouts.app');
     }

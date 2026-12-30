@@ -86,6 +86,8 @@ class ActivityLog extends Model
 
     public const CASH_COUNTED = 'cash_count.counted';
 
+    public const CASH_SKIMMED = 'cash_count.skimmed';
+
     public const HELPER_CHANGED = 'helper.changed';
 
     public const TRAINING_CHANGED = 'training.changed';
@@ -153,6 +155,7 @@ class ActivityLog extends Model
             self::DISCOUNT_GRANTED => 'Rabatt',
             self::CASH_FLOAT_ISSUED => 'Wechselgeld ausgegeben',
             self::CASH_COUNTED => 'Kassensturz',
+            self::CASH_SKIMMED => 'Abschöpfung',
             self::HELPER_CHANGED => 'Helfer geändert',
             self::TRAINING_CHANGED => 'Trainingsmodus',
             self::PRICE_PROMOTION_CHANGED => 'Preisaktion geändert',

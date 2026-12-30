@@ -233,6 +233,11 @@
         {{ $slot }}
     </main>
 
+    {{-- Hinweis bei zu viel Bargeld (Einstellungen → Abschöpfen) --}}
+    @if(request()->routeIs('pos.*') && \App\Models\Setting::cashSkimLimit() > 0)
+        <livewire:floor.cash-skim-reminder />
+    @endif
+
     {{-- Nachrichten aus der Adminoberfläche (Admin → Nachrichten) --}}
     <livewire:floor.staff-messages
         :area="request()->routeIs('production.*') ? \App\Models\StaffMessage::AREA_KITCHEN : \App\Models\StaffMessage::AREA_SERVICE"

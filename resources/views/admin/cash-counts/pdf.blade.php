@@ -64,6 +64,9 @@
         <tbody>
             <tr><td>Wechselgeld</td><td class="num">{{ $eur($count->opening_float) }}</td></tr>
             <tr><td>Barzahlungen laut System (inkl. Pfand, abzüglich Pfand-Auszahlungen)</td><td class="num">{{ $eur($count->cash_sales) }}</td></tr>
+            @foreach($count->skims as $skim)
+                <tr><td>Abgeschöpft {{ $skim->created_at->format('H:i') }} Uhr @if($skim->createdByUser)({{ $skim->createdByUser->name }})@endif</td><td class="num">−{{ $eur($skim->amount) }}</td></tr>
+            @endforeach
             <tr class="total"><td>Soll</td><td class="num">{{ $eur($count->expected_amount) }}</td></tr>
             <tr><td>Ist</td><td class="num">{{ $eur($count->counted_amount) }}</td></tr>
             <tr><td class="diff">Differenz</td><td class="num diff">{{ $eur($count->difference) }}</td></tr>

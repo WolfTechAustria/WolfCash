@@ -5,14 +5,18 @@ namespace App\Services;
 use App\Enums\DeviceStatus;
 use App\Models\ActivityLog;
 use App\Models\CashCount;
+use App\Models\CashSkim;
 use App\Models\Club;
 use App\Models\DailyClosing;
 use App\Models\Device;
 use App\Models\Payment;
+use App\Models\Setting;
 use App\Models\User;
+use App\Support\Features;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -21,10 +25,13 @@ use RuntimeException;
  *
  * Ein Zeitraum beginnt mit dem Tag bzw. nach der letzten Zählung und
  * endet mit der nächsten Zählung. Soll = Wechselgeld + Barzahlungen im
- * Zeitraum (inkl. Pfand, abzüglich Pfand-Auszahlungen).
+ * Zeitraum (inkl. Pfand, abzüglich Pfand-Auszahlungen) − Abschöpfungen.
  */
 class CashCountService
 {
+    /** Bis zu dieser Uhrzeit zählt offenes Bargeld vom Vortag beim Hinweis mit. */
+    private const NIGHT_ENDS_AT_HOUR = 6;
+
     public function __construct(
         private readonly ActivityLogger $activityLogger,
     ) {
@@ -33,7 +40,7 @@ class CashCountService
     /**
      * Kellner/Kassen des Tages mit offenem Zeitraum und erledigten Zählungen.
      *
-     * @return Collection<int, array{key: string, name: string, club_id: int, device_id: ?int, user_id: ?int, open: ?CashCount, float: float, cash_sales: float, expected: float, counts: Collection<int, CashCount>}>
+     * @return Collection<int, array{key: string, name: string, club_id: int, device_id: ?int, user_id: ?int, open: ?CashCount, float: float, cash_sales: float, skimmed: float, expected: float, counts: Collection<int, CashCount>}>
      */
     public function holders(CarbonInterface $date, ?User $viewer = null, bool $withDevices = false): Collection
     {
@@ -48,6 +55,7 @@ class CashCountService
             ->map(fn (Payment $payment) => $this->key($payment->device_id, $payment->user_id));
 
         $counts = CashCount::query()
+            ->with('skims.createdByUser')
             ->whereDate('business_date', $date)
             ->orderBy('opened_at')
             ->get();
@@ -85,7 +93,7 @@ class CashCountService
 
         $date = Carbon::parse($date)->startOfDay();
 
-        $counts ??= CashCount::query()->whereDate('business_date', $date)->orderBy('opened_at')->get();
+        $counts ??= CashCount::query()->with('skims')->whereDate('business_date', $date)->orderBy('opened_at')->get();
 
         $own = $counts
             ->filter(fn (CashCount $count) => $this->key($count->device_id, $count->user_id) === $key)
@@ -96,6 +104,7 @@ class CashCountService
 
         $cashSales = $this->cashSales($deviceId, $userId, $date, $start);
         $float = (float) ($open?->opening_float ?? 0);
+        $skimmed = $open?->skimmedAmount() ?? 0.0;
 
         [$name, $clubId] = $this->describe($deviceId, $userId, $own->last());
 
@@ -108,7 +117,8 @@ class CashCountService
             'open' => $open,
             'float' => round($float, 2),
             'cash_sales' => $cashSales,
-            'expected' => round($float + $cashSales, 2),
+            'skimmed' => $skimmed,
+            'expected' => round($float + $cashSales - $skimmed, 2),
             // Kartentrinkgeld des ganzen Tages: an den Kellner auszuzahlen
             'card_tips' => $this->cardTips($deviceId, $userId, $date),
             'counts' => $own->filter(fn (CashCount $count) => $count->isCounted())->values(),
@@ -139,6 +149,109 @@ class CashCountService
 
             return $count;
         });
+    }
+
+    /**
+     * Abschöpfung buchen: Der Kellner gibt Bargeld ab, das Soll sinkt.
+     */
+    public function skim(string $key, CarbonInterface $date, float $amount, ?User $user): CashSkim
+    {
+        $this->assertOpen($date);
+
+        $amount = round($amount, 2);
+
+        if ($amount <= 0) {
+            throw new RuntimeException('Bitte einen Betrag größer als 0 angeben.');
+        }
+
+        return DB::transaction(function () use ($key, $date, $amount, $user): CashSkim {
+            $count = $this->openCount($key, $date, $user);
+            // erst nach der Sperre: zweimal Speichern darf nicht doppelt abziehen
+            $expected = (float) $this->holder($key, $date)['expected'];
+
+            if ($amount > $expected + 0.004) {
+                throw new RuntimeException(sprintf(
+                    'Laut System sind höchstens %s € vorhanden.',
+                    number_format(max(0, $expected), 2, ',', '.')
+                ));
+            }
+
+            $skim = $count->skims()->create(['amount' => $amount, 'created_by' => $user?->id]);
+
+            $this->activityLogger->log(
+                ActivityLog::CASH_SKIMMED,
+                sprintf('Abschöpfung %s €: %s', number_format($amount, 2, ',', '.'), $count->holder_name),
+                $count,
+                ['amount' => $amount],
+            );
+
+            // Wird das Limit später wieder erreicht, sofort hinweisen
+            Cache::forget(self::snoozeKey($key));
+
+            return $skim;
+        });
+    }
+
+    /**
+     * Falsch gebuchte Abschöpfung zurücknehmen, solange nicht gezählt wurde.
+     */
+    public function cancelSkim(CashSkim $skim): void
+    {
+        DB::transaction(function () use ($skim): void {
+            $count = CashCount::query()->lockForUpdate()->findOrFail($skim->cash_count_id);
+
+            $this->assertOpen($count->business_date);
+
+            if ($count->isCounted()) {
+                throw new RuntimeException('Dieser Zeitraum ist bereits gezählt.');
+            }
+
+            // Zweiter Klick: schon zurückgenommen
+            if (! CashSkim::query()->whereKey($skim->id)->delete()) {
+                return;
+            }
+
+            $this->activityLogger->log(
+                ActivityLog::CASH_SKIMMED,
+                sprintf('Abschöpfung zurückgenommen %s €: %s', number_format((float) $skim->amount, 2, ',', '.'), $count->holder_name),
+                $count,
+                ['amount' => -(float) $skim->amount],
+            );
+        });
+    }
+
+    /**
+     * Bargeld in der Geldtasche, wenn abgeschöpft werden soll, sonst null.
+     *
+     * Kassenstürze gelten je Kalendertag. Damit das Limit bei einem Fest
+     * über Mitternacht nicht von vorne beginnt, zählt nachts auch der noch
+     * nicht gezählte und nicht abgeschlossene Vortag.
+     */
+    public function skimDue(string $key): ?float
+    {
+        $limit = Setting::cashSkimLimit();
+
+        if ($limit <= 0 || ! Features::enabled(Features::CASH_COUNTS)) {
+            return null;
+        }
+
+        $amount = (float) ($this->holder($key, today())['expected'] ?? 0);
+
+        if (now()->hour < self::NIGHT_ENDS_AT_HOUR) {
+            $yesterday = today()->subDay();
+
+            if (! DailyClosing::query()->whereDate('business_date', $yesterday)->exists()) {
+                $amount += (float) ($this->holder($key, $yesterday)['expected'] ?? 0);
+            }
+        }
+
+        return $amount >= $limit ? round($amount, 2) : null;
+    }
+
+    /** Cache-Schlüssel für „Später erinnern“. */
+    public static function snoozeKey(string $key): string
+    {
+        return 'cash-skim-snooze:'.$key;
     }
 
     /**
@@ -215,6 +328,7 @@ class CashCountService
                     'counted' => true,
                     'opening_float' => (float) $count->opening_float,
                     'cash_sales' => (float) $count->cash_sales,
+                    'skimmed_amount' => $count->skimmedAmount(),
                     'expected_amount' => (float) $count->expected_amount,
                     'counted_amount' => (float) $count->counted_amount,
                     'difference' => (float) $count->difference,
@@ -231,6 +345,7 @@ class CashCountService
                         'counted' => false,
                         'opening_float' => $holder['float'],
                         'cash_sales' => $holder['cash_sales'],
+                        'skimmed_amount' => $holder['skimmed'],
                         'expected_amount' => $holder['expected'],
                         'counted_amount' => null,
                         'difference' => 0.0,

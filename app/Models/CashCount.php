@@ -4,11 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Kassensturz eines Kellners (Gerät) bzw. einer Kasse ohne Gerät
  * (Benutzer) für einen Zeitraum: Wechselgeld beim Start, Zählung nach
- * Stückelung am Ende, Soll = Wechselgeld + Bareinnahmen im Zeitraum.
+ * Stückelung am Ende, Soll = Wechselgeld + Bareinnahmen im Zeitraum
+ * − Abschöpfungen.
  */
 class CashCount extends Model
 {
@@ -80,6 +82,17 @@ class CashCount extends Model
     public function isCounted(): bool
     {
         return $this->counted_at !== null;
+    }
+
+    /** Summe der Abschöpfungen in diesem Zeitraum. */
+    public function skimmedAmount(): float
+    {
+        return round((float) $this->skims->sum('amount'), 2);
+    }
+
+    public function skims(): HasMany
+    {
+        return $this->hasMany(CashSkim::class)->orderBy('id');
     }
 
     public function device(): BelongsTo

@@ -48,6 +48,9 @@ class Index extends Component
 
     public int $pickupReadyMinutes = 10;
 
+    /** Hinweis zum Abschöpfen ab diesem Betrag in € (leer = aus). */
+    public string $cashSkimLimit = '';
+
     public string $selfOrderingTitle = 'Direkt bestellen';
 
     public string $selfOrderingSubtitle = 'Scannen · Bestellen · Bezahlen';
@@ -97,6 +100,8 @@ class Index extends Component
         $this->terminalTipRates = implode(', ', Setting::terminalTipRates());
 
         $this->pickupReadyMinutes = Setting::pickupReadyMinutes();
+
+        $this->cashSkimLimit = (string) (Setting::cashSkimLimit() ?: '');
 
         $this->selfOrderingEnabled =
             Setting::selfOrderingEnabled();
@@ -167,6 +172,12 @@ class Index extends Component
                 'min:0',
                 'max:240',
             ],
+            'cashSkimLimit' => [
+                'nullable',
+                'integer',
+                'min:0',
+                'max:100000',
+            ],
             'printTableTextSize' => [
                 'required',
                 Rule::enum(PrintTextSize::class),
@@ -175,6 +186,8 @@ class Index extends Component
                 'required',
                 Rule::enum(PrintTextSize::class),
             ],
+        ], attributes: [
+            'cashSkimLimit' => 'Betrag',
         ]);
 
         $tipRates = Setting::parseTipRates($this->terminalTipRates);
@@ -226,6 +239,7 @@ class Index extends Component
         $this->terminalTipRates = implode(', ', $tipRates);
 
         Setting::putValue(Setting::PICKUP_READY_MINUTES, $this->pickupReadyMinutes);
+        Setting::putValue(Setting::CASH_SKIM_LIMIT, (int) $this->cashSkimLimit);
 
         Setting::putValue(
             Setting::SELF_ORDERING_ENABLED,

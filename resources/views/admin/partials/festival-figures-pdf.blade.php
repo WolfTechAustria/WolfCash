@@ -77,13 +77,14 @@
 @if($cashCounts !== [])
     <h2>Kassensturz · Differenz {{ $eur(collect($cashCounts)->sum('difference')) }}</h2>
     <table>
-        <thead><tr><th>Kellner / Kassa</th><th class="num">Wechselgeld</th><th class="num">Bar</th><th class="num">Soll</th><th class="num">Ist</th><th class="num">Differenz</th></tr></thead>
+        <thead><tr><th>Kellner / Kassa</th><th class="num">Wechselgeld</th><th class="num">Bar</th><th class="num">Abgeschöpft</th><th class="num">Soll</th><th class="num">Ist</th><th class="num">Differenz</th></tr></thead>
         <tbody>
         @foreach($cashCounts as $count)
             <tr>
                 <td>{{ $count['name'] }}@unless($count['counted']) <em>(nicht gezählt)</em>@endunless</td>
                 <td class="num">{{ $eur($count['opening_float']) }}</td>
                 <td class="num">{{ $eur($count['cash_sales']) }}</td>
+                <td class="num">{{ $eur($count['skimmed_amount'] ?? 0) }}</td>
                 <td class="num">{{ $eur($count['expected_amount']) }}</td>
                 <td class="num">{{ $count['counted'] ? $eur($count['counted_amount']) : '–' }}</td>
                 <td class="num">{{ $count['counted'] ? $eur($count['difference']) : '–' }}</td>

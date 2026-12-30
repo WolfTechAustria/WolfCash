@@ -751,16 +751,28 @@ Der Kassensturz gleicht das Bargeld jedes Kellners (Gerät) bzw. jeder Kasse mit
 
 - **Wechselgeld** – zu Beginn ausgegebenes Wechselgeld.
 - **Bar laut System** – Barzahlungen seit der letzten Zählung, inklusive Pfand und abzüglich Pfand-Auszahlungen.
-- **Soll** – Wechselgeld + Bar laut System.
+- **Abgeschöpft** – Bargeld, das der Kellner seit der letzten Zählung schon abgegeben hat.
+- **Soll** – Wechselgeld + Bar laut System − Abgeschöpft.
 - **Kartentrinkgeld … auszahlen** – steht unter dem Namen, wenn der Kellner an dem Tag Trinkgeld per Karte bekommen hat. Das Geld liegt bei SumUp, nicht in der Kassenlade: Zuerst zählen, dann dem Kellner den Betrag bar aus der Kasse auszahlen.
 
 **Ablauf:**
 
 1. Vor Betriebsbeginn bei jedem Kellner **Wechselgeld ausgeben** und den Betrag eintragen.
-2. Bei der Abgabe **Zählen**: je Schein und Münze die **Anzahl** eingeben. Das Fenster zeigt laufend **Soll**, **Ist** und **Differenz**. Optional eine **Notiz**, dann **Abschließen**.
-3. **Protokoll (PDF)** lädt das Zählprotokoll mit Stückelung, Abgleich und Unterschriftsfeldern für Kellner und Kassier.
+2. Zwischendurch bei Bedarf **Abschöpfen** (siehe unten).
+3. Bei der Abgabe **Zählen**: je Schein und Münze die **Anzahl** eingeben. Das Fenster zeigt laufend **Soll**, **Ist** und **Differenz**. Optional eine **Notiz**, dann **Abschließen**.
+4. **Protokoll (PDF)** lädt das Zählprotokoll mit Stückelung, Abschöpfungen, Abgleich und Unterschriftsfeldern für Kellner und Kassier.
 
-Nach dem Zählen beginnt für das Gerät ein neuer Zeitraum. So ist z. B. ein Schichtwechsel möglich: Der nächste Kellner bekommt neues Wechselgeld, und frühere Barzahlungen zählen nicht mehr mit. Jede Zählung und jede Wechselgeld-Ausgabe steht im [Protokoll](#87-protokoll). Nach dem Tagesabschluss sind die Zählungen nur noch einsehbar.
+Nach dem Zählen beginnt für das Gerät ein neuer Zeitraum. So ist z. B. ein Schichtwechsel möglich: Der nächste Kellner bekommt neues Wechselgeld, und frühere Barzahlungen zählen nicht mehr mit. Jede Zählung, Abschöpfung und Wechselgeld-Ausgabe steht im [Protokoll](#87-protokoll). Nach dem Tagesabschluss sind die Zählungen nur noch einsehbar.
+
+**Abschöpfen:** Damit kein Kellner zu viel Bargeld bei sich trägt, gibt er zwischendurch einen Teil beim Kassier ab.
+
+1. Unter **Einstellungen → [Abschöpfen](#910-abschopfen)** den Betrag festlegen, z. B. 1000 €.
+2. Erreicht ein Kellner den Betrag, erscheint an seiner Kasse nach der Barzahlung das Popup **Bitte Bargeld abschöpfen** mit dem Bargeld laut System. In der Liste steht bei ihm **Abschöpfen fällig**. Mit **Später erinnern** kann er weiterarbeiten; das Popup kommt frühestens nach 15 Minuten wieder.
+3. Der Kassier zählt das übergebene Geld, klickt beim Kellner auf **Abschöpfen**, prüft den **übernommenen Betrag** und speichert. Vorgeschlagen wird alles bis auf das Wechselgeld, abgerundet auf ganze 10 €. Liegt der Rest unter dem festgelegten Betrag, schließt sich das Popup beim Kellner von selbst.
+
+Eine falsche Buchung lässt sich im selben Fenster **Zurücknehmen**, solange der Kellner nicht gezählt ist. Abschöpfen geht auch ohne festgelegten Betrag.
+
+> **Hinweis:** Der Kassensturz gilt je Kalendertag. Läuft das Fest über Mitternacht, zählt das Popup bis 6 Uhr auch das noch nicht gezählte Bargeld vom Vortag mit. Zum Abschöpfen dieses Geldes in der Liste den **Vortag** wählen.
 
 ### 7.8 Veranstaltungen
 
@@ -792,7 +804,7 @@ Unter **Auswertungen → Kellner-Endauswertung** siehst du je Kellner, was er bo
 *[Abbildung folgt: Kellner-Endauswertung mit aufgeklapptem Kellner]*
 
 - **Zeitraum** – **Heute**, **Gestern**, eine angelegte [Veranstaltung](#78-veranstaltungen) oder **Benutzerdefiniert** (Von/Bis, höchstens 31 Tage). Ab zwei Vereinen gibt es zusätzlich **Verein**.
-- **Kellner anklicken** klappt die Details auf: alle Zahlungsarten, Pfand, gewährte Rabatte, Wechselgeld und die bonierten Artikel.
+- **Kellner anklicken** klappt die Details auf: alle Zahlungsarten, Pfand, gewährte Rabatte, Wechselgeld, Abgeschöpftes und die bonierten Artikel.
 
 | Spalte | Bedeutung |
 |---|---|
@@ -801,7 +813,7 @@ Unter **Auswertungen → Kellner-Endauswertung** siehst du je Kellner, was er bo
 | **Kassiert** | Umsatz, den der Kellner abgerechnet hat (alle Zahlungsarten, auch Helfer, Auf Haus und Rechnung), ohne Pfand und eingelöste Bons |
 | **Bar**, **Karte** | Zahlungen nach Zahlungsart; Bar enthält auch das Pfand |
 | **Trinkgeld (Karte)** | steht dem Kellner zu und ist nicht im Umsatz enthalten |
-| **Bar abzuliefern** | Wechselgeld + Bar |
+| **Bar abzuliefern** | Wechselgeld + Bar − bereits [Abgeschöpftes](#77-kassensturz) |
 | **Kassensturz** | Differenz aller Zählungen im Zeitraum oder „noch nicht gezählt“, solange Bargeld offen ist |
 
 **Bar abzuliefern** und **Kassensturz** erscheinen nur, wenn der [Kassensturz](#77-kassensturz) eingeschaltet ist.
@@ -1259,11 +1271,15 @@ Ganz oben in den Einstellungen schaltest du ganze Funktionen ein und aus. Was au
 | **Helfer** | kein Menüpunkt [Helfer](#610-helfer-und-helferkarten); an der Kasse kein **Als Helfer buchen** |
 | **Preisaktionen** | kein Menüpunkt [Preisaktionen](#44-preisaktionen); es gelten immer die Normalpreise, auch wenn Aktionen angelegt sind |
 | **Veranstaltungen** | kein Menüpunkt [Veranstaltungen](#78-veranstaltungen) |
-| **Kassensturz** | kein Menüpunkt [Kassensturz](#77-kassensturz) |
+| **Kassensturz** | kein Menüpunkt [Kassensturz](#77-kassensturz), kein Hinweis zum [Abschöpfen](#910-abschopfen) |
 | **RKSV (Registrierkasse)** | kein Menüpunkt [RKSV](#812-rksv-registrierkasse) (Standard: aus). Sobald es eine RKSV-Kasse gibt, bleibt die Funktion immer an. |
 | **Buchhaltungs-Export** | kein Menüpunkt [Buchhaltungs-Export](#710-buchhaltungs-export) (Standard: aus) |
 
 Neu eingerichtet sind alle Funktionen außer RKSV und Buchhaltungs-Export eingeschaltet. **Kartenzahlung** (mit dem Menüpunkt **Kartenterminals**) und **Self Ordering** schaltest du in ihren eigenen Abschnitten ([Zahlungsarten](#94-zahlungsarten), [Self Ordering](#95-self-ordering)).
+
+### 9.10 Abschöpfen
+
+**Hinweis ab Bargeld in der Geldtasche (€)** – hat ein Kellner laut System mindestens so viel Bargeld (Wechselgeld zählt mit), fordert ihn ein Popup an der Kasse zum Abschöpfen auf. Leer oder **0** = kein Hinweis (Standard). Der Betrag gilt für alle Kellner und Kassen, auch für Stationärkassen. Der Abschnitt erscheint nur, wenn die Funktion **Kassensturz** eingeschaltet ist. Ablauf siehe [Kassensturz](#77-kassensturz).
 
 ---
 

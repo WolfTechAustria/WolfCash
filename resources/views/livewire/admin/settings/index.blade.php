@@ -732,6 +732,48 @@
 
         </section>
 
+        @if($features['cash_counts'] ?? false)
+            <section class="rounded-2xl border border-line bg-surface p-5">
+
+                <div class="mb-5">
+                    <h2 class="font-display text-lg font-semibold">
+                        Abschöpfen
+                    </h2>
+
+                    <p class="mt-1 text-sm text-dim">
+                        Hat ein Kellner laut System zu viel Bargeld in der Geldtasche, erinnert ihn
+                        ein Popup an der Kasse. Gebucht wird die Abgabe unter Kassensturz.
+                    </p>
+                </div>
+
+                <div class="rounded-xl bg-surface-2 p-4">
+                    <label for="cashSkimLimit" class="font-medium">
+                        Hinweis ab Bargeld in der Geldtasche (€)
+                    </label>
+
+                    <input
+                        id="cashSkimLimit"
+                        type="number"
+                        min="0"
+                        max="100000"
+                        step="1"
+                        placeholder="z. B. 1000"
+                        wire:model="cashSkimLimit"
+                        class="mt-2 w-32 rounded-xl border border-line bg-surface px-3 py-2.5 text-fg outline-none transition focus:border-accent"
+                    >
+
+                    <p class="mt-1 text-xs text-dim">
+                        Wechselgeld zählt mit. Leer oder 0 = kein Hinweis.
+                    </p>
+
+                    @error('cashSkimLimit')
+                        <p class="mt-1 text-xs text-occupied">{{ $message }}</p>
+                    @enderror
+                </div>
+
+            </section>
+        @endif
+
         <section class="rounded-2xl border border-line bg-surface p-5">
 
             <div class="mb-5">

@@ -138,6 +138,7 @@
                                                 ['Pfand (Saldo)', $row['deposit'], false],
                                                 ['Gewährte Rabatte', $row['discounts'], false],
                                                 ['Wechselgeld', $row['float'], false],
+                                                ['Abgeschöpft', $row['skimmed'], false],
                                                 ['Gezählt', $row['counted'], false],
                                             ] as [$name, $value, $always])
                                                 @if($always || abs($value) >= 0.005)

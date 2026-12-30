@@ -13,7 +13,7 @@
             </h1>
 
             <p class="mt-1 text-sm text-dim">
-                Wechselgeld ausgeben und das Bargeld je Kellner bzw. Kassa nach Stückelung zählen.
+                Wechselgeld ausgeben, zwischendurch abschöpfen und das Bargeld je Kellner bzw. Kassa nach Stückelung zählen.
             </p>
         </div>
 
@@ -68,6 +68,7 @@
                     <th class="px-4 py-3 text-left font-medium">Kellner / Kassa</th>
                     <th class="px-4 py-3 text-right font-medium">Wechselgeld</th>
                     <th class="px-4 py-3 text-right font-medium">Bar laut System</th>
+                    <th class="px-4 py-3 text-right font-medium">Abgeschöpft</th>
                     <th class="px-4 py-3 text-right font-medium">Soll</th>
                     <th class="px-4 py-3 text-left font-medium">Status</th>
                     <th class="px-4 py-3 text-right font-medium">Aktion</th>
@@ -83,6 +84,7 @@
                             </td>
                             <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">{{ $euro($count->opening_float) }}</td>
                             <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">{{ $euro($count->cash_sales) }}</td>
+                            <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">{{ $euro($count->skimmedAmount()) }}</td>
                             <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">{{ $euro($count->expected_amount) }}</td>
                             <td class="px-4 py-3">
                                 <span class="font-medium text-fg">Ist {{ $euro($count->counted_amount) }}</span>
@@ -118,9 +120,13 @@
                         </td>
                         <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">{{ $euro($holder['float']) }}</td>
                         <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">{{ $euro($holder['cash_sales']) }}</td>
+                        <td class="px-4 py-3 text-right tabular-nums whitespace-nowrap">{{ $euro($holder['skimmed']) }}</td>
                         <td class="px-4 py-3 text-right font-semibold tabular-nums whitespace-nowrap">{{ $euro($holder['expected']) }}</td>
                         <td class="px-4 py-3">
                             <span class="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent">offen</span>
+                            @if(! $closed && $skimLimit > 0 && $holder['expected'] >= $skimLimit)
+                                <span class="ml-1 rounded-full bg-occupied/15 px-2 py-0.5 text-xs font-medium text-occupied whitespace-nowrap">Abschöpfen fällig</span>
+                            @endif
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
                             @unless($closed)
@@ -131,6 +137,13 @@
                                         class="rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-fg transition hover:border-accent hover:text-accent"
                                     >
                                         Wechselgeld ausgeben
+                                    </button>
+                                    <button
+                                        type="button"
+                                        wire:click="openSkim('{{ $holder['key'] }}')"
+                                        class="rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-fg transition hover:border-accent hover:text-accent"
+                                    >
+                                        Abschöpfen
                                     </button>
                                     <button
                                         type="button"
@@ -145,7 +158,7 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="6" class="px-4 py-8 text-center text-dim">
+                        <td colspan="7" class="px-4 py-8 text-center text-dim">
                             Keine Geräte und keine Barzahlungen an diesem Tag.
                         </td>
                     </tr>
@@ -155,7 +168,7 @@
     </div>
 
     <p class="mt-3 text-xs text-dim">
-        Soll = Wechselgeld + Barzahlungen seit der letzten Zählung (inkl. Pfand, abzüglich Pfand-Auszahlungen).
+        Soll = Wechselgeld + Barzahlungen seit der letzten Zählung (inkl. Pfand, abzüglich Pfand-Auszahlungen) − Abgeschöpft.
         Nach dem Zählen beginnt ein neuer Zeitraum, z. B. für einen Schichtwechsel.
     </p>
 
@@ -182,6 +195,59 @@
                 <div class="mt-5 grid grid-cols-2 gap-2.5">
                     <button type="button" wire:click="closeModals" class="rounded-xl border border-line py-2.5 text-sm font-medium text-dim">Abbrechen</button>
                     <button type="button" wire:click="saveFloat" class="rounded-xl bg-accent py-2.5 text-sm font-semibold text-accent-ink">Speichern</button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    {{-- Abschöpfen --}}
+    @if($skimHolder)
+        <div class="fixed inset-0 z-[9970] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" wire:keydown.escape.window="closeModals">
+            <div class="max-h-[calc(100dvh-2rem)] w-full max-w-sm overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-2xl">
+                <p class="font-display text-lg font-semibold">Abschöpfen</p>
+                <p class="mt-1 text-sm text-dim">
+                    {{ $skimHolder['name'] }} · laut System {{ $euro($skimHolder['expected']) }} bar, davon {{ $euro($skimHolder['float']) }} Wechselgeld
+                </p>
+
+                <label class="mt-4 block text-sm font-medium" for="skim-amount">Übernommener Betrag in €</label>
+                <input
+                    id="skim-amount"
+                    type="text"
+                    inputmode="decimal"
+                    wire:model="skimAmount"
+                    wire:keydown.enter="saveSkim"
+                    class="mt-1 w-full rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm focus:border-accent focus:outline-none"
+                >
+                <p class="mt-1 text-xs text-dim">Vor dem Speichern nachzählen.</p>
+                @error('skimAmount')
+                    <p class="mt-1 text-xs text-occupied">{{ $message }}</p>
+                @enderror
+
+                @if($skimHolder['open'] && $skimHolder['open']->skims->isNotEmpty())
+                    <p class="mt-4 text-sm font-medium">Bereits abgeschöpft</p>
+                    <div class="mt-1 divide-y divide-line text-sm">
+                        @foreach($skimHolder['open']->skims as $skim)
+                            <div class="flex items-center justify-between gap-3 py-1.5" wire:key="skim-{{ $skim->id }}">
+                                <span class="text-dim">{{ $skim->created_at->format('H:i') }}@if($skim->createdByUser) · {{ $skim->createdByUser->name }}@endif</span>
+                                <span class="flex items-center gap-3">
+                                    <span class="tabular-nums">{{ $euro($skim->amount) }}</span>
+                                    <button
+                                        type="button"
+                                        wire:click="cancelSkim({{ $skim->id }})"
+                                        wire:confirm="Abschöpfung über {{ $euro($skim->amount) }} zurücknehmen?"
+                                        class="text-xs font-medium text-occupied"
+                                    >
+                                        Zurücknehmen
+                                    </button>
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+
+                <div class="mt-5 grid grid-cols-2 gap-2.5">
+                    <button type="button" wire:click="closeModals" class="rounded-xl border border-line py-2.5 text-sm font-medium text-dim">Abbrechen</button>
+                    <button type="button" wire:click="saveSkim" wire:loading.attr="disabled" class="rounded-xl bg-accent py-2.5 text-sm font-semibold text-accent-ink">Speichern</button>
                 </div>
             </div>
         </div>

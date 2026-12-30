@@ -39,6 +39,10 @@ class Setting extends Model
     public const PICKUP_READY_MINUTES =
         'pickup_ready_minutes';
 
+    /** Hinweis zum Abschöpfen ab so viel Bargeld in € (0 = aus). */
+    public const CASH_SKIM_LIMIT =
+        'cash_skim_limit';
+
     public const TERMINAL_TIPS_ENABLED =
         'terminal_tips_enabled';
 
@@ -98,6 +102,7 @@ class Setting extends Model
             static::DISCOUNTS_ENABLED,
             static::TIPS_ENABLED,
             static::PICKUP_READY_MINUTES,
+            static::CASH_SKIM_LIMIT,
             static::TERMINAL_TIPS_ENABLED,
             static::TERMINAL_TIP_RATES,
             static::RECEIPT_TITLE,
@@ -259,6 +264,15 @@ class Setting extends Model
     public static function pickupReadyMinutes(): int
     {
         return max(0, min(240, (int) static::valueOf(static::PICKUP_READY_MINUTES, 10)));
+    }
+
+    /**
+     * Bargeld je Kellner, ab dem die Kasse zum Abschöpfen auffordert
+     * (0 = kein Hinweis). Gehört zur Funktion Kassensturz.
+     */
+    public static function cashSkimLimit(): int
+    {
+        return max(0, (int) static::valueOf(static::CASH_SKIM_LIMIT, 0));
     }
 
     public static function tipsEnabled(): bool

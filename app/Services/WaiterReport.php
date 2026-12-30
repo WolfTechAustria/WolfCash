@@ -34,7 +34,7 @@ class WaiterReport
         'booked', 'cancelled', 'discounts',
         'paid', 'cash', 'card', 'voucher', 'helper', 'house', 'invoice',
         'deposit', 'tips', 'payments_count',
-        'float', 'cash_due', 'counted', 'difference',
+        'float', 'skimmed', 'cash_due', 'counted', 'difference',
     ];
 
     /**
@@ -78,6 +78,7 @@ class WaiterReport
 
         $counts = $showCashCounts
             ? CashCount::query()
+                ->with('skims')
                 ->whereDate('business_date', '>=', $from)
                 ->whereDate('business_date', '<=', $to)
                 ->orderBy('opened_at')
@@ -171,6 +172,7 @@ class WaiterReport
 
         $counted = $counts->filter(fn (CashCount $count) => $count->isCounted());
         $float = round((float) $counts->sum('opening_float'), 2);
+        $skimmed = round((float) $counts->sum(fn (CashCount $count) => $count->skimmedAmount()), 2);
 
         return [
             'key' => $key,
@@ -189,8 +191,9 @@ class WaiterReport
             'tips' => round((float) $payments->sum('tip_amount'), 2),
             'payments_count' => $payments->count(),
             'float' => $float,
-            // Wechselgeld und Bareinnahmen, die der Kellner abliefert
-            'cash_due' => round($float + $cash, 2),
+            'skimmed' => $skimmed,
+            // Wechselgeld und Bareinnahmen, die der Kellner noch abliefert
+            'cash_due' => round($float + $cash - $skimmed, 2),
             'counted' => round((float) $counted->sum('counted_amount'), 2),
             'difference' => round((float) $counted->sum('difference'), 2),
             'count_status' => $this->countStatus($payments, $counts),

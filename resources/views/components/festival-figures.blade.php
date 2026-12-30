@@ -128,7 +128,12 @@
                 <div class="mt-2 divide-y divide-line text-sm">
                     @foreach($cashCounts as $count)
                         <div class="flex flex-wrap justify-between gap-3 py-1.5">
-                            <span>{{ $count['name'] }}</span>
+                            <span>
+                                {{ $count['name'] }}
+                                @if(($count['skimmed_amount'] ?? 0) > 0)
+                                    <span class="text-xs text-dim">· abgeschöpft {{ $euro($count['skimmed_amount']) }}</span>
+                                @endif
+                            </span>
                             @if($count['counted'])
                                 <span class="tabular-nums text-dim">Soll {{ $euro($count['expected_amount']) }} · Ist {{ $euro($count['counted_amount']) }} · <span class="{{ abs((float) $count['difference']) >= 0.005 ? 'text-occupied' : 'text-free' }}">Differenz {{ $euro($count['difference']) }}</span></span>
                             @else

@@ -64,6 +64,7 @@ class SystemResetService
             'table_order_sessions',
             'daily_closings',
             'cash_counts',
+            'cash_skims',
             'events',
             'pickup_tickets',
         ],
@@ -186,6 +187,7 @@ class SystemResetService
             $data['table_order_sessions'] = DB::table('table_order_sessions')->get();
             $data['daily_closings'] = DB::table('daily_closings')->get();
             $data['cash_counts'] = DB::table('cash_counts')->get();
+            $data['cash_skims'] = DB::table('cash_skims')->get();
             $data['events'] = DB::table('events')->get();
             $data['pickup_tickets'] = DB::table('pickup_tickets')->get();
         }

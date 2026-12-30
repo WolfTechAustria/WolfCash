@@ -312,6 +312,11 @@ class Checkout extends Component
     {
         $this->lastPayment = $payment;
 
+        if ($payment->payment_method === Payment::CASH) {
+            // Prüft, ob abgeschöpft werden soll (CashSkimReminder)
+            $this->dispatch('cash-payment-booked');
+        }
+
         if (PaymentReceiptService::automaticPrintFailed($payment)) {
             $this->addError(
                 'receiptPrint',

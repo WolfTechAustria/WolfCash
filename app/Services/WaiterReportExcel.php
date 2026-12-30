@@ -36,6 +36,7 @@ class WaiterReportExcel
 
     private const CASH_COLUMNS = [
         'float' => 'Wechselgeld',
+        'skimmed' => 'Abgeschöpft',
         'cash_due' => 'Bar abzuliefern',
         'counted' => 'Gezählt',
         'difference' => 'Differenz',
@@ -123,11 +124,12 @@ class WaiterReportExcel
         if ($withCounts) {
             $excel->sheet(
                 'Kassensturz',
-                ['Tag', 'Kellner', 'Wechselgeld', 'Bar laut System', 'Soll', 'Ist', 'Differenz', 'Gezählt um', 'Notiz'],
+                ['Tag', 'Kellner', 'Wechselgeld', 'Abgeschöpft', 'Bar laut System', 'Soll', 'Ist', 'Differenz', 'Gezählt um', 'Notiz'],
                 $report['cash_counts']->map(fn (CashCount $count) => [
                     $count->business_date->format('d.m.Y'),
                     $names[WaiterReport::key($count->device_id, $count->user_id)],
                     (float) $count->opening_float,
+                    $count->skimmedAmount(),
                     ...($count->isCounted()
                         ? [(float) $count->cash_sales, (float) $count->expected_amount, (float) $count->counted_amount, (float) $count->difference, $count->counted_at]
                         : [null, null, null, null, 'noch nicht gezählt']),
