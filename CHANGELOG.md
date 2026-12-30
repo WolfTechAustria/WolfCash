@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.10.8 (2026-12-30)
+
+Einstellungen in Tabs gegliedert, Akzentfarbe in der Nachtansicht korrigiert
+
+- Einstellungen in Tabs gliedern, Akzentfarbe der Nachtansicht korrigieren
+
 ## v2.10.7 (2026-12-30)
 
 Abschöpfen: Hinweis an Kellner ab einstellbarem Bargeldbetrag, Buchung im Kassensturz
