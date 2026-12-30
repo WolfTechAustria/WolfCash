@@ -52,7 +52,7 @@
             'devices' => [
                 'property' => 'resetDevices',
                 'label' => 'Geräte',
-                'description' => 'Registrierte/freigegebene Kassen-Tablets.',
+                'description' => 'Registrierte/freigegebene Kassen-Tablets. Geräte mit Löschsperre bleiben erhalten.',
             ],
             'settings' => [
                 'property' => 'resetSettings',

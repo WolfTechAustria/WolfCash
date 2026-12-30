@@ -97,6 +97,27 @@ class PrintJob extends Model
             ->where('created_at', '>=', now()->subHours(self::MONITOR_ALERT_HOURS));
     }
 
+    /**
+     * Vereins-Benutzer sehen Belege, die ihr Verein kassiert hat, und
+     * Bons, auf denen nur eigene Positionen stehen.
+     */
+    public function isVisibleTo(?User $user): bool
+    {
+        if (! $user?->restrictedClub()) {
+            return true;
+        }
+
+        if ($this->type === self::TYPE_RECEIPT) {
+            return $this->payment !== null && $user->canSeeClub($this->payment->club_id);
+        }
+
+        $clubs = $this->order?->items->pluck('club_id', 'id') ?? collect();
+        $ids = collect($this->payload['items'] ?? [])->pluck('order_item_id');
+
+        return $ids->isNotEmpty()
+            && $ids->every(fn ($id) => $clubs->has($id) && $user->canSeeClub($clubs[$id]));
+    }
+
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);

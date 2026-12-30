@@ -92,7 +92,7 @@
             'title' => 'Ausstattung',
             'items' => [
                 ['route' => 'admin.tables', 'label' => 'Tische', 'icon' => 'building-storefront', 'admin' => true],
-                ['route' => 'admin.devices', 'label' => 'Geräte', 'icon' => 'device-tablet', 'admin' => true],
+                ['route' => 'admin.devices', 'label' => 'Geräte', 'icon' => 'device-tablet', 'clubAdmin' => true],
                 ['route' => 'admin.printers', 'label' => 'Drucker', 'icon' => 'printer', 'admin' => true],
                 ['route' => 'admin.production-stations', 'label' => 'Arbeitsplätze', 'icon' => 'building-office', 'admin' => true],
                 ['route' => 'admin.card-readers', 'label' => 'Kartenterminals', 'icon' => 'credit-card', 'clubAdmin' => true, 'feature' => 'card_payment'],
@@ -169,6 +169,12 @@
                 >
                     Lokal
                 </span>
+            @endif
+            @if($operatingClub = \App\Models\Club::single())
+                <span
+                    class="max-w-32 shrink-0 truncate rounded-full border border-line px-2 py-0.5 text-[10px] font-medium text-dim"
+                    title="Heute kassiert {{ $operatingClub->name }}"
+                >{{ $operatingClub->label() }}</span>
             @endif
         </x-brand>
 
@@ -305,6 +311,18 @@
                     <flux:icon.x-mark class="size-5" />
                 </button>
             </div>
+
+            {{-- Mehrere Vereine: wer gerade kassiert --}}
+            @if(\App\Models\Club::isMulti())
+                @php($operatingClub = \App\Models\Club::single())
+                <a
+                    @if($isAnyAdmin) href="{{ route('admin.clubs') }}" @endif
+                    class="mx-3 mb-2 flex shrink-0 items-center gap-2 rounded-lg border border-line px-3 py-2 text-xs text-dim {{ $isAnyAdmin ? 'transition hover:border-accent hover:text-accent' : '' }}"
+                >
+                    <span class="size-2.5 shrink-0 rounded-full bg-accent" @if($operatingClub?->color) style="background-color: {{ $operatingClub->color }}" @endif></span>
+                    <span class="truncate">Kassiert: <strong class="text-fg">{{ $operatingClub?->label() ?? \App\Models\Club::active()->map->label()->implode(', ') }}</strong></span>
+                </a>
+            @endif
 
             <nav class="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
                 @foreach($navGroups as $group)

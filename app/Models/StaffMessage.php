@@ -62,7 +62,7 @@ class StaffMessage extends Model
 
     public function devices(): BelongsToMany
     {
-        return $this->belongsToMany(Device::class, 'staff_message_devices');
+        return $this->belongsToMany(Device::class, 'staff_message_devices')->withTrashed();
     }
 
     public function reads(): HasMany

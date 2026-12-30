@@ -2,28 +2,59 @@
 
 namespace App\Livewire\Admin\Devices;
 
-use App\Livewire\Concerns\AdminOnly;
+use App\Livewire\Concerns\ClubAdminOnly;
 use App\Enums\DeviceStatus;
 use App\Models\ActivityLog;
 use App\Models\Club;
 use App\Models\Device;
 use App\Services\ActivityLogger;
+use App\Services\DeviceDeletion;
 use App\Services\MobileSetupLink;
 use F9WebLtd\QrCode\Facades\QrCode;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Livewire\Component;
+use RuntimeException;
 
+/**
+ * Gesamt-Admins verwalten alle Geräte. Vereins-Admins sehen die Geräte
+ * ihres Vereins und, solange er kassiert, neu angemeldete Geräte.
+ */
 class Index extends Component
 {
-    use AdminOnly;
+    use ClubAdminOnly;
 
     public ?int $editingId = null;
 
     public string $name = '';
 
+    /**
+     * @return Builder<Device>
+     */
+    private function devices(): Builder
+    {
+        $user = auth()->user();
+        $club = $user->restrictedClub();
+
+        if (! $club) {
+            return Device::query();
+        }
+
+        return Device::query()->where(function (Builder $query) use ($user, $club): void {
+            $query->where(fn (Builder $own) => $club->constrain($own)->where('status', '!=', DeviceStatus::Pending));
+
+            // Neue Geräte gehören noch niemandem
+            if (! $user->isClubPaused()) {
+                $query->orWhere(fn (Builder $new) => $new
+                    ->where('status', DeviceStatus::Pending)
+                    ->where(fn (Builder $free) => $free->whereNull('club_id')->orWhere('club_id', $club->id)));
+            }
+        });
+    }
+
     public function startEditing(int $id): void
     {
-        $device = Device::findOrFail($id);
+        $device = $this->devices()->findOrFail($id);
 
         $this->editingId = $device->id;
         $this->name = $device->name;
@@ -45,7 +76,7 @@ class Index extends Component
             'name' => ['required', 'string', 'max:255'],
         ]);
 
-        $device = Device::findOrFail($this->editingId);
+        $device = $this->devices()->findOrFail($this->editingId);
         $oldName = $device->name;
 
         $device->update([
@@ -66,9 +97,18 @@ class Index extends Component
 
     public function approve(int $id): void
     {
-        $device = Device::findOrFail($id);
+        $user = auth()->user();
+        $device = $this->devices()->findOrFail($id);
+
+        // Freigegebene Geräte kassieren ohne Anmeldung: nicht beim Fest eines anderen Vereins
+        if ($user->isClubPaused()) {
+            $this->addError('device', 'Dein Verein ist gerade pausiert. Freigeben geht wieder, sobald er kassiert.');
+
+            return;
+        }
 
         $device->update([
+            ...($user->isClubAdmin() ? ['club_id' => Club::normalizeId($user->club_id)] : []),
             'status' => DeviceStatus::Approved,
             'approved_at' => now(),
             'approved_by' => auth()->id(),
@@ -89,7 +129,7 @@ class Index extends Component
 
     public function block(int $id): void
     {
-        $device = Device::findOrFail($id);
+        $device = $this->devices()->findOrFail($id);
 
         $device->update([
             'status' => DeviceStatus::Blocked,
@@ -102,12 +142,44 @@ class Index extends Component
         );
     }
 
+    public function delete(int $id, DeviceDeletion $deletion): void
+    {
+        try {
+            $deletion->delete($this->devices()->findOrFail($id));
+        } catch (RuntimeException $exception) {
+            // ModelNotFoundException ist auch eine RuntimeException
+            throw_if($exception instanceof \Illuminate\Database\Eloquent\ModelNotFoundException, $exception);
+
+            $this->addError('device', $exception->getMessage());
+
+            return;
+        }
+
+        if ($this->editingId === $id) {
+            $this->cancelEditing();
+        }
+    }
+
+    /**
+     * Löschsperre für Stammgeräte, nur Gesamt-Admins.
+     */
+    public function toggleProtection(int $id, DeviceDeletion $deletion): void
+    {
+        abort_unless(auth()->user()->isAdmin(), 403);
+
+        $device = $this->devices()->findOrFail($id);
+
+        $deletion->setProtected($device, ! $device->delete_protected);
+    }
+
     /**
      * Verein, für den dieses Gerät kassiert (Bar, Tap to Pay).
      */
     public function assignClub(int $id, ?string $clubId, ActivityLogger $activityLogger): void
     {
-        $device = Device::findOrFail($id);
+        abort_unless(auth()->user()->isAdmin(), 403);
+
+        $device = $this->devices()->findOrFail($id);
 
         $device->update(['club_id' => Club::normalizeId($clubId)]);
 
@@ -125,8 +197,10 @@ class Index extends Component
         return view(
             'livewire.admin.devices.index',
             [
-                'devices' => Device::latest()->get(),
-                'clubs' => Club::isMulti() ? Club::ordered() : collect(),
+                'devices' => $this->devices()->latest()->get(),
+                'isAdmin' => auth()->user()->isAdmin(),
+                'paused' => auth()->user()->isClubPaused(),
+                'clubs' => Club::isMulti() && auth()->user()->isAdmin() ? Club::ordered() : collect(),
                 'setupLink' => $setupLink->isAvailable() ? $setupLink : null,
                 'setupQr' => $setupLink->isAvailable()
                     ? QrCode::format('svg')->size(200)->margin(1)->generate($setupLink->url())

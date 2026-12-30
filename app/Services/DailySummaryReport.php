@@ -153,7 +153,7 @@ class DailySummaryReport
             'devices' => $devices,
             'deviceLabel' => $deviceId === null
                 ? 'Ohne Gerät'
-                : (Device::query()->whereKey($deviceId)->value('name') ?? 'Gerät #'.$deviceId),
+                : (Device::withTrashed()->whereKey($deviceId)->value('name') ?? 'Gerät #'.$deviceId),
             'clubs' => $settlement,
             'clubLabel' => $club?->name,
             'helpers' => FestivalFigures::helpers($filteredPayments),
@@ -268,7 +268,7 @@ class DailySummaryReport
             ->map(fn ($id) => $id === null ? self::NO_DEVICE : (string) $id)
             ->unique();
 
-        $names = Device::query()
+        $names = Device::withTrashed()
             ->whereKey($keys->reject(self::NO_DEVICE)->all())
             ->pluck('name', 'id');
 

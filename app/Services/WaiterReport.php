@@ -267,7 +267,7 @@ class WaiterReport
             ->map(fn (string $key) => (int) substr($key, 1))
             ->all();
 
-        $devices = Device::query()->whereKey($ids('d'))->pluck('name', 'id');
+        $devices = Device::withTrashed()->whereKey($ids('d'))->pluck('name', 'id');
         $users = User::query()->whereKey($ids('u'))->pluck('name', 'id');
 
         return $keys->mapWithKeys(function (string $key) use ($devices, $users, $counts): array {

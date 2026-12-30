@@ -212,6 +212,8 @@
                         ])>{{ $user->roleLabel() }}</span>
                         @if($user->club)
                             <span class="ml-1 text-xs text-dim">{{ $user->club->label() }}</span>
+                        @elseif($showClubs)
+                            <span class="ml-1 whitespace-nowrap text-xs text-dim" title="Ohne Verein: sieht die Umsätze aller Vereine">alle Vereine</span>
                         @endif
                     </td>
                     <td class="px-4 py-3 tabular-nums text-dim">{{ $user->created_at?->format('d.m.Y') }}</td>

@@ -37,6 +37,15 @@ class Show extends Component
         $this->loadOrder();
     }
 
+    /**
+     * Livewire lädt Relationen nach jedem Klick neu – ohne diese
+     * Einschränkung sähe ein Vereins-Benutzer dann alle Positionen.
+     */
+    public function hydrate(): void
+    {
+        $this->loadOrder();
+    }
+
     public function loadOrder(): void
     {
         $this->order->load([
@@ -60,6 +69,14 @@ class Show extends Component
 
             'payments.user',
         ]);
+
+        // Vereins-Benutzer: nur eigene Positionen und Zahlungen
+        $this->order->limitTo(auth()->user());
+
+        abort_if(
+            auth()->user()?->restrictedClub() && $this->order->items->isEmpty(),
+            404
+        );
     }
 
     public function reprintReceipt(
@@ -77,7 +94,7 @@ class Show extends Component
             )
             ->find($paymentId);
 
-        if (! $payment) {
+        if (! $payment || ! auth()->user()?->canSeeClub($payment->club_id)) {
             $this->addError(
                 'receiptReprint',
                 'Die ausgewählte Zahlung gehört nicht '
@@ -273,12 +290,7 @@ class Show extends Component
 
     public function getPaidAmountProperty(): float
     {
-        return round(
-            (float) $this->order
-                ->payments
-                ->sum('amount'),
-            2
-        );
+        return $this->order->visiblePaid(auth()->user());
     }
 
     public function getOpenAmountProperty(): float
@@ -306,7 +318,9 @@ class Show extends Component
                 $this->order->id
             )
             ->latest('created_at')
-            ->get();
+            ->get()
+            ->filter(fn (PrintJob $job) => $job->isVisibleTo(auth()->user()))
+            ->values();
     }
 
     public function getPrintOutputsProperty()
@@ -317,14 +331,7 @@ class Show extends Component
                 'orderItem.product',
                 'printJob.payment',
             ])
-            ->whereHas(
-                'printJob',
-                fn ($query) =>
-                $query->where(
-                    'order_id',
-                    $this->order->id
-                )
-            )
+            ->whereIntegerInRaw('print_job_id', $this->printJobs->modelKeys())
             ->latest('created_at')
             ->get();
     }

@@ -16,6 +16,7 @@ use App\Services\ServerMetrics;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use App\Support\ClosingSnapshot;
 use Livewire\Component;
 
 class Index extends Component
@@ -136,7 +137,10 @@ class Index extends Component
             ])
             ->sum('amount');
 
+        $user = auth()->user();
+
         $openOrders = Order::query()->live()
+            ->visibleTo($user)
             ->where('status', Order::STATUS_OPEN);
 
         $openAmount = (float) $this->clubItems(OrderItem::query()->live())
@@ -147,7 +151,7 @@ class Index extends Component
 
         $tables = Table::query()->where('is_stationary', false);
 
-        $cancellationsToday = OrderItemCancellation::query()->whereHas('orderItem', fn ($q) => $q->live())
+        $cancellationsToday = OrderItemCancellation::query()->whereHas('orderItem', fn ($q) => $this->clubItems($q->live()))
             ->with('orderItem:id,price')
             ->whereDate('cancelled_at', $today)
             ->get();
@@ -162,11 +166,11 @@ class Index extends Component
             'average_receipt' => $paymentsToday > 0
                 ? round($revenueToday / $paymentsToday, 2)
                 : 0,
-            'orders_today' => Order::query()->live()->whereDate('created_at', $today)->count(),
+            'orders_today' => Order::query()->live()->visibleTo($user)->whereDate('created_at', $today)->count(),
             'orders_open' => (clone $openOrders)->count(),
             'open_amount' => round(max(0, $openAmount), 2),
             'tables_total' => (clone $tables)->count(),
-            'tables_occupied' => (clone $tables)->whereHas('openOrder', fn ($q) => $q->live())->count(),
+            'tables_occupied' => (clone $tables)->whereHas('openOrder', fn ($q) => $q->live()->visibleTo($user))->count(),
             'cancellations_count' => $cancellationsToday->count(),
             'cancellations_amount' => round($cancellationsToday->sum(
                 fn (OrderItemCancellation $cancellation) =>
@@ -275,8 +279,30 @@ class Index extends Component
             ->all();
     }
 
+    /**
+     * Druckjobs, die der Benutzer sehen darf. Ohne Vereinszuordnung
+     * zählt die Datenbank, sonst wird je Job geprüft.
+     */
+    private function countPrintJobs(Builder $query): int
+    {
+        $user = auth()->user();
+
+        if (! $user?->restrictedClub()) {
+            return $query->count();
+        }
+
+        return $query
+            ->with(['payment', 'order.items:id,order_id,club_id'])
+            ->get()
+            ->filter(fn (PrintJob $job) => $job->isVisibleTo($user))
+            ->count();
+    }
+
     private function operations(): array
     {
+        $club = auth()->user()?->restrictedClub();
+        $closingToday = DailyClosing::query()->whereDate('business_date', today())->first();
+
         $approvedDevices = Device::query()->where('status', DeviceStatus::Approved);
 
         return [
@@ -293,9 +319,10 @@ class Index extends Component
              */
             'card_payments_attention' => CardPayment::query()
                 ->where('status', CardPayment::STATUS_REQUIRES_ATTENTION)
+                ->when($club, fn ($query) => $club->constrain($query))
                 ->orderBy('created_at')
                 ->get(['id', 'order_id', 'amount', 'sumup_transaction_id', 'failure_message', 'created_at']),
-            'print_jobs_waiting' => PrintJob::query()
+            'print_jobs_waiting' => $this->countPrintJobs(PrintJob::query()
                 ->whereIn('status', [PrintJob::STATUS_PENDING, PrintJob::STATUS_PRINTING])
                 /*
                  * Belege, die nie automatisch gedruckt werden (kein Drucker
@@ -305,15 +332,15 @@ class Index extends Component
                 ->whereNot(fn ($query) => $query
                     ->where('type', PrintJob::TYPE_RECEIPT)
                     ->where('ready_to_print', false)
-                    ->whereDoesntHave('outputs'))
-                ->count(),
-            'print_jobs_failed_today' => PrintJob::query()
+                    ->whereDoesntHave('outputs'))),
+            'print_jobs_failed_today' => $this->countPrintJobs(PrintJob::query()
                 ->where('status', PrintJob::STATUS_FAILED)
-                ->whereDate('created_at', today())
-                ->count(),
-            'daily_closing_today' => DailyClosing::query()
-                ->whereDate('business_date', today())
-                ->first(),
+                ->whereDate('created_at', today())),
+            'daily_closing_today' => $closingToday,
+            // Vereins-Benutzer: Umsatz ihres Vereins statt der Gesamtsumme
+            'daily_closing_paid' => $closingToday
+                ? (float) (ClosingSnapshot::for($closingToday, auth()->user())['summary']['paid_amount'] ?? $closingToday->paid_amount)
+                : null,
             'last_closing' => DailyClosing::query()
                 ->latest('business_date')
                 ->first(),
@@ -359,7 +386,7 @@ class Index extends Component
             'topProducts' => $this->topProducts(),
             'operations' => $this->operations(),
             // Kategorien ohne Steuersatz (zählen vorerst als 20 %)
-            'missingTaxRates' => \App\Support\TaxRate::missingCategoryCount(),
+            'missingTaxRates' => \App\Support\TaxRate::missingCategoryCount(auth()->user()),
             'rksvAttention' => $this->rksvAttention(),
             'server' => $serverMetrics->collect(),
             'updatedAt' => now(),

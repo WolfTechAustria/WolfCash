@@ -6,6 +6,7 @@ use App\Enums\DeviceStatus;
 use App\Models\Device;
 use App\Services\TrainingService;
 use Illuminate\Support\Collection;
+use App\Models\Club;
 use Livewire\Component;
 
 /**
@@ -42,11 +43,19 @@ class Index extends Component
     {
         $user = auth()->user();
 
+        // Ein anderer Verein kassiert: dessen Geräte nicht anfassen
+        if ($user?->isClubPaused()) {
+            return new Collection;
+        }
+
+        // Eigene Veranstaltung: alle Geräte kassieren für diesen Verein
+        $all = $user?->restrictedClub() && Club::single()?->is($user->restrictedClub());
+
         return Device::query()
             ->where('status', DeviceStatus::Approved)
             ->orderBy('name')
             ->get()
-            ->filter(fn (Device $device) => $user?->canSeeClub($device->club_id) ?? false)
+            ->filter(fn (Device $device) => $all || ($user?->canSeeClub($device->club_id) ?? false))
             ->values();
     }
 

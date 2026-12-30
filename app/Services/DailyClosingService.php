@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\Club;
 use App\Models\DailyClosing;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\OrderItemCancellation;
 use App\Models\Payment;
 use App\Support\FestivalFigures;
@@ -25,7 +26,8 @@ class DailyClosingService
 
     public function close(
         Carbon $businessDate,
-        ?int $userId = null
+        ?int $userId = null,
+        ?Club $onlyClub = null
     ): DailyClosing {
         $businessDate = $businessDate
             ->copy()
@@ -39,7 +41,8 @@ class DailyClosingService
 
         return DB::transaction(function () use (
             $businessDate,
-            $userId
+            $userId,
+            $onlyClub
         ): DailyClosing {
             /*
              * Parallele oder doppelte Abschlüsse verhindern.
@@ -102,6 +105,11 @@ class DailyClosingService
                 ->whereDate('cancelled_at', $businessDate)
                 ->lockForUpdate()
                 ->get();
+
+            // Vereins-Benutzer: nur ein Tag, der allein ihrem Verein gehört
+            if ($onlyClub && ($reason = $this->clubCloseBlocker($businessDate, $onlyClub))) {
+                throw new RuntimeException($reason);
+            }
 
             $grossAmount = $orders->sum(
                 fn (Order $order): float =>
@@ -466,6 +474,41 @@ class DailyClosingService
 
             return $closing;
         });
+    }
+
+    /**
+     * Warum dieser Verein den Tag nicht selbst abschließen darf, sonst
+     * null. Der Abschluss gilt immer für den ganzen Tag und sperrt ihn,
+     * deshalb darf kein anderer Verein beteiligt sein.
+     */
+    public function clubCloseBlocker(Carbon $date, Club $club): ?string
+    {
+        if ($date->isToday() && ! Club::single()?->is($club) && Club::isMulti()) {
+            return 'Heute kassiert nicht nur '.$club->name.'. Den Tagesabschluss führt deshalb ein Benutzer ohne Vereinszuordnung durch.';
+        }
+
+        $items = OrderItem::query()->live()
+            ->where(fn ($query) => $query
+                ->whereHas('order', fn ($order) => $order->live()->whereDate('created_at', $date))
+                ->orWhereHas('payment', fn ($payment) => $payment->live()->whereDate('created_at', $date))
+                ->orWhereHas('cancellations', fn ($cancellation) => $cancellation->whereDate('cancelled_at', $date)))
+            ->distinct()
+            ->pluck('club_id');
+
+        $payments = Payment::query()->live()
+            ->whereDate('created_at', $date)
+            ->distinct()
+            ->pluck('club_id');
+
+        $clubs = $items->concat($payments)->map(fn ($id) => Club::resolveId($id))->unique();
+
+        if ($clubs->isEmpty()) {
+            return 'An diesem Tag gibt es keine Umsätze.';
+        }
+
+        return $clubs->all() === [$club->id]
+            ? null
+            : 'An diesem Tag hatten mehrere Vereine Umsätze. Den Tagesabschluss führt deshalb ein Benutzer ohne Vereinszuordnung durch.';
     }
 
     public function findForDate(

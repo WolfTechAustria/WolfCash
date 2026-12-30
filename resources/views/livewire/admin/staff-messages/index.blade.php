@@ -15,6 +15,11 @@
         </div>
     @endif
 
+    @if($paused)
+        <p class="mb-6 rounded-2xl border border-line bg-surface p-5 text-sm text-dim">
+            Dein Verein ist gerade pausiert. Nachrichten an die Kasse kannst du wieder senden, sobald er kassiert.
+        </p>
+    @else
     <form wire:submit="send" class="mb-6 rounded-2xl border border-line bg-surface p-5">
         <div>
             <label for="messageBody" class="mb-1.5 block text-sm font-medium">Nachricht</label>
@@ -100,6 +105,7 @@
             Senden
         </button>
     </form>
+    @endif
 
     <h2 class="mb-3 font-display text-lg font-semibold">Gesendet</h2>
 

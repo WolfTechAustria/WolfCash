@@ -89,8 +89,8 @@ class TaxRate
     }
 
     /** Anzahl Kategorien ohne festgelegten Satz (Hinweis im Admin). */
-    public static function missingCategoryCount(): int
+    public static function missingCategoryCount(?\App\Models\User $user = null): int
     {
-        return ProductCategory::query()->whereNull('tax_rate')->count();
+        return ProductCategory::query()->managedBy($user)->whereNull('tax_rate')->count();
     }
 }

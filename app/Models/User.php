@@ -73,6 +73,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Vereins-Benutzer, während sein Verein pausiert ist: Ein anderer
+     * Verein kassiert, der Betrieb (Kasse, Küche, Nachrichten,
+     * Trainingsmodus) geht ihn dann nichts an.
+     */
+    public function isClubPaused(): bool
+    {
+        return $this->restrictedClub()?->is_active === false;
+    }
+
+    /**
      * Darf Vereinsdaten und SumUp dieses Vereins verwalten?
      */
     public function canManageClub(Club|int|null $club): bool

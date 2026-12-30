@@ -241,7 +241,10 @@ class Index extends Component
 
         $promotions = PricePromotion::query()
             ->visibleTo($this->user())
-            ->with(['products:id,name', 'categories:id,name'])
+            ->with([
+                'products' => fn ($query) => $query->managedBy($this->user()),
+                'categories' => fn ($query) => $query->managedBy($this->user()),
+            ])
             ->orderBy('name')
             ->get();
 

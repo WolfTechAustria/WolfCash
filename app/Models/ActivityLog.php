@@ -34,6 +34,10 @@ class ActivityLog extends Model
 
     public const DEVICE_RENAMED = 'device.renamed';
 
+    public const DEVICE_DELETED = 'device.deleted';
+
+    public const DEVICE_PROTECTION_CHANGED = 'device.protection';
+
     public const CARD_READER_PAIRED = 'card_reader.paired';
 
     public const CARD_READER_REMOVED = 'card_reader.removed';
@@ -129,6 +133,8 @@ class ActivityLog extends Model
             self::DEVICE_APPROVED => 'Gerät freigegeben',
             self::DEVICE_BLOCKED => 'Gerät gesperrt',
             self::DEVICE_RENAMED => 'Gerät umbenannt',
+            self::DEVICE_DELETED => 'Gerät gelöscht',
+            self::DEVICE_PROTECTION_CHANGED => 'Löschsperre geändert',
             self::CARD_READER_PAIRED => 'Kartenterminal gekoppelt',
             self::CARD_READER_REMOVED => 'Kartenterminal entfernt',
             self::SUMUP_CONNECTED => 'SumUp verbunden',
@@ -220,7 +226,7 @@ class ActivityLog extends Model
 
     public function device(): BelongsTo
     {
-        return $this->belongsTo(Device::class);
+        return $this->belongsTo(Device::class)->withTrashed();
     }
 
     public function getActorLabelAttribute(): string

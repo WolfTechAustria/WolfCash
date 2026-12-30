@@ -48,7 +48,10 @@ class Index extends Component
 
     public function getOrdersProperty(): LengthAwarePaginator
     {
+        $user = auth()->user();
+
         return Order::query()->live()
+            ->visibleTo($user)
             ->with([
                 'table',
                 'items.product',
@@ -56,7 +59,6 @@ class Index extends Component
                 'items.user',
                 'payments',
             ])
-            ->withCount('items')
             ->when(
                 $this->period === 'today',
                 fn ($query) => $query->whereDate(
@@ -106,7 +108,8 @@ class Index extends Component
                 )
             )
             ->latest('created_at')
-            ->paginate(25);
+            ->paginate(25)
+            ->through(fn (Order $order) => $order->limitTo($user));
     }
 
     public function getSummaryProperty(): array
@@ -143,7 +146,7 @@ class Index extends Component
             'paid' => round(
                 $orders->sum(
                     fn (Order $order) =>
-                    $order->payments->sum('amount')
+                    $order->visiblePaid(auth()->user())
                 ),
                 2
             ),

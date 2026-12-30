@@ -146,8 +146,13 @@ class SystemResetService
 
         if (in_array(self::CATEGORY_DEVICES, $categories, true)) {
             $counts[self::CATEGORY_DEVICES] = [
-                'Geräte' => DB::table('devices')->count(),
+                'Geräte' => DB::table('devices')->whereNull('deleted_at')->where('delete_protected', false)->count(),
             ];
+
+            // Stammgeräte mit Löschsperre bleiben erhalten
+            if ($protected = DB::table('devices')->where('delete_protected', true)->count()) {
+                $counts[self::CATEGORY_DEVICES]['Bleiben (Löschsperre)'] = $protected;
+            }
         }
 
         if (in_array(self::CATEGORY_SETTINGS, $categories, true)) {
@@ -274,6 +279,12 @@ class SystemResetService
                 DB::table('cash_counts')->delete();
                 DB::table('events')->delete();
                 DB::table('staff_messages')->delete();
+
+                // Gelöschte Geräte waren nur noch für diese Umsätze gespeichert
+                DB::table('devices')
+                    ->whereNotNull('deleted_at')
+                    ->whereNotExists(fn ($query) => $query->from('payments')->whereColumn('payments.device_id', 'devices.id'))
+                    ->delete();
             }
 
             if (in_array(self::CATEGORY_PRODUCTS, $categories, true)) {
@@ -302,7 +313,7 @@ class SystemResetService
 
             if (in_array(self::CATEGORY_DEVICES, $categories, true)) {
                 try {
-                    DB::table('devices')->delete();
+                    DB::table('devices')->where('delete_protected', false)->delete();
                 } catch (Throwable $exception) {
                     throw new RuntimeException(
                         'Geräte konnten nicht gelöscht werden, da noch Zahlungen '

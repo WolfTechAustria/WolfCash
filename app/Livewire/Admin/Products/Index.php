@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\Products;
 use App\Livewire\Concerns\ClubAdminOnly;
 use App\Models\User;
 use Illuminate\Validation\Rule;
+use Illuminate\Database\Eloquent\Collection;
 use Livewire\Component;
 use App\Models\ActivityLog;
 use App\Models\Product;
@@ -64,7 +65,7 @@ class Index extends Component
 
             'deposit_product_id' => [
                 'nullable',
-                Rule::in(Product::query()->where('is_deposit', true)->whereKeyNot($this->editingId ?? 0)->pluck('id')->all()),
+                Rule::in($this->depositProducts()->pluck('id')->all()),
             ],
         ];
     }
@@ -81,6 +82,24 @@ class Index extends Component
     private function managed(int $id): Product
     {
         return Product::query()->managedBy($this->user())->findOrFail($id);
+    }
+
+    /**
+     * Pfandartikel zur Auswahl: eigene, dazu der beim bearbeiteten
+     * Produkt schon hinterlegte (kann vom Gesamt-Admin stammen).
+     */
+    private function depositProducts(): Collection
+    {
+        $current = $this->editingId ? $this->managed($this->editingId)->deposit_product_id : null;
+
+        return Product::query()
+            ->where('is_deposit', true)
+            ->whereKeyNot($this->editingId ?? 0)
+            ->when($this->user()->restrictedClub(), fn ($query) => $query->where(
+                fn ($own) => $own->managedBy($this->user())->orWhere('id', $current)
+            ))
+            ->orderBy('name')
+            ->get();
     }
 
     public function save(): void
@@ -243,11 +262,7 @@ class Index extends Component
 
             'taxRates' => \App\Support\TaxRate::options(),
 
-            'depositProducts' => Product::query()
-                ->where('is_deposit', true)
-                ->whereKeyNot($this->editingId ?? 0)
-                ->orderBy('name')
-                ->get(),
+            'depositProducts' => $this->depositProducts(),
 
             'products' => Product::query()->managedBy($this->user())->with([
                 'depositProduct',

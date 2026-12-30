@@ -377,7 +377,7 @@ class MultiClubTest extends TestCase
 
         $this->actingAs($clubAdmin);
 
-        $this->get(route('admin.devices'))->assertForbidden();
+        $this->get(route('admin.devices'))->assertOk();
         $this->get(route('admin.users'))->assertForbidden();
         $this->get(route('admin.clubs'))->assertOk()->assertSee('Musikverein');
         Livewire::test(Clubs::class)->assertViewHas('clubs', fn ($clubs) => $clubs->pluck('id')->all() === [$this->musik->id]);
@@ -688,6 +688,6 @@ class MultiClubTest extends TestCase
             ->call('save')
             ->assertHasErrors('product_group_id');
 
-        $this->get(route('admin.devices'))->assertForbidden();
+        $this->get(route('admin.devices'))->assertOk();
     }
 }

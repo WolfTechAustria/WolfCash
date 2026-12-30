@@ -8,6 +8,7 @@
         $badgeClass = fn (string $event) => match ($event) {
             \App\Models\ActivityLog::ITEM_CANCELLED,
             \App\Models\ActivityLog::DEVICE_BLOCKED,
+            \App\Models\ActivityLog::DEVICE_DELETED,
             \App\Models\ActivityLog::PRODUCT_DELETED,
             \App\Models\ActivityLog::SYSTEM_RESET,
             \App\Models\ActivityLog::LOGIN_FAILED,

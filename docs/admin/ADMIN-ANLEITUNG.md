@@ -56,10 +56,10 @@ Nutzen mehrere Vereine das System (siehe [Mehrere Vereine](#811-mehrere-vereine)
 | Zuordnung | Darf |
 |---|---|
 | **Admin ohne Verein** (Gesamt-Admin) | alles wie oben, für alle Vereine |
-| **Admin mit Verein** (Vereins-Admin) | **Vereine**, **RKSV**, **Buchhaltungs-Export**, **Kartenterminals** und die **Speisekarte** (Produktgruppen, Kategorien, Produkte) nur für den eigenen Verein; Berichte nur für den eigenen Verein. Geräte, Tische, Drucker, Benutzer, Einstellungen usw. bleiben beim Gesamt-Admin. |
-| **Mitarbeiter mit Verein** | den Betrieb wie ein Mitarbeiter, Übersicht, Tagesübersicht, Tagesabschlüsse und Verkaufsstatistik aber nur für den eigenen Verein |
+| **Admin mit Verein** (Vereins-Admin) | **Vereine**, **RKSV**, **Buchhaltungs-Export**, **Kartenterminals**, **Geräte** und die **Speisekarte** (Produktgruppen, Kategorien, Produkte, Preisaktionen) nur für den eigenen Verein; Bestellungen und Berichte nur für den eigenen Verein. Darf die Kasse auf den eigenen Verein [umschalten](#811-mehrere-vereine). Tische, Drucker, Benutzer, Einstellungen usw. bleiben beim Gesamt-Admin. |
+| **Mitarbeiter mit Verein** | den Betrieb wie ein Mitarbeiter, alle Listen und Auswertungen aber nur für den eigenen Verein |
 
-> **Hinweis:** Den **Tagesabschluss durchführen** können nur Benutzer ohne Verein, weil er alle Vereine gemeinsam abschließt.
+> **Hinweis:** Den **Tagesabschluss durchführen** können Benutzer mit Verein nur an Tagen, an denen allein ihr Verein Umsätze hatte. Waren mehrere Vereine beteiligt, macht das ein Benutzer ohne Verein, weil der Abschluss immer den ganzen Tag umfasst.
 
 ---
 
@@ -108,6 +108,8 @@ Unten in der Leiste sitzen der Schalter **Nachtansicht / Tagansicht**, **Einstel
 
 ![Einstellungsmenü in der Seitenleiste](screenshots/22-menue-einstellungen.png)
 
+Ab zwei Vereinen steht oben in der Leiste **Kassiert: …** mit dem Verein, der gerade kassiert. Admins kommen mit einem Klick darauf zu [Vereine](#811-mehrere-vereine) und können dort umschalten.
+
 Auf Smartphone und Tablet ist das Menü eingeklappt. Du öffnest es über das **☰-Symbol** rechts oben.
 
 ![Mobile Ansicht](screenshots/23-mobil-bestellungen.png)
@@ -130,6 +132,8 @@ Nach der Anmeldung landest du auf der **Übersicht**. Sie aktualisiert sich alle
 - **Tagesabschluss** – „✓ Abgeschlossen um …“ oder „Noch offen“
 
 Eingelöste Bons/Gutscheine zählen nicht zum Umsatz, sie werden bei den Zahlungsarten mit „nicht im Umsatz enthalten“ gekennzeichnet.
+
+Benutzer mit Verein sehen hier nur die Zahlen ihres Vereins.
 
 **Diagramme:** Umsatz nach Stunde, Letzte 7 Tage, Zahlungsarten und Top-Produkte (mit Link zur Statistik).
 
@@ -281,7 +285,7 @@ Dann bucht die Kasse zu jedem Getränk automatisch eine Pfandzeile mit derselben
 
 Mit Preisaktionen gelten zu bestimmten Zeiten andere Preise, z. B. eine Happy Hour „Bier 3 € von 17 bis 19 Uhr“. Während eine Aktion läuft, rechnen Kellner-Kasse, Stationärkasse und Self Ordering automatisch mit dem Aktionspreis. Im Kassenraster steht dann der Aktionspreis in Grün neben dem durchgestrichenen Normalpreis, im Warenkorb der Name der Aktion.
 
-*[Abbildung folgt: Seite Preisaktionen mit Formular und Liste]*
+![Preisaktionen](screenshots/25-preisaktionen.png)
 
 **Preisaktion anlegen:**
 
@@ -510,7 +514,7 @@ Unter **Bestellungen → Nachrichten** schicken Admins und Mitarbeiter kurze Nac
 2. **Empfänger** wählen: **Alle**, einen **Bereich** („Service (Kassen und App)“ oder „Küche/Bar (Arbeitsplatz-Monitore)“) oder **Einzelne Geräte**.
 3. **Senden**.
 
-Die Nachricht erscheint sofort als Popup in der geöffneten Kasse bzw. am Küchenmonitor (mit Vibration) und muss dort mit **Gelesen** bestätigt werden. Geräte ohne offene Kasse sehen sie beim nächsten Öffnen – bis 12 Stunden nach dem Senden. Unter **Gesendet** siehst du die letzten 30 Nachrichten und welche Geräte sie gelesen haben.
+Die Nachricht erscheint sofort als Popup in der geöffneten Kasse bzw. am Küchenmonitor (mit Vibration) und muss dort mit **Gelesen** bestätigt werden. Geräte ohne offene Kasse sehen sie beim nächsten Öffnen – bis 12 Stunden nach dem Senden. Unter **Gesendet** siehst du die letzten 30 Nachrichten und welche Geräte sie gelesen haben. Benutzer mit Verein sehen nur Nachrichten aus dem eigenen Verein und können keine senden, solange er pausiert ist.
 
 ### 6.9 Self Ordering für Gäste
 
@@ -535,7 +539,7 @@ Erst nach bestätigter Zahlung entstehen Bestellung, Bons und Zahlung. Die Beste
 
 Unter **Helfer** legst du Helfer mit einem Verpflegungs-Kontingent an. An der Kasse werden sie über die Zahlungsart **Helfer** abgerechnet. Das bewegt kein Geld und zählt nicht in die Vereins-Verrechnung. Tagesübersicht und Abschluss weisen die Helfer-Verpflegung je Helfer getrennt aus. Vereins-Admins sehen und verwalten nur die Helfer ihres Vereins.
 
-*[Abbildung folgt: Seite Helfer mit Formular und Liste]*
+![Helfer](screenshots/26-helfer.png)
 
 **So legst du einen Helfer an:**
 
@@ -599,7 +603,7 @@ Als fester Bildschirm wird sie wie ein Küchenmonitor eingerichtet. Beim Install
 
 Zum Einschulen der Kellner vor dem Fest: Ein Gerät im Trainingsmodus boniert, storniert und kassiert wie gewohnt, aber nichts davon zählt.
 
-**Einschalten:** Unter **Betrieb → Trainingsmodus** (Admins und Mitarbeiter) beim gewünschten Gerät den Schalter umlegen. Mitarbeiter mit Verein sehen nur die Geräte ihres Vereins. Unter [Geräte](#84-gerate-und-wolfcash-app) trägt das Gerät dann das Kennzeichen **Training**. Wirksam wird der Schalter beim nächsten Tippen an der Kasse.
+**Einschalten:** Unter **Betrieb → Trainingsmodus** (Admins und Mitarbeiter) beim gewünschten Gerät den Schalter umlegen. Benutzer mit Verein sehen nur die Geräte, die gerade für ihren Verein kassieren; ist er pausiert, können sie nichts umstellen. Unter [Geräte](#84-gerate-und-wolfcash-app) trägt das Gerät dann das Kennzeichen **Training**. Wirksam wird der Schalter beim nächsten Tippen an der Kasse.
 
 **Was im Trainingsmodus passiert:**
 
@@ -628,6 +632,8 @@ Die Seiten in diesem Bereich dienen der Kontrolle. Bestellungen und Zahlungen we
 ![Bestellübersicht](screenshots/08-bestellungen.png)
 
 **Filter:** **Zeitraum** (Heute, Gestern, Diese Woche, Dieser Monat, Alle), **Status** (Offen, Boniert, Bezahlt, Storniert) und **Tisch**. **Filter zurücksetzen** stellt alles zurück.
+
+Benutzer mit Verein sehen nur Bestellungen mit Artikeln ihres Vereins, darin nur die eigenen Positionen und Zahlungen; auch die Beträge gelten nur dafür.
 
 **Kennzahlen oben:** Anzahl Bestellungen sowie die Summen *Ursprünglich*, *Storniert* und *Bezahlt*.
 
@@ -663,7 +669,7 @@ Ist die Position bereits bezahlt, wird die Zahlung um den stornierten Betrag red
 
 ![Stornos](screenshots/10-stornos.png)
 
-Alle stornierten Positionen und Teilmengen. Filter: **Zeitraum**, **Tisch**, **Produkt**, **Mitarbeiter** und **Suche** (Produkt oder Grund). Die Kennzahlen (Stornovorgänge, stornierte Stück, stornierter Wert) gelten für **alle** gefilterten Stornos. Über **Bestellung** springst du zur zugehörigen Bestellung.
+Alle stornierten Positionen und Teilmengen. Filter: **Zeitraum**, **Tisch**, **Produkt**, **Mitarbeiter** und **Suche** (Produkt oder Grund). Die Kennzahlen (Stornovorgänge, stornierte Stück, stornierter Wert) gelten für **alle** gefilterten Stornos. Über **Bestellung** springst du zur zugehörigen Bestellung. Benutzer mit Verein sehen nur Stornos ihres Vereins.
 
 ### 7.4 Tagesübersicht und Tagesabschluss
 
@@ -691,7 +697,7 @@ Alle stornierten Positionen und Teilmengen. Filter: **Zeitraum**, **Tisch**, **P
 
 **PDF exportieren** lädt die Tagesübersicht als PDF herunter (mit dem gewählten Filter).
 
-**Tagesabschluss durchführen** (auch Mitarbeiter dürfen das, aber nur ohne Vereinszuordnung):
+**Tagesabschluss durchführen** (auch Mitarbeiter dürfen das; Benutzer mit Verein nur, wenn an dem Tag allein ihr Verein Umsätze hatte und – beim heutigen Tag – gerade nur er kassiert):
 
 1. Alle **offenen Bestellungen** in der Kasse abkassieren. Solange etwas offen ist, ist der Button gesperrt („Es sind noch N Bestellungen offen.“).
 2. Gerätefilter aufheben – abgeschlossen wird immer der ganze Tag.
@@ -745,9 +751,9 @@ Pfandartikel zählen hier nicht als verkaufte Produkte.
 
 <!-- seite: admin.cash-counts -->
 
-Der Kassensturz gleicht das Bargeld jedes Kellners (Gerät) bzw. jeder Kasse mit dem System ab. Auch Mitarbeiter dürfen ihn durchführen; Benutzer mit Verein sehen nur die Geräte ihres Vereins.
+Der Kassensturz gleicht das Bargeld jedes Kellners (Gerät) bzw. jeder Kasse mit dem System ab. Auch Mitarbeiter dürfen ihn durchführen; Benutzer mit Verein sehen nur Geräte, mit denen ausschließlich für ihren Verein bar kassiert wurde. Hat ein Gerät für mehrere Vereine kassiert, zählt es ein Benutzer ohne Verein.
 
-*[Abbildung folgt: Seite Kassensturz mit Liste und Zählfenster]*
+![Zählfenster beim Kassensturz](screenshots/27-kassensturz.png)
 
 **Tag wählen** wie in der Tagesübersicht. Die Liste zeigt alle freigegebenen Geräte und alle, die an dem Tag bar kassiert haben (eine Kasse ohne Gerät erscheint als „Name (ohne Gerät)“):
 
@@ -782,11 +788,13 @@ Eine falsche Buchung lässt sich im selben Fenster **Zurücknehmen**, solange de
 
 Eine Veranstaltung fasst mehrere Tage zusammen, z. B. „Zeltfest“ von Freitag bis Sonntag. Ihre **Auswertung** addiert alle Tagesabschlüsse im Zeitraum zu einer Gesamtabrechnung.
 
-*[Abbildung folgt: Liste der Veranstaltungen und Gesamtauswertung]*
+![Liste der Veranstaltungen](screenshots/28-veranstaltungen.png)
 
 **Veranstaltung anlegen** (nur Admins ohne Vereinszuordnung): **Name**, **Erster Tag**, **Letzter Tag** und optional eine **Notiz** eintragen, dann **Veranstaltung speichern**. Die Liste zeigt je Veranstaltung den Zeitraum und wie viele Tage schon abgeschlossen sind (z. B. „2 von 3 Tagen“). **Bearbeiten** und **Löschen** ändern nur die Veranstaltung; die Tagesabschlüsse bleiben erhalten.
 
 **Auswertung** öffnet die Gesamtabrechnung:
+
+![Auswertung einer Veranstaltung](screenshots/29-veranstaltung-details.png)
 
 - **Kennzahlen** über alle Tage: Verrechenbarer Umsatz, Bezahlt, Bar, Karte, Storniert, Bons, Helfer-Verpflegung und Kassensturz-Differenz.
 - **Tage** – je Tag **abgeschlossen** (Klick öffnet den Abschluss), **noch nicht abgeschlossen** oder **kein Betrieb**.
@@ -803,7 +811,7 @@ Eine Veranstaltung fasst mehrere Tage zusammen, z. B. „Zeltfest“ von Freitag
 
 Unter **Auswertungen → Kellner-Endauswertung** siehst du je Kellner, was er boniert und kassiert hat, z. B. für die Abrechnung am Festende. Kellner ist das Gerät; eine Kasse ohne Gerät erscheint als „Name (ohne Gerät)“, Online-Bestellungen unter „Ohne Gerät (z. B. Self Order)“. Auch Mitarbeiter dürfen die Seite öffnen; Benutzer mit Verein sehen nur ihren Verein.
 
-*[Abbildung folgt: Kellner-Endauswertung mit aufgeklapptem Kellner]*
+![Kellner-Endauswertung mit aufgeklapptem Kellner](screenshots/30-kellner-endauswertung.png)
 
 - **Zeitraum** – **Heute**, **Gestern**, eine angelegte [Veranstaltung](#78-veranstaltungen) oder **Benutzerdefiniert** (Von/Bis, höchstens 31 Tage). Ab zwei Vereinen gibt es zusätzlich **Verein**.
 - **Kellner anklicken** klappt die Details auf: alle Zahlungsarten, Pfand, gewährte Rabatte, Wechselgeld, Abgeschöpftes und die bonierten Artikel.
@@ -830,7 +838,7 @@ Unter **Auswertungen → Kellner-Endauswertung** siehst du je Kellner, was er bo
 
 Unter **Auswertungen → Buchhaltungs-Export** lädst du die Kassenbuchungen als Datei für den Steuerberater herunter, im Format **BMD NTCS** oder **DATEV**. Die Seite ist für Admins; Vereins-Admins sehen nur ihren Verein. Zuerst unter [Funktionen](#99-funktionen) **Buchhaltungs-Export** einschalten.
 
-*[Abbildung folgt: Buchhaltungs-Export mit Buchungsübersicht]*
+![Buchhaltungs-Export](screenshots/31-buchhaltungs-export.png)
 
 **Einmal einrichten:** **Format und Konten** öffnen, mit dem Steuerberater durchgehen und **Speichern**. Bei mehreren Vereinen hat jeder seine eigenen Einstellungen.
 
@@ -916,6 +924,8 @@ Arbeitsplätze (Seitentitel „Produktionsstationen“) sind die Stationen, an d
 
 ![Druckjobs](screenshots/18-druckjobs.png)
 
+Benutzer mit Verein sehen nur Belege, die ihr Verein kassiert hat, und Bons, auf denen nur eigene Artikel stehen. Bons mit Artikeln mehrerer Vereine sehen nur Benutzer ohne Verein.
+
 Alle Bon- und Belegdrucke mit Zeit, Tisch, Drucker, Typ (Zahlungsbeleg, Selbstbedienung, Produktion), Inhalt und Status. **Eine Zeile anklicken** zeigt die Bon-Vorschau, alle Ausdrucke (automatisch, manuell, Belegkopie, Stornobon, Produktionsbon) und die Rohdaten.
 
 | Status | Bedeutung |
@@ -944,9 +954,17 @@ Jedes Tablet, Handy oder jeder Browser, der Kasse oder Küchenmonitor öffnet, m
 | Aktion | Wirkung |
 |---|---|
 | **Freigeben** | Gerät darf Kasse und Küchenmonitor benutzen. Die WolfCash-App erhält erst jetzt ihren Zugang. |
-| **Sperren** | Gerät wird blockiert (z. B. bei Verlust eines Handys) |
+| **Sperren** | Gerät wird blockiert (z. B. bei Verlust eines Handys) und bleibt in der Liste; auch neu anmelden kann es sich nicht |
+| **Löschen** | Gerät verschwindet aus der Liste und verliert sofort seinen Zugang. Öffnet es die Kasse wieder, meldet es sich als neues Gerät mit Status **Wartet** an |
+| **Löschsperre setzen** / **Löschsperre aufheben** | nur Gesamt-Admins: schützt Stammgeräte vor dem Löschen, auch beim [Zurücksetzen des Systems](#10-system-zurucksetzen) |
 | **Umbenennen** | Sprechenden Namen vergeben, z. B. „Kellner-Handy 1“ (Enter oder **Speichern**) |
 | **Kassiert für** | nur ab zwei Vereinen: für welchen Verein das Gerät Bargeld und Tap to Pay kassiert |
+
+**Löschen oder sperren?** Für Leihgeräte nach dem Fest passt **Löschen**. Bei einem verlorenen Handy ist **Sperren** besser, weil es sich sonst wieder in die Warteliste einträgt. Bisherige Umsätze, Kassenstürze und Auswertungen behalten den Namen eines gelöschten Geräts. War ihm ein Kartenterminal zugeordnet, ordnest du das Terminal unter [Kartenterminals](#85-kartenterminals-und-sumup) neu zu.
+
+**Stammgeräte schützen:** Mit **Löschsperre setzen** bekommt ein Gerät das Kennzeichen **Löschsperre**. Es lässt sich dann von niemandem löschen und bleibt auch beim Zurücksetzen samt Freigabe erhalten. Sperren und umbenennen geht weiterhin.
+
+**Vereins-Admins** sehen den QR-Code, die Geräte ihres Vereins und neue Geräte mit Status **Wartet**. Geben sie ein neues Gerät frei, gehört es automatisch ihrem Verein. Solange ihr Verein pausiert ist, können sie nichts freigeben. **Kassiert für** und die Löschsperre bleiben beim Gesamt-Admin; Mitarbeiter sehen die Seite nicht.
 
 **WolfCash-App einrichten:**
 
@@ -965,9 +983,9 @@ Das Skript fragt außerdem nach der **Ansicht**: **Küchenmonitor** oder **Abhol
 
 > **Hinweis:** Ansicht und Arbeitsplatz eines Küchenmonitors ändert die Technik am Gerät mit `sudo wolfcash-kds-setup --station`. Wird ein Küchenmonitor **gesperrt**, zeigt er keine Bons mehr.
 
-**Kassenbildschirm:** Ein fest installiertes Kassengerät (Vollbild-Browser mit Bildschirmtastatur) richtet die Technik mit `deploy/install.sh --kiosk` ein. Es wird dabei automatisch als „Kasse (Bildschirm)“ angelegt und freigegeben.
+**Kassenbildschirm:** Ein fest installiertes Kassengerät (Vollbild-Browser mit Bildschirmtastatur) richtet die Technik mit `deploy/install.sh --kiosk` ein. Es wird dabei automatisch als „Kasse (Bildschirm)“ angelegt und freigegeben. Für Kassenbildschirm und Küchenmonitore empfiehlt sich die **Löschsperre**: Nach dem Löschen muss die Technik das Installationsskript am Gerät noch einmal ausführen.
 
-Freigaben, Sperren und Umbenennungen stehen im Protokoll. Geräte lassen sich nicht löschen – nicht mehr benötigte Geräte bitte **sperren**.
+Freigaben, Sperren, Umbenennungen, Löschungen und Änderungen der Löschsperre stehen im Protokoll.
 
 ### 8.5 Kartenterminals und SumUp
 
@@ -1004,7 +1022,7 @@ Mit **Status prüfen** siehst du, ob das Terminal online ist und wie voll der Ak
 | Name | Anzeigename, erscheint im Protokoll und bei Stornos |
 | E-Mail (Anmeldename) | muss eindeutig sein |
 | Rolle | **Admin** oder **Mitarbeiter** (siehe [Rollen und Rechte](#12-rollen-und-rechte)) |
-| Verein | nur bei mehreren Vereinen: **Alle Vereine** oder ein Verein. Mit Verein sieht der Benutzer Berichte nur für diesen Verein; ein Admin mit Verein ist **Vereins-Admin**. |
+| Verein | nur bei mehreren Vereinen: **Alle Vereine** oder ein Verein. Mit Verein sieht der Benutzer Produkte, Bestellungen und Berichte nur für diesen Verein; ein Admin mit Verein ist **Vereins-Admin**. |
 | Passwort / Passwort wiederholen | mindestens 8 Zeichen. Beim Anlegen leer lassen = die Person bekommt eine **Einladung** per E-Mail; beim Bearbeiten leer lassen = Passwort bleibt |
 
 **Einladung per E-Mail:** Legst du einen Benutzer ohne Passwort an, bekommt er eine E-Mail mit einem Link und vergibt sein Passwort selbst. Der Link gilt 7 Tage und nur einmal. Bis dahin steht neben dem Namen **Einladung offen**, und die Person kann sich noch nicht anmelden. **Einladung erneut senden** schickt einen neuen Link, der alte gilt dann nicht mehr.
@@ -1028,7 +1046,7 @@ Das Protokoll zeigt, wer wann was getan hat. Es wird automatisch geführt und ka
 | Betrieb | Bonierung, Storno, Zahlung, Kartenzahlung erstattet, Tagesabschluss, Tagesabschluss versendet |
 | Küche | Position fertig, Position zurückgesetzt, Bon abgeschlossen, Druck wiederholt, Bon ohne Druck übernommen, Artikel gesperrt/Bestand |
 | Speisekarte | Produkt angelegt, geändert, gelöscht |
-| Geräte und Karten | Gerät freigegeben, gesperrt, umbenannt; Kartenterminal gekoppelt, entfernt; SumUp verbunden, getrennt |
+| Geräte und Karten | Gerät freigegeben, gesperrt, umbenannt, gelöscht, Löschsperre geändert; Kartenterminal gekoppelt, entfernt; SumUp verbunden, getrennt |
 | Verwaltung | Einstellungen, Buchhaltungs-Export, Benutzer angelegt/geändert/gelöscht, Nachricht gesendet, Software-Update, Fehlgeschlagene Jobs, Datensicherung, System-Reset |
 | Anmeldung | Anmeldung, Anmeldung fehlgeschlagen, Abmeldung |
 
@@ -1088,7 +1106,7 @@ Fehlgeschlagene Sicherungen werden oben rot mit der Fehlermeldung angezeigt. All
 
 > **Hinweis:** Auch mit nur einem Verein findest du hier den Standardverein. Dort stellst du ein, ob die Umsatzsteuer ausgewiesen wird (siehe [Steuersätze](#45-steuersatze-und-umsatzsteuer)).
 
-Nutzen mehrere Vereine dasselbe System – abwechselnd mit eigenen Veranstaltungen oder gemeinsam auf einem Fest (z. B. Bar = Feuerwehr, Küche = Musikverein) –, legst du sie unter **Vereine** an. Beim Update auf diese Version wurde automatisch ein **Standardverein** angelegt, dem alle bisherigen Daten gehören. Solange es nur einen Verein gibt, bleibt die Kasse unverändert.
+Nutzen mehrere Vereine dasselbe System – abwechselnd mit eigenen Veranstaltungen oder gemeinsam auf einem Fest (z. B. Bar = Feuerwehr, Küche = Musikverein) –, legst du sie unter **Einstellungen → Vereine** an. Beim Update auf diese Version wurde automatisch ein **Standardverein** angelegt, dem alle bisherigen Daten gehören. Solange es nur einen Verein gibt, bleibt die Kasse unverändert.
 
 **Verein anlegen** öffnet das Formular:
 
@@ -1109,26 +1127,41 @@ Nutzen mehrere Vereine dasselbe System – abwechselnd mit eigenen Veranstaltung
 
 > **Hinweis:** SumUp kann eine Zahlung nicht auf zwei Konten aufteilen. Deshalb läuft jede Kartenzahlung über das Konto des kassierenden Vereins, und die Verrechnung gleicht die Differenz aus – genau wie bei Bargeld in der Kassenlade.
 
-**Abwechselnde oder gemeinsame Veranstaltung – Aktiv / Pausiert:** In der Spalte **An der Kasse** schaltet der Gesamt-Admin jeden Verein mit einem Klick auf **Aktiv** bzw. **Pausiert**. Der Kasten über der Liste zeigt, was gerade gilt:
+**Umschalten – Wer kassiert?** Ab zwei Vereinen steht über der Liste ein Kasten mit den Knöpfen **Nur** *Kurzname* für jeden Verein und **Alle gemeinsam**. Ein Klick und die Bestätigung schalten die ganze Kasse um:
 
-| Aktive Vereine | Kasse und Self Order zeigen | Kassiert wird für |
+![Vereine mit der Umschaltung „Wer kassiert?“](screenshots/33-vereine.png)
+
+| Auswahl | Kasse und Self Order zeigen | Kassiert wird für |
 |---|---|---|
-| nur einer (**Eigene Veranstaltung**) | nur die Artikel dieses Vereins | diesen Verein – auf allen Geräten, Terminals und bei Online-Zahlungen, egal was dort eingestellt ist |
-| mehrere (**Gemeinsame Veranstaltung**) | die Artikel aller aktiven Vereine | den Verein des Geräts, Terminals bzw. Tisches; der Tagesabschluss weist die Verrechnung aus |
+| **Nur** *Kurzname* (**Eigene Veranstaltung**) | nur die Artikel dieses Vereins | diesen Verein – auf allen Geräten, Terminals und bei Online-Zahlungen, egal was dort eingestellt ist |
+| **Alle gemeinsam** (**Gemeinsame Veranstaltung**) | die Artikel aller aktiven Vereine | den Verein des Geräts, Terminals bzw. Tisches; der Tagesabschluss weist die Verrechnung aus |
 
-Beispiel: Heute hat der Musikverein sein Fest – Feuerwehr auf **Pausiert**, Musikverein auf **Aktiv**. Übermorgen umgekehrt. Beide Vereine können ihre Speisekarte vorher in Ruhe anlegen; pausierte Artikel sieht an der Kasse niemand. Mindestens ein Verein muss aktiv bleiben.
+Beispiel: Heute hat die Feuerwehr ihr Fest – **Nur FF**. Morgen macht der Musikverein alles – **Nur MV**. Beide Vereine können ihre Speisekarte vorher in Ruhe anlegen; Artikel eines pausierten Vereins sieht an der Kasse niemand. Umgeschaltet wird immer von Hand, nie automatisch.
 
-> **Hinweis:** Umstellen erst nach dem Abkassieren der letzten Bestellungen. Offene Bestellungen lassen sich zwar weiter abrechnen, neue Artikel des pausierten Vereins können aber nicht mehr boniert werden.
+**Wer darf umschalten?**
+
+- **Gesamt-Admins** jederzeit. Sind noch Bestellungen offen, weist die Rückfrage darauf hin.
+- **Vereins-Admins** nur auf den eigenen Verein und nur, wenn keine Bestellung offen ist. So schaltet niemand einem laufenden Fest die Kasse weg.
+
+Jede Umschaltung steht im [Protokoll](#87-protokoll). Wer gerade kassiert, zeigen die Seitenleiste (**Kassiert: …**) und bei einer eigenen Veranstaltung der Kurzname oben in der Kasse.
+
+> **Hinweis:** Zuerst abkassieren und den Tag abschließen, dann umschalten. Offene Bestellungen lassen sich zwar weiter abrechnen, neue Artikel des pausierten Vereins können aber nicht mehr boniert werden.
+
+**Einzelne Vereine pausieren:** Ab drei Vereinen kann der Gesamt-Admin in der Spalte **An der Kasse** jeden Verein einzeln auf **Aktiv** oder **Pausiert** stellen, z. B. wenn zwei von drei gemeinsam feiern. Mindestens ein Verein bleibt aktiv.
+
+**Was die Vereine voneinander sehen:** nichts. Benutzer mit Verein sehen Produkte, Preisaktionen, Bestellungen, Stornos, Druckjobs, Kassensturz und alle Auswertungen nur vom eigenen Verein – egal, wer gerade kassiert. Während ein anderer Verein allein kassiert, sind für sie außerdem **Kasse** und **Küchenmonitor** gesperrt („Heute kassiert …“); die eigene Speisekarte und die eigenen Auswertungen bleiben erreichbar.
+
+> ⚠️ **Achtung:** Die Trennung hängt am Benutzer. Gib jedem Verein eigene Anmeldungen mit zugeordnetem **Verein** (siehe [Benutzer](#86-benutzer)). Wer dort **alle Vereine** stehen hat, sieht alles. Freigegebene Geräte funktionieren ohne Anmeldung weiter: Wer ein freigegebenes Handy oder Tablet in der Hand hat, kann damit für den Verein kassieren, der gerade dran ist.
 
 **SumUp** öffnet die Kartenterminals dieses Vereins. **Löschen** ist nur möglich, solange der Verein keine Umsätze oder Zahlungen hat und ihm keine Produktgruppen, Kategorien, Geräte, Terminals, Tische oder Benutzer zugeordnet sind. Der Standardverein lässt sich nicht löschen.
 
-Vereins-Admins (Admin mit Verein, siehe [Benutzer](#86-benutzer)) sehen hier nur ihren eigenen Verein und können ihn bearbeiten, aber keine Vereine anlegen, löschen oder aktiv schalten.
+Vereins-Admins (Admin mit Verein, siehe [Benutzer](#86-benutzer)) sehen hier nur ihren eigenen Verein und können ihn bearbeiten, aber keine Vereine anlegen oder löschen. Bei **Wer kassiert?** haben sie nur den Knopf für den eigenen Verein.
 
 ### 8.12 RKSV (Registrierkasse)
 
 <!-- seite: admin.rksv -->
 
-*[Abbildung folgt: Seite RKSV mit einer Kasse in Betrieb, Daten für FinanzOnline und Belegliste]*
+![RKSV-Kasse in Betrieb](screenshots/32-rksv.png)
 
 Unter **Einstellungen → RKSV** schaltest du die Registrierkassensicherheit (RKSV) **je Verein** ein. Der Menüpunkt erscheint erst, wenn RKSV unter [Funktionen](#99-funktionen) eingeschaltet ist; sobald es eine Kasse gibt, bleibt er immer sichtbar. Jeder Verein mit eingeschalteter RKSV ist eine eigene Registrierkasse mit eigener Kassen-ID; alle Geräte (Kellner-Handys, Stationärkasse, Self Ordering) sind Eingabestationen dieser Kasse. Vereine ohne Kasse kassieren wie bisher ohne Signatur.
 
@@ -1333,7 +1366,7 @@ Dieser Bereich ist für das Ende einer Veranstaltung gedacht oder wenn das Syste
 | Tische | Alle Tische |
 | Produkte & Speisekarte | Produkte, Kategorien, Produktgruppen, Preisaktionen |
 | Drucker & Arbeitsplätze | Drucker und Arbeitsplätze, auch die Druckerauswahl in den Einstellungen |
-| Geräte | Alle registrierten Geräte – sie müssen danach neu freigegeben werden |
+| Geräte | Alle registrierten Geräte außer jenen mit [Löschsperre](#84-gerate-und-wolfcash-app) – gelöschte müssen danach neu freigegeben werden |
 | Einstellungen | Alle Einstellungen auf Standardwerte (auch die Update-Automatik, der Mailserver und das Logo der Startseite) |
 | Protokoll | Alle Protokolleinträge; der Reset selbst wird als erster neuer Eintrag festgehalten |
 
@@ -1385,7 +1418,7 @@ Diese Vorgänge laufen ohne Zutun:
 - Neue Kassengeräte unter *Geräte* freigegeben
 - Ausverkaufte oder neue Produkte aktiviert/deaktiviert, Bestände gesetzt
 - Self Ordering in den *Einstellungen* ein- bzw. ausgeschaltet
-- Bei mehreren Vereinen: unter *Vereine* die Vereine der heutigen Veranstaltung auf **Aktiv**, die übrigen auf **Pausiert**
+- Bei mehreren Vereinen: unter *Vereine* bei **Wer kassiert?** den heutigen Verein bzw. **Alle gemeinsam** wählen
 - Mit RKSV: in der *Übersicht* keine Meldung **RKSV-Signatur ausgefallen**; der Server braucht Internet
 - Unter *Kassensturz* jedem Kellner **Wechselgeld ausgeben**
 - Bei Becherpfand: Pfandartikel angelegt und bei den Getränken als **Pfand** gewählt
@@ -1421,7 +1454,6 @@ Diese Vorgänge laufen ohne Zutun:
 - **Löschen ohne Rückfrage:** Produktgruppen, Kategorien, Produkte, Drucker und Arbeitsplätze werden ohne Sicherheitsabfrage gelöscht.
 - **Produkt löschen verändert die Historie:** Die Bestellpositionen des Produkts werden mitgelöscht. Besser **Inaktiv** setzen.
 - **Tisch löschen löscht dessen Bestellungen.** Tische lassen sich nicht umbenennen.
-- **Geräte** lassen sich nicht löschen, nur sperren.
 - **Tagesabschluss sperrt den aktuellen Tag** bis Mitternacht.
 - **Storno einer Kartenzahlung:** Der Betrag wird nicht automatisch an die Karte erstattet – bitte über SumUp zurückzahlen.
 - **Registrierkassen-Signatur (RKSV):** Signierte Belege gibt es nur für Vereine, die unter [RKSV](#812-rksv-registrierkasse) eine Kasse in Betrieb genommen haben. Die Registrierung bei FinanzOnline machst du selbst mit den angezeigten Daten. Der Tagesabschluss ist ein interner Bericht. Ob Helfer-Verpflegung, „Auf Haus“ und Zahlungen auf Rechnung einen RKSV-Beleg brauchen (WolfCash signiert sie mit), klärst du mit deinem Steuerberater.

@@ -74,9 +74,25 @@ class CashCountService
         return $keys
             ->map(fn (string $key) => $this->holder($key, $date, $counts))
             ->filter()
-            ->filter(fn (array $holder) => ! $viewer || $viewer->canSeeClub($holder['club_id']))
+            ->filter(fn (array $holder) => self::visibleTo($holder, $viewer))
+            ->map(fn (array $holder) => $viewer?->restrictedClub() ? [
+                ...$holder,
+                'counts' => $holder['counts']->filter(fn (CashCount $count) => $viewer->canSeeClub($count->club_id))->values(),
+                'card_tips' => $this->cardTips($holder['device_id'], $holder['user_id'], $date, $viewer->restrictedClub()),
+            ] : $holder)
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
             ->values();
+    }
+
+    /**
+     * Vereins-Benutzer sehen eine Kasse nur, wenn im laufenden Zeitraum
+     * ausschließlich ihr Verein damit kassiert hat.
+     *
+     * @param  array<string, mixed>  $holder
+     */
+    public static function visibleTo(array $holder, ?User $viewer): bool
+    {
+        return ! $viewer || collect($holder['club_ids'])->every(fn (int $id) => $viewer->canSeeClub($id));
     }
 
     /**
@@ -106,12 +122,17 @@ class CashCountService
         $float = (float) ($open?->opening_float ?? 0);
         $skimmed = $open?->skimmedAmount() ?? 0.0;
 
-        [$name, $clubId] = $this->describe($deviceId, $userId, $own->last());
+        [$name, $clubId] = $this->describe($deviceId, $userId, $open ?? $own->last(), $date);
+
+        // Wer tatsächlich kassiert hat, geht vor der Einstellung des Geräts
+        $clubIds = $this->collectingClubs($deviceId, $userId, $date, $start) ?: [$clubId];
+        $clubId = count($clubIds) === 1 ? $clubIds[0] : $clubId;
 
         return [
             'key' => $key,
             'name' => $name,
             'club_id' => $clubId,
+            'club_ids' => $clubIds,
             'device_id' => $deviceId,
             'user_id' => $userId,
             'open' => $open,
@@ -281,6 +302,7 @@ class CashCountService
             $expected = (float) $holder['expected'];
 
             $count->update([
+                'club_id' => Club::normalizeId($holder['club_id']),
                 'counted_at' => now(),
                 'counted_by' => $user?->id,
                 'denominations' => $clean,
@@ -324,7 +346,7 @@ class CashCountService
                 $rows = $holder['counts']->map(fn (CashCount $count) => [
                     'id' => $count->id,
                     'name' => $holder['name'],
-                    'club_id' => $holder['club_id'],
+                    'club_id' => Club::resolveId($count->club_id),
                     'counted' => true,
                     'opening_float' => (float) $count->opening_float,
                     'cash_sales' => (float) $count->cash_sales,
@@ -411,9 +433,10 @@ class CashCountService
     /**
      * Kartentrinkgeld des Tages (an den Kellner auszuzahlen).
      */
-    private function cardTips(?int $deviceId, ?int $userId, CarbonInterface $date): float
+    private function cardTips(?int $deviceId, ?int $userId, CarbonInterface $date, ?Club $club = null): float
     {
         return round((float) Payment::query()->live()
+            ->when($club, fn ($query) => $club->constrain($query))
             ->whereDate('created_at', $date)
             ->where('tip_amount', '>', 0)
             ->when(
@@ -425,16 +448,49 @@ class CashCountService
     }
 
     /**
+     * Vereine, für die in diesem Zeitraum bar kassiert wurde.
+     *
+     * @return list<int>
+     */
+    private function collectingClubs(?int $deviceId, ?int $userId, Carbon $date, ?Carbon $after): array
+    {
+        return Payment::query()->live()
+            ->whereDate('created_at', $date)
+            ->where('payment_method', Payment::CASH)
+            ->when(
+                $deviceId !== null,
+                fn ($q) => $q->where('device_id', $deviceId),
+                fn ($q) => $q->whereNull('device_id')->where('user_id', $userId)
+            )
+            ->when($after, fn ($q) => $q->where('created_at', '>', $after))
+            ->distinct()
+            ->pluck('club_id')
+            ->map(fn ($id) => Club::resolveId($id))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Name und Verein, solange noch nichts kassiert wurde. Heute zählt
+     * bei einer eigenen Veranstaltung der kassierende Verein.
+     *
      * @return array{0: string, 1: int}
      */
-    private function describe(?int $deviceId, ?int $userId, ?CashCount $fallback): array
+    private function describe(?int $deviceId, ?int $userId, ?CashCount $fallback, CarbonInterface $date): array
     {
+        $club = fn (?int $configured): int => Club::resolveId(match (true) {
+            $fallback !== null && ! $fallback->isCounted() => $fallback->club_id,
+            Carbon::parse($date)->isToday() => Club::collectorId($configured),
+            default => $configured,
+        });
+
         if ($deviceId !== null) {
-            $device = Device::query()->find($deviceId);
+            $device = Device::withTrashed()->find($deviceId);
 
             return [
                 $device?->name ?? $fallback?->holder_name ?? 'Gerät #'.$deviceId,
-                Club::resolveId($device?->club_id ?? $fallback?->club_id),
+                $club($device?->club_id ?? $fallback?->club_id),
             ];
         }
 
@@ -442,7 +498,7 @@ class CashCountService
 
         return [
             ($user?->name ?? $fallback?->holder_name ?? 'Benutzer #'.$userId).' (ohne Gerät)',
-            Club::resolveId($user?->club_id ?? $fallback?->club_id),
+            $club($user?->club_id ?? $fallback?->club_id),
         ];
     }
 
@@ -466,7 +522,7 @@ class CashCountService
             return $existing;
         }
 
-        [$name, $clubId] = $this->describe($deviceId, $userId, null);
+        [$name, $clubId] = $this->describe($deviceId, $userId, null, $date);
 
         return CashCount::create([
             'business_date' => Carbon::parse($date)->toDateString(),

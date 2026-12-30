@@ -165,7 +165,7 @@
                         * (int) $item->cancelled_quantity
                 );
 
-                $paidAmount = (float) $order->payments->sum('amount');
+                $paidAmount = $order->visiblePaid(auth()->user());
 
                 $origins = $order->items->map->origin_label->filter()->unique()->values();
 
@@ -229,7 +229,7 @@
                     <div class="rounded-xl bg-surface-2 p-3">
                         <p class="text-xs text-dim">Positionen</p>
                         <p class="mt-1 font-medium">
-                            {{ $order->items_count }}
+                            {{ $order->items->count() }}
                         </p>
                     </div>
 
@@ -237,7 +237,7 @@
                         <p class="text-xs text-dim">Verrechenbar</p>
                         <p class="mt-1 font-medium tabular-nums">
                             {{ number_format(
-                                $order->total,
+                                $order->visibleTotal(),
                                 2,
                                 ',',
                                 '.'
@@ -369,7 +369,7 @@
                             * (int) $item->cancelled_quantity
                     );
 
-                    $paidAmount = (float) $order->payments->sum('amount');
+                    $paidAmount = $order->visiblePaid(auth()->user());
 
                 $origins = $order->items->map->origin_label->filter()->unique()->values();
 
@@ -446,7 +446,7 @@
                     </td>
 
                     <td class="px-4 py-3 text-right tabular-nums">
-                        {{ $order->items_count }}
+                        {{ $order->items->count() }}
                     </td>
 
                     <td class="px-4 py-3 text-right tabular-nums text-dim">
@@ -469,7 +469,7 @@
 
                     <td class="px-4 py-3 text-right font-medium tabular-nums">
                         {{ number_format(
-                            $order->total,
+                            $order->visibleTotal(),
                             2,
                             ',',
                             '.'

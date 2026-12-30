@@ -69,7 +69,10 @@ class Index extends Component
 
     private function cancellationQuery(): Builder
     {
-        return OrderItemCancellation::query()->whereHas('orderItem', fn ($q) => $q->live())
+        $club = auth()->user()?->restrictedClub();
+
+        return OrderItemCancellation::query()->whereHas('orderItem', fn ($q) => $q->live()
+            ->when($club, fn ($items) => $club->constrain($items, 'order_items.club_id')))
             ->with([
                 'orderItem.product',
                 'orderItem.order.table',
@@ -205,10 +208,12 @@ class Index extends Component
                 ->get(),
 
             'products' => Product::query()
+                ->managedBy(auth()->user())
                 ->orderBy('name')
                 ->get(),
 
             'users' => User::query()
+                ->when(auth()->user()?->club_id, fn ($query, $clubId) => $query->where(fn ($q) => $q->whereNull('club_id')->orWhere('club_id', $clubId)))
                 ->orderBy('name')
                 ->get(),
         ])->layout('components.layouts.app');

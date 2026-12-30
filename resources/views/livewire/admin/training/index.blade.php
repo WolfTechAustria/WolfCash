@@ -42,7 +42,7 @@
                 </label>
             </div>
         @empty
-            <p class="px-5 py-4 text-sm text-dim">Keine freigegebenen Geräte.</p>
+            <p class="px-5 py-4 text-sm text-dim">{{ auth()->user()?->isClubPaused() ? 'Dein Verein ist gerade pausiert. Geräte kannst du umstellen, sobald er kassiert.' : 'Keine freigegebenen Geräte.' }}</p>
         @endforelse
     </section>
 

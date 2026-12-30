@@ -11,6 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Url;
+use App\Support\ClosingSnapshot;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -179,20 +180,12 @@ class Index extends Component
     public function closeDay(
         DailyClosingService $dailyClosingService
     ): void {
-        /*
-         * Der Abschluss gilt für alle Vereine gemeinsam: nur Benutzer
-         * ohne Vereinszuordnung.
-         */
-        if (auth()->user()?->restrictedClub()) {
-            throw ValidationException::withMessages([
-                'dailyClosing' => 'Den Tagesabschluss führt ein Benutzer ohne Vereinszuordnung durch, weil er alle Vereine betrifft.',
-            ]);
-        }
-
         try {
             $closing = $dailyClosingService->close(
                 businessDate: $this->selectedDate(),
                 userId: auth()->id(),
+                // Vereins-Benutzer nur an Tagen, die allein ihrem Verein gehören
+                onlyClub: auth()->user()?->restrictedClub(),
             );
 
             $this->dailyClosing = $closing->load(
@@ -241,7 +234,14 @@ class Index extends Component
                 'promotions' => $this->report()['promotions'],
                 'taxes' => $this->report()['taxes'],
                 'clubs' => ! auth()->user()?->restrictedClub() && Club::isMulti() ? Club::ordered() : collect(),
-                'restrictedClub' => auth()->user()?->restrictedClub(),
+                'restrictedClub' => $restricted = auth()->user()?->restrictedClub(),
+                'closeBlocker' => $restricted && ! $this->dailyClosing
+                    ? app(DailyClosingService::class)->clubCloseBlocker($this->selectedDate(), $restricted)
+                    : null,
+                // Vereins-Benutzer: Umsatz ihres Vereins statt der Gesamtsumme
+                'closedAmount' => $this->dailyClosing
+                    ? (float) (ClosingSnapshot::for($this->dailyClosing, auth()->user())['summary']['paid_amount'] ?? $this->dailyClosing->paid_amount)
+                    : null,
                 'showSettlement' => auth()->user()?->restrictedClub() !== null || Club::isMulti(),
                 'selectedDate' => $this->selectedDate(),
             ]

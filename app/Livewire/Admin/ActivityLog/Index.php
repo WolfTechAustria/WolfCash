@@ -121,7 +121,7 @@ class Index extends Component
 
             'users' => User::query()->orderBy('name')->get(),
 
-            'devices' => Device::query()->orderBy('name')->get(),
+            'devices' => Device::withTrashed()->orderBy('name')->get(),
         ])->layout('components.layouts.app');
     }
 }

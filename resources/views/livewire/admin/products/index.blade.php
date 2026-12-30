@@ -177,7 +177,7 @@
                     <td class="px-4 py-3 text-dim">{{ $product->category?->name }}</td>
                     <td class="px-4 py-3 text-dim">{{ $product->category?->printer?->name }}</td>
                     <td class="px-4 py-3 text-dim">{{ $product->category?->productionStation?->name }}</td>
-                    <td class="px-4 py-3 text-right font-display tabular-nums">
+                    <td class="px-4 py-3 text-right font-display tabular-nums whitespace-nowrap">
                         {{ number_format($product->price, 2, ',', '.') }} €
                         <span class="block font-sans text-xs {{ $product->tax_rate === null && $product->category?->tax_rate === null ? 'text-occupied' : 'text-dim' }}" title="{{ $product->tax_rate !== null ? 'Eigener Steuersatz' : 'Steuersatz der Kategorie' }}">
                             {{ \App\Support\TaxRate::label(\App\Support\TaxRate::forProduct($product)) }}@if($product->tax_rate !== null) · eigen @endif

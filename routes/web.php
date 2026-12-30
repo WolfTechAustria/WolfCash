@@ -318,6 +318,10 @@ Route::middleware('auth')->group(function () {
                 ->middleware('feature:price_promotions')
                 ->name('admin.price-promotions');
 
+            // Geräte (Vereins-Admins: nur eigene und wartende)
+            Route::get('/devices', DevicesIndex::class)
+                ->name('admin.devices');
+
             // Speisekarte (Vereins-Admins: nur eigene Kategorien/Produkte)
             Route::get('/products', ProductsIndex::class)
                 ->name('admin.products');
@@ -328,10 +332,6 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::middleware('admin')->group(function () {
-
-            // Device Management (Livewire)
-            Route::get('/devices', DevicesIndex::class)
-                ->name('admin.devices');
 
             // Tables Management
             Route::get('/tables', TablesIndex::class)

@@ -31,9 +31,18 @@ class Index extends Component
         $this->expanded[] = $id;
     }
 
-    public function markPrinted(int $id): void
+    private function job(int $id): PrintJob
     {
         $job = PrintJob::findOrFail($id);
+
+        abort_unless($job->isVisibleTo(auth()->user()), 404);
+
+        return $job;
+    }
+
+    public function markPrinted(int $id): void
+    {
+        $job = $this->job($id);
 
         $job->update([
             'status' => PrintJob::STATUS_PRINTED,
@@ -44,7 +53,7 @@ class Index extends Component
 
     public function markFailed(int $id): void
     {
-        $job = PrintJob::findOrFail($id);
+        $job = $this->job($id);
 
         $job->update([
             'status' => PrintJob::STATUS_FAILED,
@@ -54,7 +63,7 @@ class Index extends Component
 
     public function retry(int $id): void
     {
-        $job = PrintJob::findOrFail($id);
+        $job = $this->job($id);
 
         $job->update([
             'status' => PrintJob::STATUS_PENDING,
@@ -135,10 +144,13 @@ class Index extends Component
         $jobs = PrintJob::with([
             'printer',
             'order.table',
+            'order.items:id,order_id,club_id',
+            'payment',
             'productionStation',
             'outputs' => fn ($query) => $query->with('printer')->oldest(),
         ])
             ->get()
+            ->filter(fn (PrintJob $job) => $job->isVisibleTo(auth()->user()))
             ->sortByDesc(fn (PrintJob $job) => $this->lastActivityAt($job)->getTimestamp() * 1_000_000 + $job->id)
             ->values();
 

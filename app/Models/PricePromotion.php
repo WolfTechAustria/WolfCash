@@ -54,7 +54,17 @@ class PricePromotion extends Model
     {
         $club = $user?->restrictedClub();
 
-        return $club ? $club->constrain($query) : $query;
+        if (! $club) {
+            return $query;
+        }
+
+        /*
+         * Aktionen des Gesamt-Admins stehen beim Standardverein, können
+         * aber nur fremde Artikel betreffen.
+         */
+        return $club->constrain($query)->where(fn (Builder $q) => $q
+            ->whereHas('products', fn (Builder $products) => $products->managedBy($user))
+            ->orWhereHas('categories', fn (Builder $categories) => $categories->managedBy($user)));
     }
 
     public function club(): BelongsTo

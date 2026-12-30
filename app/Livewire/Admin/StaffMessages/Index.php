@@ -31,6 +31,8 @@ class Index extends Component
 
     public function send(ActivityLogger $activityLogger): void
     {
+        abort_if(auth()->user()?->isClubPaused(), 403, 'Dein Verein ist gerade pausiert.');
+
         $this->body = trim($this->body);
 
         $validated = $this->validate([
@@ -92,7 +94,10 @@ class Index extends Component
                 ->where('status', DeviceStatus::Approved)
                 ->orderBy('name')
                 ->get(['id', 'name', 'last_seen_at']),
+            'paused' => auth()->user()?->isClubPaused() ?? false,
+            // Vereins-Benutzer: nur Nachrichten aus dem eigenen Verein
             'messages' => StaffMessage::query()
+                ->when(auth()->user()?->club_id, fn ($query, $clubId) => $query->whereHas('sender', fn ($sender) => $sender->where('club_id', $clubId)))
                 ->with(['sender', 'devices', 'reads.device', 'reads.user'])
                 ->latest()
                 ->latest('id')

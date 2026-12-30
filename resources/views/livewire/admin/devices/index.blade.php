@@ -2,7 +2,7 @@
 
     <div class="mb-5">
         <h1 class="font-display text-2xl font-semibold tracking-tight">Geräteverwaltung</h1>
-        <p class="mt-1 text-sm text-dim">Kassen-Terminals freigeben oder sperren.</p>
+        <p class="mt-1 text-sm text-dim">Kassen-Terminals freigeben, sperren oder löschen.</p>
     </div>
 
     @if(config('demo.enabled'))
@@ -39,14 +39,28 @@
             <div class="text-sm">
                 <h2 class="font-display text-lg font-semibold tracking-tight">WolfCash-App einrichten</h2>
                 <p class="mt-1 text-dim">
-                    Für den Einrichtungs-QR-Code fehlt die Server-Identität. Am Server
-                    <code class="font-mono">php artisan wolfcash:server-identity</code> ausführen und die Werte in die .env übernehmen.
+                    Für den Einrichtungs-QR-Code fehlt die Server-Identität.
+                    @if($isAdmin)
+                        Am Server <code class="font-mono">php artisan wolfcash:server-identity</code> ausführen und die Werte in die .env übernehmen.
+                    @else
+                        Bitte einen Gesamt-Admin fragen.
+                    @endif
                 </p>
             </div>
         @endif
     </section>
 
-    <x-club-single-hint />
+    @if($isAdmin)
+        <x-club-single-hint />
+    @elseif($paused)
+        <p class="mb-4 rounded-xl border border-line bg-surface px-4 py-2.5 text-sm text-dim">
+            Dein Verein ist gerade pausiert. Neue Geräte kannst du freigeben, sobald er kassiert.
+        </p>
+    @endif
+
+    @error('device')
+        <p class="mb-4 rounded-lg border border-occupied/40 bg-occupied-soft px-4 py-2.5 text-sm text-occupied">{{ $message }}</p>
+    @enderror
 
     <div class="overflow-x-auto rounded-2xl border border-line">
         <table class="w-full text-sm">
@@ -63,7 +77,7 @@
             </thead>
             <tbody class="divide-y divide-line">
             @forelse($devices as $device)
-                <tr class="transition hover:bg-surface-2/40">
+                <tr wire:key="device-{{ $device->id }}" class="transition hover:bg-surface-2/40">
                     <td class="px-4 py-3 font-medium">
                         @if($editingId === $device->id)
                             <div class="flex items-center gap-2">
@@ -123,6 +137,9 @@
                         <span class="rounded-full px-2.5 py-0.5 text-xs font-medium {{ $badge[0] }}">
                                 {{ $badge[1] }}
                             </span>
+                        @if($device->delete_protected)
+                            <span class="ml-1 whitespace-nowrap rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium text-dim" title="Kann nicht gelöscht werden, auch nicht beim Zurücksetzen">Löschsperre</span>
+                        @endif
                         @if($device->training_mode)
                             <a href="{{ route('admin.training') }}" wire:navigate class="ml-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-medium text-amber-500">Training</a>
                         @endif
@@ -142,7 +159,7 @@
                     @endif
                     <td class="px-4 py-3 text-right">
                         <div class="flex justify-end gap-2">
-                            @if($device->status !== \App\Enums\DeviceStatus::Approved)
+                            @if($device->status !== \App\Enums\DeviceStatus::Approved && ! $paused)
                                 <button
                                     wire:click="approve({{ $device->id }})"
                                     class="rounded-full border border-free/40 px-3 py-1 text-xs font-medium text-free transition hover:bg-free/10"
@@ -159,6 +176,25 @@
                                     Sperren
                                 </button>
                             @endif
+
+                            @if($isAdmin)
+                                <button
+                                    wire:click="toggleProtection({{ $device->id }})"
+                                    class="whitespace-nowrap rounded-full border border-line px-3 py-1 text-xs font-medium text-dim transition hover:border-accent hover:text-accent"
+                                >
+                                    {{ $device->delete_protected ? 'Löschsperre aufheben' : 'Löschsperre setzen' }}
+                                </button>
+                            @endif
+
+                            @unless($device->delete_protected)
+                                <button
+                                    wire:click="delete({{ $device->id }})"
+                                    wire:confirm="Gerät „{{ $device->name }}“ löschen? Es kann sofort nicht mehr kassieren und muss sich {{ in_array($device->platform, ['kiosk', 'kds'], true) ? 'neu einrichten lassen (Installationsskript am Gerät)' : 'neu anmelden und freigegeben werden' }}. Bisherige Umsätze bleiben erhalten."
+                                    class="rounded-full border border-occupied/40 px-3 py-1 text-xs font-medium text-occupied transition hover:bg-occupied/10"
+                                >
+                                    Löschen
+                                </button>
+                            @endunless
                         </div>
                     </td>
                 </tr>

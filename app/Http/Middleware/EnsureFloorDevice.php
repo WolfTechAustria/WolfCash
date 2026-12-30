@@ -13,7 +13,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Geräteprüfung für die Kellner-/Kassen-/Produktionsoberflächen.
  *
  * Zugelassen sind:
- * - angemeldete Benutzer (Admins, z. B. "Kasse öffnen"),
+ * - angemeldete Benutzer (Admins, z. B. "Kasse öffnen"), außer
+ *   Vereins-Benutzer, während ein anderer Verein kassiert,
  * - die Mobile-App über ihre Session (mobile_device_id),
  * - Browser, deren Geräte-Cookie zu einem freigegebenen Gerät gehört.
  *
@@ -36,7 +37,10 @@ class EnsureFloorDevice
 
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->user()) {
+        $user = $request->user();
+        $clubPaused = (bool) $user?->isClubPaused();
+
+        if ($user && ! $clubPaused) {
             return $next($request);
         }
 
@@ -60,6 +64,10 @@ class EnsureFloorDevice
                 'message' => 'Gerät ist nicht freigegeben.',
                 'status' => $status,
             ], self::LIVEWIRE_STATUS));
+        }
+
+        if ($clubPaused) {
+            return response()->view('device.club-paused', ['club' => $user->restrictedClub()], 403);
         }
 
         return response()->view('device.gate', [

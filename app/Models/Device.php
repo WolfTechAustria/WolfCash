@@ -5,10 +5,13 @@ namespace App\Models;
 use App\Enums\DeviceStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Str;
 
 class Device extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'uuid',
         'name',
@@ -22,6 +25,7 @@ class Device extends Model
         'status',
         'api_token',
         'training_mode',
+        'delete_protected',
     ];
 
     protected $casts = [
@@ -29,6 +33,7 @@ class Device extends Model
         'approved_at' => 'datetime',
         'status' => DeviceStatus::class,
         'training_mode' => 'boolean',
+        'delete_protected' => 'boolean',
 
         /*
          * Laravel verschlüsselt den Token in der Datenbank.

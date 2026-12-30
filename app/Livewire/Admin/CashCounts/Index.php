@@ -83,7 +83,7 @@ class Index extends Component
     {
         $holder = app(CashCountService::class)->holder($key, $this->selectedDate());
 
-        abort_unless($holder && auth()->user()->canSeeClub($holder['club_id']), 404);
+        abort_unless($holder && CashCountService::visibleTo($holder, auth()->user()), 404);
 
         return $holder;
     }

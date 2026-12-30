@@ -233,7 +233,7 @@
 
                         <p class="mt-1 font-display text-2xl font-semibold tabular-nums text-free">
                             {{ number_format(
-                                $dailyClosing->paid_amount,
+                                $closedAmount,
                                 2,
                                 ',',
                                 '.'
@@ -284,10 +284,8 @@
 
                     </div>
 
-                    @if($restrictedClub)
-                        <p class="max-w-xs text-sm text-dim">
-                            Den Tagesabschluss führt ein Benutzer ohne Vereinszuordnung durch, weil er alle Vereine betrifft.
-                        </p>
+                    @if($closeBlocker)
+                        <p class="max-w-xs text-sm text-dim">{{ $closeBlocker }}</p>
                     @else
                     <button
                         type="button"

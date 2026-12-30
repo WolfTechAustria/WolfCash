@@ -452,10 +452,12 @@ class Index extends Component
                 'summary' => $this->summary,
 
                 'groups' => ProductGroup::query()
+                    ->usableBy(auth()->user())
                     ->orderBy('name')
                     ->get(),
 
                 'categories' => ProductCategory::query()
+                    ->managedBy(auth()->user())
                     ->with('group')
                     ->when(
                         $this->groupId,

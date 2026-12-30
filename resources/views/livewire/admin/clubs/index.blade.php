@@ -36,9 +36,41 @@
                     Geräts, Terminals bzw. Tisches; der Tagesabschluss weist die Verrechnung aus.
                 </p>
             @endif
-            @if($canCreate)
-                <p class="mt-1 text-xs text-dim">Mit <strong>Aktiv</strong> / <strong>Pausiert</strong> stellst du vor jeder Veranstaltung um.</p>
-            @endif
+
+            @php
+                // Vereins-Admins schalten nur auf den eigenen Verein um
+                $switches = $clubs->map(fn ($club) => [
+                    'id' => $club->id,
+                    'label' => 'Nur '.$club->label(),
+                    'current' => (bool) $single?->is($club),
+                ]);
+
+                if ($canCreate) {
+                    $switches->push(['id' => null, 'label' => 'Alle gemeinsam', 'current' => $active->count() === $clubs->count()]);
+                }
+            @endphp
+
+            <p class="mt-4 text-xs font-semibold uppercase tracking-wide text-dim">Wer kassiert?</p>
+            <div class="mt-2 flex flex-wrap gap-2">
+                @foreach($switches as $switch)
+                    <button
+                        type="button"
+                        wire:key="switch-{{ $switch['id'] ?? 'all' }}"
+                        wire:click="switchTo({{ $switch['id'] ?? 'null' }})"
+                        wire:confirm="Kasse umschalten: {{ $switch['label'] }}?{{ $canCreate && $openOrders > 0 ? ' Achtung: Noch offene Bestellungen: '.$openOrders.'. Besser zuerst abkassieren.' : '' }}"
+                        @disabled($switch['current'])
+                        aria-pressed="{{ $switch['current'] ? 'true' : 'false' }}"
+                        class="rounded-lg border px-4 py-2 text-sm font-semibold transition {{ $switch['current'] ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface hover:border-accent hover:text-accent' }}"
+                    >
+                        {{ $switch['label'] }}
+                    </button>
+                @endforeach
+            </div>
+            @error('switch') <p class="mt-2 text-sm font-medium text-occupied">{{ $message }}</p> @enderror
+            <p class="mt-3 text-xs text-dim">
+                Kassiert ein Verein allein, sind Kasse und Küchenmonitor für die Anmeldungen der anderen Vereine gesperrt.
+                Umsätze und Produkte sieht jeder Verein immer nur von sich selbst.
+            </p>
         </div>
     @endif
 
@@ -174,7 +206,8 @@
                     </td>
                     @if($isMulti)
                         <td class="px-4 py-3">
-                            @if($canCreate)
+                            {{-- einzeln schalten erst ab drei Vereinen sinnvoll --}}
+                            @if($canCreate && $clubs->count() > 2)
                                 <button
                                     type="button"
                                     wire:click="toggleActive({{ $club->id }})"

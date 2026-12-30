@@ -72,6 +72,51 @@ class Order extends Model
             ->where($query->qualifyColumn('is_training'), false);
     }
 
+    /**
+     * Vereins-Benutzer: nur Bestellungen mit Positionen des eigenen Vereins.
+     */
+    public function scopeVisibleTo(Builder $query, ?User $user): void
+    {
+        if ($club = $user?->restrictedClub()) {
+            $query->whereHas('items', fn ($items) => $club->constrain($items, 'order_items.club_id'));
+        }
+    }
+
+    /**
+     * Geladene Positionen und Zahlungen auf den Verein des Benutzers
+     * einschränken (nur für die Anzeige).
+     */
+    public function limitTo(?User $user): static
+    {
+        if ($user?->restrictedClub()) {
+            foreach (['items', 'payments'] as $relation) {
+                $this->setRelation(
+                    $relation,
+                    $this->getRelation($relation)->filter(fn (Model $row) => $user->canSeeClub($row->club_id))->values()
+                );
+            }
+        }
+
+        return $this;
+    }
+
+    /** Verrechenbarer Betrag der geladenen Positionen. */
+    public function visibleTotal(): float
+    {
+        return round($this->items->sum(fn (OrderItem $item) => (float) $item->price * (int) $item->open_quantity), 2);
+    }
+
+    /**
+     * Bezahlter Betrag. Bei Vereins-Benutzern aus den eigenen Positionen,
+     * weil eine gemeinsame Zahlung auch fremde Positionen enthalten kann.
+     */
+    public function visiblePaid(?User $user): float
+    {
+        return $user?->restrictedClub()
+            ? round($this->items->whereNotNull('paid_at')->sum(fn (OrderItem $item) => (float) $item->price * (int) $item->open_quantity), 2)
+            : round((float) $this->payments->sum('amount'), 2);
+    }
+
     public function scopeWithOpenAmount(Builder $query): void
     {
         $query->addSelect([

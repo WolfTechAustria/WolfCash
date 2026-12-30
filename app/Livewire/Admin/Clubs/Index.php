@@ -15,6 +15,7 @@ use App\Models\ProductGroup;
 use App\Models\Table;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\ClubOperation;
 use Livewire\Component;
 
 /**
@@ -168,6 +169,25 @@ class Index extends Component
     }
 
     /**
+     * „Wer kassiert heute?“: ein Verein allein oder alle (null).
+     */
+    public function switchTo(?int $id, ClubOperation $operation): void
+    {
+        $this->resetErrorBag();
+
+        try {
+            $operation->switchTo($id === null ? null : Club::query()->findOrFail($id), auth()->user());
+        } catch (\RuntimeException $exception) {
+            if ($exception instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
+                || $exception instanceof \Illuminate\Database\RecordsNotFoundException) {
+                throw $exception;
+            }
+
+            $this->addError('switch', $exception->getMessage());
+        }
+    }
+
+    /**
      * Verein an der Kasse ein-/ausblenden. Nur Artikel aktiver Vereine
      * erscheinen an Kasse und Self Order; ist genau einer aktiv, kassiert
      * auch nur er (eigene Veranstaltung).
@@ -263,6 +283,7 @@ class Index extends Component
         return view('livewire.admin.clubs.index', [
             'clubs' => $clubs,
             'canCreate' => $user->isAdmin(),
+            'openOrders' => Club::isMulti() ? app(ClubOperation::class)->openOrders() : 0,
             'isMulti' => Club::isMulti(),
             'active' => Club::active(),
             'single' => Club::single(),
