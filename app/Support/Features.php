@@ -10,8 +10,8 @@ use App\Models\Setting;
  * dem Admin-Menü, ihre Seiten sind gesperrt und sie wirken nicht mehr
  * (z. B. keine Aktionspreise ohne Preisaktionen).
  *
- * Kartenzahlung und Self Ordering haben ihre Schalter in den eigenen
- * Abschnitten der Einstellungen, zählen aber ebenfalls als Funktion.
+ * Kartenzahlung und Self Ordering haben eigene Einstellungen statt eines
+ * Eintrags in TOGGLES, zählen aber ebenfalls als Funktion.
  */
 final class Features
 {

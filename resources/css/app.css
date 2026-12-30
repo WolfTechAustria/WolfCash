@@ -62,6 +62,19 @@ html:not(.dark) {
     --color-occupied-soft: #fbe4e5;
 }
 
+/*
+ * Flux setzt die Akzentfarbe in ".dark" auf Weiß und schlägt damit den Wert
+ * aus @theme. Hier wieder die eigene, auch für die Flux-Komponenten.
+ */
+html.dark {
+    --color-accent: #e8a33d;
+}
+
+html {
+    --color-accent-content: var(--color-accent);
+    --color-accent-foreground: var(--color-accent-ink);
+}
+
 @layer base {
     html {
         -webkit-tap-highlight-color: transparent;

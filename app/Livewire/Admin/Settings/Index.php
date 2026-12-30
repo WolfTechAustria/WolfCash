@@ -14,12 +14,40 @@ use App\Services\ActivityLogger;
 use App\Services\TableOrderSessionService;
 use App\Support\Features;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 class Index extends Component
 {
     use AdminOnly;
 
+    /** @var array<string, string> */
+    public const TABS = [
+        'allgemein' => 'Allgemein',
+        'kassieren' => 'Kassieren',
+        'bons' => 'Bons',
+        'bestellen' => 'Bestellen & Abholen',
+        'email' => 'E-Mail',
+    ];
+
+    /** In welchem Tab ein geprüftes Feld steht (für Fehler in einem anderen Tab). */
+    private const FIELD_TABS = [
+        'cashSkimLimit' => 'kassieren',
+        'terminalTipRates' => 'kassieren',
+        'receiptTitle' => 'bons',
+        'receiptIntro' => 'bons',
+        'receiptPrinterId' => 'bons',
+        'stationaryPrinterId' => 'bons',
+        'printTableTextSize' => 'bons',
+        'printProductTextSize' => 'bons',
+        'selfOrderingTitle' => 'bestellen',
+        'selfOrderingSubtitle' => 'bestellen',
+        'pickupReadyMinutes' => 'bestellen',
+    ];
+
+    #[Url(except: 'allgemein')]
+    public string $tab = 'allgemein';
 
     public bool $selfOrderingEnabled = false;
 
@@ -72,6 +100,10 @@ class Index extends Component
 
     public function mount(): void
     {
+        if (! array_key_exists($this->tab, self::TABS)) {
+            $this->tab = 'allgemein';
+        }
+
         foreach (array_keys(Features::TOGGLES) as $feature) {
             $this->features[$feature] = Features::enabled($feature);
         }
@@ -135,64 +167,83 @@ class Index extends Component
          * vorherigen Einstellungen bereits übernommen, obwohl
          * das Formular als Ganzes fehlschlägt.
          */
-        $this->validate([
-            'selfOrderingTitle' => [
-                'required',
-                'string',
-                'max:80',
-            ],
-            'selfOrderingSubtitle' => [
-                'required',
-                'string',
-                'max:120',
-            ],
-            'receiptTitle' => [
-                'nullable',
-                'string',
-                'max:32',
-            ],
-            'receiptIntro' => [
-                'nullable',
-                'string',
-                'max:300',
-            ],
-            'receiptPrinterId' => [
-                'nullable',
-                'integer',
-                Rule::exists('printers', 'id'),
-            ],
-            'stationaryPrinterId' => [
-                'nullable',
-                'integer',
-                Rule::exists('printers', 'id'),
-            ],
-            'pickupReadyMinutes' => [
-                'required',
-                'integer',
-                'min:0',
-                'max:240',
-            ],
-            'cashSkimLimit' => [
-                'nullable',
-                'integer',
-                'min:0',
-                'max:100000',
-            ],
-            'printTableTextSize' => [
-                'required',
-                Rule::enum(PrintTextSize::class),
-            ],
-            'printProductTextSize' => [
-                'required',
-                Rule::enum(PrintTextSize::class),
-            ],
-        ], attributes: [
-            'cashSkimLimit' => 'Betrag',
-        ]);
+        try {
+            $this->validate([
+                'selfOrderingTitle' => [
+                    'required',
+                    'string',
+                    'max:80',
+                ],
+                'selfOrderingSubtitle' => [
+                    'required',
+                    'string',
+                    'max:120',
+                ],
+                'receiptTitle' => [
+                    'nullable',
+                    'string',
+                    'max:32',
+                ],
+                'receiptIntro' => [
+                    'nullable',
+                    'string',
+                    'max:300',
+                ],
+                'receiptPrinterId' => [
+                    'nullable',
+                    'integer',
+                    Rule::exists('printers', 'id'),
+                ],
+                'stationaryPrinterId' => [
+                    'nullable',
+                    'integer',
+                    Rule::exists('printers', 'id'),
+                ],
+                'pickupReadyMinutes' => [
+                    'required',
+                    'integer',
+                    'min:0',
+                    'max:240',
+                ],
+                'cashSkimLimit' => [
+                    'nullable',
+                    'integer',
+                    'min:0',
+                    'max:100000',
+                ],
+                'printTableTextSize' => [
+                    'required',
+                    Rule::enum(PrintTextSize::class),
+                ],
+                'printProductTextSize' => [
+                    'required',
+                    Rule::enum(PrintTextSize::class),
+                ],
+            ], messages: [
+                'required' => ':attribute: bitte ausfüllen.',
+                'integer' => ':attribute: bitte eine ganze Zahl eingeben.',
+                'min' => ':attribute: mindestens :min.',
+                'max' => ':attribute: höchstens :max Zeichen.',
+                'pickupReadyMinutes.max' => ':attribute: höchstens :max.',
+                'cashSkimLimit.max' => ':attribute: höchstens :max.',
+            ], attributes: [
+                'receiptTitle' => 'Überschrift',
+                'receiptIntro' => 'Vortext',
+                'cashSkimLimit' => 'Betrag',
+                'pickupReadyMinutes' => 'Minuten',
+                'selfOrderingTitle' => 'Überschrift',
+                'selfOrderingSubtitle' => 'Untertitel',
+            ]);
+        } catch (ValidationException $exception) {
+            $this->showTabOf(array_keys($exception->errors()));
+
+            throw $exception;
+        }
 
         $tipRates = Setting::parseTipRates($this->terminalTipRates);
 
         if ($tipRates === null) {
+            $this->showTabOf(['terminalTipRates']);
             $this->addError('terminalTipRates', 'Bitte genau drei verschiedene Prozentsätze zwischen 1 und 100 angeben, z. B. 5, 10, 15.');
 
             return;
@@ -329,6 +380,21 @@ class Index extends Component
     }
 
     /**
+     * Wechselt zum Tab des ersten fehlerhaften Felds, außer der offene
+     * Tab zeigt selbst schon einen Fehler.
+     *
+     * @param  list<string>  $fields
+     */
+    private function showTabOf(array $fields): void
+    {
+        $tabs = array_values(array_intersect_key(self::FIELD_TABS, array_flip($fields)));
+
+        if ($tabs !== [] && ! in_array($this->tab, $tabs, true)) {
+            $this->tab = $tabs[0];
+        }
+    }
+
+    /**
      * Beispiel-Produktionsbon mit den noch ungespeicherten Größen,
      * damit die Auswirkung schon vor dem Speichern sichtbar ist.
      */
@@ -361,6 +427,7 @@ class Index extends Component
         return view(
             'livewire.admin.settings.index',
             [
+                'tabs' => self::TABS,
                 'printers' => Printer::query()
                     ->orderBy('name')
                     ->get(),

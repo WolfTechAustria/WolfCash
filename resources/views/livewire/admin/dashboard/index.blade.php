@@ -546,7 +546,7 @@
                     'detail' => $mailFailed
                         ? \Illuminate\Support\Str::limit($mail['last_error'], 80)
                         : ($mail['configured'] ? ($mailOkAt ? $mailOkAt->format('d.m.Y H:i') : 'noch nichts gesendet') : 'Einstellungen → E-Mail'),
-                    'href' => $isAdmin ? route('admin.settings') : null,
+                    'href' => $isAdmin ? route('admin.settings', ['tab' => 'email']) : null,
                 ];
             }
 

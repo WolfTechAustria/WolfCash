@@ -16,17 +16,67 @@
         </div>
     @endif
 
+    {{-- Umschalten ohne Server: ungespeicherte Eingaben bleiben in allen Tabs erhalten --}}
+    <div role="tablist" aria-label="Bereiche der Einstellungen" class="mb-5 flex flex-wrap gap-1 rounded-2xl border border-line bg-surface p-1.5">
+        @foreach($tabs as $key => $label)
+            <button
+                type="button"
+                role="tab"
+                wire:key="tab-{{ $key }}"
+                x-on:click="$wire.tab = '{{ $key }}'"
+                x-bind:aria-selected="$wire.tab === '{{ $key }}'"
+                x-bind:class="$wire.tab === '{{ $key }}' ? 'bg-accent text-accent-ink' : 'text-dim hover:bg-surface-2 hover:text-fg'"
+                class="rounded-xl px-4 py-2 text-sm font-medium transition"
+            >{{ $label }}</button>
+        @endforeach
+    </div>
+
+    {{-- novalidate: der Browser kann Fehler in einem ausgeblendeten Tab nicht anzeigen, geprüft wird am Server --}}
     <form
         wire:submit="save"
+        novalidate
         class="space-y-5"
     >
-        <section class="rounded-2xl border border-line bg-surface p-5">
+        <section x-show="$wire.tab === 'allgemein'" x-cloak class="rounded-2xl border border-line bg-surface p-5">
             <h2 class="font-display text-lg font-semibold">Funktionen</h2>
             <p class="mt-1 text-sm text-dim">
                 Was ausgeschaltet ist, verschwindet aus dem Menü und wirkt nicht mehr. Daten bleiben erhalten,
-                beim Einschalten ist alles wieder da. <strong>Kartenzahlung</strong> und <strong>Self Ordering</strong>
-                schaltest du weiter unten in ihren eigenen Abschnitten.
+                beim Einschalten ist alles wieder da.
             </p>
+
+            <div class="mt-4 flex items-start justify-between gap-5 rounded-xl bg-surface-2 p-4">
+                <div>
+                    <p class="font-medium">Kartenzahlung</p>
+                    <p class="mt-1 text-sm text-dim">Buttons für Kartenzahlung beim Abrechnen und der Menüpunkt Kartenterminals. Barzahlung ist immer verfügbar.</p>
+                    @if($cardPaymentEnabled)
+                        <p class="mt-2 text-xs font-medium text-free">Eingeschaltet</p>
+                    @else
+                        <p class="mt-2 text-xs font-medium text-occupied">Ausgeschaltet</p>
+                    @endif
+                </div>
+                <label class="relative inline-flex shrink-0 cursor-pointer items-center">
+                    <input type="checkbox" wire:model.live="cardPaymentEnabled" class="peer sr-only">
+                    <span class="h-7 w-12 rounded-full bg-line transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40"></span>
+                    <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
+                </label>
+            </div>
+
+            <div class="mt-4 flex items-start justify-between gap-5 rounded-xl bg-surface-2 p-4">
+                <div>
+                    <p class="font-medium">Self Ordering</p>
+                    <p class="mt-1 text-sm text-dim">Gäste bestellen und bezahlen am Tisch über einen QR-Code. Einzelne Tische lassen sich unter Tische ausnehmen.</p>
+                    @if($selfOrderingEnabled)
+                        <p class="mt-2 text-xs font-medium text-free">Eingeschaltet</p>
+                    @else
+                        <p class="mt-2 text-xs font-medium text-occupied">Ausgeschaltet</p>
+                    @endif
+                </div>
+                <label class="relative inline-flex shrink-0 cursor-pointer items-center">
+                    <input type="checkbox" wire:model.live="selfOrderingEnabled" class="peer sr-only">
+                    <span class="h-7 w-12 rounded-full bg-line transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40"></span>
+                    <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
+                </label>
+            </div>
 
             @foreach($featureToggles as $key => $toggle)
                 <div wire:key="feature-{{ $key }}" class="mt-4 flex items-start justify-between gap-5 rounded-xl bg-surface-2 p-4">
@@ -50,7 +100,7 @@
             @endforeach
         </section>
 
-        <section class="rounded-2xl border border-line bg-surface p-5">
+        <section x-show="$wire.tab === 'bons'" x-cloak class="rounded-2xl border border-line bg-surface p-5">
 
             <div class="mb-5">
 
@@ -127,7 +177,7 @@
 
         </section>
 
-        <section class="rounded-2xl border border-line bg-surface p-5">
+        <section x-show="$wire.tab === 'bons'" x-cloak class="rounded-2xl border border-line bg-surface p-5">
 
             <div class="mb-5">
 
@@ -209,7 +259,7 @@
 
         </section>
 
-        <section class="rounded-2xl border border-line bg-surface p-5">
+        <section x-show="$wire.tab === 'bons'" x-cloak class="rounded-2xl border border-line bg-surface p-5">
 
             <div class="mb-5">
 
@@ -411,7 +461,7 @@
 
         </section>
 
-        <section class="rounded-2xl border border-line bg-surface p-5">
+        <section x-show="$wire.tab === 'kassieren'" x-cloak class="rounded-2xl border border-line bg-surface p-5">
 
             <div class="mb-5">
 
@@ -420,53 +470,14 @@
                 </h2>
 
                 <p class="mt-1 text-sm text-dim">
-                    Legt fest, welche Zahlungsarten an der Kassa
-                    angeboten werden. Barzahlung ist immer verfügbar.
+                    Was Kellner beim Abrechnen anbieten können. Barzahlung ist
+                    immer verfügbar, <strong>Kartenzahlung</strong> schaltest du
+                    unter <strong>Allgemein</strong> ein und aus.
                 </p>
 
             </div>
 
             <div class="flex items-start justify-between gap-5 rounded-xl bg-surface-2 p-4">
-
-                <div>
-
-                    <p class="font-medium">
-                        Kartenzahlung
-                    </p>
-
-                    <p class="mt-1 text-sm text-dim">
-                        Zeigt beim Abrechnen die Buttons für Kartenzahlung
-                        über das Kartenterminal der Kassen-App an.
-                    </p>
-
-                    @if($cardPaymentEnabled)
-                        <p class="mt-2 text-xs font-medium text-free">
-                            Kartenzahlung aktiviert
-                        </p>
-                    @else
-                        <p class="mt-2 text-xs font-medium text-occupied">
-                            Kartenzahlung deaktiviert – nur Barzahlung
-                        </p>
-                    @endif
-
-                </div>
-
-                <label class="relative inline-flex shrink-0 cursor-pointer items-center">
-
-                    <input
-                        type="checkbox"
-                        wire:model.live="cardPaymentEnabled"
-                        class="peer sr-only"
-                    >
-
-                    <span class="h-7 w-12 rounded-full bg-line transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40"></span>
-                    <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
-
-                </label>
-
-            </div>
-
-            <div class="mt-4 flex items-start justify-between gap-5 rounded-xl bg-surface-2 p-4">
 
                 <div>
 
@@ -596,7 +607,7 @@
 
         </section>
 
-        <section class="rounded-2xl border border-line bg-surface p-5">
+        <section x-show="$wire.tab === 'bestellen'" x-cloak class="rounded-2xl border border-line bg-surface p-5">
 
             <div class="mb-5">
 
@@ -611,56 +622,11 @@
 
             </div>
 
-
-            <div
-                class="flex items-start justify-between gap-5 rounded-xl bg-surface-2 p-4"
-            >
-
-                <div>
-
-                    <p class="font-medium">
-                        Self Ordering aktivieren
-                    </p>
-
-                    <p class="mt-1 text-sm text-dim">
-                        Aktiviert die öffentliche Bestellfunktion
-                        grundsätzlich. Einzelne Tische können
-                        zusätzlich separat deaktiviert werden.
-                    </p>
-
-                    @if($selfOrderingEnabled)
-
-                        <p class="mt-2 text-xs font-medium text-free">
-                            Self Ordering ist global aktiviert
-                        </p>
-
-                    @else
-
-                        <p class="mt-2 text-xs font-medium text-occupied">
-                            Self Ordering ist global deaktiviert
-                        </p>
-
-                    @endif
-
-                </div>
-
-
-                <label
-                    class="relative inline-flex shrink-0 cursor-pointer items-center"
-                >
-
-                    <input
-                        type="checkbox"
-                        wire:model.live="selfOrderingEnabled"
-                        class="peer sr-only"
-                    >
-
-                    <span class="h-7 w-12 rounded-full bg-line transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent/40"></span>
-                    <span class="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5"></span>
-
-                </label>
-
-            </div>
+            @unless($selfOrderingEnabled)
+                <p class="rounded-xl bg-surface-2 p-4 text-sm text-dim">
+                    Self Ordering ist ausgeschaltet. Einschalten kannst du es unter <strong>Allgemein</strong>.
+                </p>
+            @endunless
 
             <div class="mt-5">
                 <label
@@ -684,6 +650,10 @@
                 <p class="mt-1 text-xs text-dim">
                     Wird auf den QR-Tischkarten für Gäste angezeigt.
                 </p>
+
+                @error('selfOrderingTitle')
+                    <p class="mt-1 text-xs text-occupied">{{ $message }}</p>
+                @enderror
             </div>
 
             <div class="mt-4">
@@ -705,6 +675,10 @@
 
                     class="w-full rounded-xl border border-line bg-surface-2 px-3 py-2.5 text-fg outline-none transition focus:border-accent"
                 >
+
+                @error('selfOrderingSubtitle')
+                    <p class="mt-1 text-xs text-occupied">{{ $message }}</p>
+                @enderror
 
             </div>
 
@@ -733,7 +707,7 @@
         </section>
 
         @if($features['cash_counts'] ?? false)
-            <section class="rounded-2xl border border-line bg-surface p-5">
+            <section x-show="$wire.tab === 'kassieren'" x-cloak class="rounded-2xl border border-line bg-surface p-5">
 
                 <div class="mb-5">
                     <h2 class="font-display text-lg font-semibold">
@@ -774,7 +748,7 @@
             </section>
         @endif
 
-        <section class="rounded-2xl border border-line bg-surface p-5">
+        <section x-show="$wire.tab === 'bestellen'" x-cloak class="rounded-2xl border border-line bg-surface p-5">
 
             <div class="mb-5">
                 <h2 class="font-display text-lg font-semibold">
@@ -812,7 +786,8 @@
 
         </section>
 
-        <div class="flex justify-end">
+        {{-- speichert alle Tabs gemeinsam; E-Mail hat einen eigenen Knopf --}}
+        <div x-show="$wire.tab !== 'email'" x-cloak class="flex justify-end">
 
             <button
                 type="submit"
@@ -840,16 +815,16 @@
     </form>
 
     {{-- Eigene Komponente mit eigenem Speichern (Passwort verschlüsselt) --}}
-    <div class="mt-5">
+    <div x-show="$wire.tab === 'email'" x-cloak>
         <livewire:admin.settings.mail-settings-form />
     </div>
 
     {{-- Vereinslogo der Startseite (sofort gespeichert) --}}
-    <div class="mt-5">
+    <div x-show="$wire.tab === 'allgemein'" x-cloak class="mt-5">
         <livewire:admin.settings.start-logo-form />
     </div>
 
-    <div class="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-occupied/30 bg-surface p-4">
+    <div x-show="$wire.tab === 'allgemein'" x-cloak class="mt-6 flex items-center justify-between gap-3 rounded-2xl border border-occupied/30 bg-surface p-4">
         <p class="text-sm text-dim">
             Veranstaltung beendet oder das Gerät wird weitergegeben?
         </p>

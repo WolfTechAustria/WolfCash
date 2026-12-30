@@ -989,7 +989,7 @@ Mit **Status prüfen** siehst du, ob das Terminal online ist und wie voll der Ak
 
 **Tap to Pay am Handy** (WolfCash-App am iPhone oder an einem Android-Handy ab Android 11 mit NFC): **Mit SumUp verbinden** klicken, mit dem SumUp-Hauptkonto anmelden und bestätigen. Danach steht **Verbunden** mit dem Händlercode. **Trennen** hebt die Verbindung nach Rückfrage auf – Tap to Pay ist dann auf keinem Gerät mehr möglich.
 
-> **Wichtig:** Ein anderer Händlercode trennt die bestehende Tap-to-Pay-Verbindung. Kartenzahlungen lassen sich in den [Einstellungen](#94-zahlungsarten) unter **Zahlungsarten** ein- und ausschalten.
+> **Wichtig:** Ein anderer Händlercode trennt die bestehende Tap-to-Pay-Verbindung. Kartenzahlungen lassen sich in den Einstellungen unter [Funktionen](#99-funktionen) ein- und ausschalten.
 
 ### 8.6 Benutzer
 
@@ -1174,11 +1174,25 @@ Signiert wird über die Cloud-Signatureinheit von **A-Trust** (a.sign RK). Jeder
 
 <!-- seite: admin.settings -->
 
-**Menü:** Einstellungen (unten links) → Allgemeine Einstellungen. Änderungen werden erst mit **Einstellungen speichern** wirksam und im Protokoll festgehalten. Ganz unten führt **Zur Datenbereinigung** zu [System zurücksetzen](#10-system-zurucksetzen).
+**Menü:** Einstellungen (unten links) → Allgemeine Einstellungen. Die Seite ist in Tabs gegliedert:
+
+| Tab | Inhalt |
+|---|---|
+| **Allgemein** | [Funktionen](#99-funktionen) ein- und ausschalten, [Logo](#97-logo), **Zur Datenbereinigung** ([System zurücksetzen](#10-system-zurucksetzen)) |
+| **Kassieren** | [Zahlungsarten](#94-zahlungsarten), Rabatte, Trinkgeld, [Abschöpfen](#910-abschopfen) |
+| **Bons** | [Drucker](#91-drucker), [Schriftgröße am Bon](#92-schriftgrosse-am-bon), [Zahlungsbelege](#93-zahlungsbelege) |
+| **Bestellen & Abholen** | [Self Ordering](#95-self-ordering), [Abholnummern](#98-abholnummern) |
+| **E-Mail** | [Mailserver](#96-e-mail) |
+
+Änderungen werden erst mit **Einstellungen speichern** wirksam und im Protokoll festgehalten. Der Knopf speichert alle Tabs gemeinsam; beim Wechseln des Tabs gehen Eingaben nicht verloren. Ist in einem anderen Tab etwas falsch ausgefüllt, springt die Seite beim Speichern dorthin.
+
+> **Hinweis:** Das Logo und der Tab **E-Mail** haben eigene Knöpfe zum Speichern. Sie speichern nur sich selbst, nicht die übrigen Tabs.
 
 ![Einstellungen](screenshots/20-einstellungen.png)
 
 ### 9.1 Drucker
+
+**Tab:** Bons
 
 | Einstellung | Bedeutung |
 |---|---|
@@ -1186,6 +1200,8 @@ Signiert wird über die Cloud-Signatureinheit von **A-Trust** (a.sign RK). Jeder
 | **Standard-Bon-Drucker der stationären Kassen** | Gilt für alle stationären Kassen ohne eigenen Drucker. Unter **Tische** kann jede Kasse einen eigenen Drucker bekommen – dort kommen dann auch ihre Zahlungsbelege heraus. |
 
 ### 9.2 Schriftgröße am Bon
+
+**Tab:** Bons
 
 Tischnummer und Produkte auf Produktions-, Storno- und Selbstbedienungsbons lassen sich getrennt vergrößern. Die Vorschau zeigt das Ergebnis schon vor dem Speichern. Zahlungsbelege bleiben unverändert.
 
@@ -1197,6 +1213,8 @@ Tischnummer und Produkte auf Produktions-, Storno- und Selbstbedienungsbons lass
 | **Dreifach groß** | 10 |
 
 ### 9.3 Zahlungsbelege
+
+**Tab:** Bons
 
 | Einstellung | Wirkung | Standard |
 |---|---|---|
@@ -1211,11 +1229,12 @@ Die Belegvorschau zeigt das Ergebnis. Empfehlung für Vereinsfeste: automatische
 
 ### 9.4 Zahlungsarten
 
-Barzahlung ist immer verfügbar.
+**Tab:** Kassieren
+
+Barzahlung ist immer verfügbar. **Kartenzahlung** schaltest du im Tab **Allgemein** unter [Funktionen](#99-funktionen).
 
 | Einstellung | Wirkung | Standard |
 |---|---|---|
-| **Kartenzahlung** | zeigt beim Abrechnen die Buttons für Karte und Tap to Pay | ein |
 | **Bon / Gutschein** | Kellner können an der Stationärkasse gekaufte Bons als Zahlung annehmen. Eingelöste Bons zählen nicht noch einmal zum Umsatz. | ein |
 | **Rabatte an der Kasse** | Kellner können beim Abrechnen einen Rabatt in Prozent oder ein Freigetränk (100 %) geben, immer mit Begründung | ein |
 | **Trinkgeld in der Kasse** | zeigt beim Abrechnen den Button **Trinkgeld** für Karte und Tap to Pay (siehe [6.5](#65-abrechnen)) | ein |
@@ -1224,16 +1243,19 @@ Barzahlung ist immer verfügbar.
 
 ### 9.5 Self Ordering
 
+**Tab:** Bestellen & Abholen
+
 | Einstellung | Bedeutung |
 |---|---|
-| **Self Ordering aktivieren** | Bestellung per QR-Code für das ganze System ein/aus (Standard: aus) |
 | **Überschrift auf der QR-Tischkarte** | max. 80 Zeichen, Standard „Direkt bestellen“ |
 | **Untertitel auf der QR-Tischkarte** | max. 120 Zeichen, Standard „Scannen · Bestellen · Bezahlen“ |
 | **Kassierender Verein (Online-Zahlung)** | nur ab zwei Vereinen: über wessen SumUp-Konto die Gäste zahlen. Einzelne Tische können unter [Tische](#52-spalten-und-schalter-in-der-liste) abweichen. |
 
-Beim Speichern mit aktivem Self Ordering werden fehlende QR-Codes automatisch erzeugt („Für N Tische wurden QR-Codes erzeugt.“).
+Ein- und ausgeschaltet wird **Self Ordering** im Tab **Allgemein** unter [Funktionen](#99-funktionen). Beim Speichern mit aktivem Self Ordering werden fehlende QR-Codes automatisch erzeugt („Für N Tische wurden QR-Codes erzeugt.“).
 
 ### 9.6 E-Mail
+
+**Tab:** E-Mail
 
 Mailserver für den Versand des Tagesabschlusses, der Veranstaltungsauswertung, der Einladungen neuer Benutzer und der Links zum Zurücksetzen des Passworts. Der Bereich hat einen eigenen Knopf **E-Mail-Einstellungen speichern**. Die Zugangsdaten (SMTP) bekommst du von deinem E-Mail-Anbieter.
 
@@ -1249,6 +1271,8 @@ Oben rechts steht **Eingerichtet** bzw. **Nicht eingerichtet**. Ist der Mailserv
 
 ### 9.7 Logo
 
+**Tab:** Allgemein
+
 Das Logo des Vereins erscheint auf der Startseite über den Buttons **zum Administrationsbereich** und **zum Bonieren**.
 
 1. Unter **Bilddatei** ein Bild auswählen – PNG, JPG oder WebP, höchstens 2 MB, am besten mit transparentem Hintergrund. Die Vorschau zeigt es sofort.
@@ -1260,14 +1284,20 @@ Ein neues Logo ersetzt das alte. **Logo entfernen** zeigt wieder die Startseite 
 
 ### 9.8 Abholnummern
 
+**Tab:** Bestellen & Abholen
+
 **Abholbereite Nummern ausblenden nach (Minuten)** – nicht abgeholte Nummern verschwinden nach dieser Zeit von Abholanzeige und Ausgabe (Standard **10**, höchstens 240). Mit **0** verschwinden sie nur durch **Abgeholt** an der Ausgabe. Eingeschaltet werden Abholnummern je Tisch unter [Tische](#52-spalten-und-schalter-in-der-liste), siehe [6.11](#611-abholnummern).
 
 ### 9.9 Funktionen
 
-Ganz oben in den Einstellungen schaltest du ganze Funktionen ein und aus. Was ausgeschaltet ist, verschwindet aus dem Menü, die Seite ist gesperrt und die Funktion wirkt nicht mehr. Die Daten bleiben erhalten: Beim Einschalten ist alles wieder da. Wirksam wird die Änderung mit **Einstellungen speichern**.
+**Tab:** Allgemein
+
+Hier schaltest du ganze Funktionen ein und aus. Was ausgeschaltet ist, verschwindet aus dem Menü, die Seite ist gesperrt und die Funktion wirkt nicht mehr. Die Daten bleiben erhalten: Beim Einschalten ist alles wieder da. Wirksam wird die Änderung mit **Einstellungen speichern**.
 
 | Funktion | Ausgeschaltet bedeutet |
 |---|---|
+| **Kartenzahlung** | kein Menüpunkt **Kartenterminals**; an der Kasse keine Buttons für Karte und Tap to Pay |
+| **Self Ordering** | Gäste können nicht per QR-Code bestellen (Standard: aus). Texte und Verein siehe [Self Ordering](#95-self-ordering). |
 | **Helfer** | kein Menüpunkt [Helfer](#610-helfer-und-helferkarten); an der Kasse kein **Als Helfer buchen** |
 | **Preisaktionen** | kein Menüpunkt [Preisaktionen](#44-preisaktionen); es gelten immer die Normalpreise, auch wenn Aktionen angelegt sind |
 | **Veranstaltungen** | kein Menüpunkt [Veranstaltungen](#78-veranstaltungen) |
@@ -1275,9 +1305,11 @@ Ganz oben in den Einstellungen schaltest du ganze Funktionen ein und aus. Was au
 | **RKSV (Registrierkasse)** | kein Menüpunkt [RKSV](#812-rksv-registrierkasse) (Standard: aus). Sobald es eine RKSV-Kasse gibt, bleibt die Funktion immer an. |
 | **Buchhaltungs-Export** | kein Menüpunkt [Buchhaltungs-Export](#710-buchhaltungs-export) (Standard: aus) |
 
-Neu eingerichtet sind alle Funktionen außer RKSV und Buchhaltungs-Export eingeschaltet. **Kartenzahlung** (mit dem Menüpunkt **Kartenterminals**) und **Self Ordering** schaltest du in ihren eigenen Abschnitten ([Zahlungsarten](#94-zahlungsarten), [Self Ordering](#95-self-ordering)).
+Neu eingerichtet sind alle Funktionen außer Self Ordering, RKSV und Buchhaltungs-Export eingeschaltet.
 
 ### 9.10 Abschöpfen
+
+**Tab:** Kassieren
 
 **Hinweis ab Bargeld in der Geldtasche (€)** – hat ein Kellner laut System mindestens so viel Bargeld (Wechselgeld zählt mit), fordert ihn ein Popup an der Kasse zum Abschöpfen auf. Leer oder **0** = kein Hinweis (Standard). Der Betrag gilt für alle Kellner und Kassen, auch für Stationärkassen. Der Abschnitt erscheint nur, wenn die Funktion **Kassensturz** eingeschaltet ist. Ablauf siehe [Kassensturz](#77-kassensturz).
 
