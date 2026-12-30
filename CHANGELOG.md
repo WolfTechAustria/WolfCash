@@ -3,6 +3,13 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.10.9 (2026-12-30)
+
+Ausloggen-Knopf im Admin, Verwaltung im Menü Einstellungen, Vereinslogo auf der Anmeldeseite
+
+- Ausloggen-Knopf im Admin, Verwaltung ins Einstellungen-Menü verschoben
+- Vereinslogo auch auf den Anmeldeseiten anzeigen
+
 ## v2.10.8 (2026-12-30)
 
 Einstellungen in Tabs gegliedert, Akzentfarbe in der Nachtansicht korrigiert
