@@ -4,7 +4,7 @@
 
     size="sm"  Kellner-Kopfzeile, Selbstbestellung
     size="md"  Admin-Sidebar
-    size="lg"  Anmeldung, Startseite (zentriert, untereinander)
+    size="lg"  Anmeldung, Passwort vergessen/festlegen (zentriert, mit Vereinslogo)
 --}}
 @props(['size' => 'md', 'href' => null])
 
@@ -31,7 +31,11 @@
 
 @if($size === 'lg')
     <{{ $tag }} @if($href) href="{{ $href }}" @endif {{ $attributes->class('flex flex-col items-center gap-2 text-center') }}>
-        <span class="inline-block {{ $dot }} rounded-full bg-accent"></span>
+        @if($logoUrl = \App\Support\StartLogo::url())
+            <img src="{{ $logoUrl }}" alt="Logo {{ $name }}" class="mb-2 max-h-40 w-auto max-w-[16rem] object-contain">
+        @else
+            <span class="inline-block {{ $dot }} rounded-full bg-accent"></span>
+        @endif
         <span class="font-display {{ $text }} font-semibold tracking-tight text-fg">{{ $name }}</span>
         @if($custom)
             <span class="text-xs font-medium uppercase tracking-widest text-dim">{{ Branding::PRODUCT }}</span>

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Logo des Vereins auf der Startseite (Auswahl Administration /
- * Bonieren). Hochgeladen unter Admin → Einstellungen → Logo, liegt
+ * Bonieren) und den Anmeldeseiten. Hochgeladen unter Admin → Einstellungen → Logo, liegt
  * im privaten Speicher und wird über /logo ausgeliefert.
  */
 class StartLogo

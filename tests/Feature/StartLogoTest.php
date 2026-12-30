@@ -39,6 +39,7 @@ class StartLogoTest extends TestCase
             ->assertSee('zum Administrationsbereich')
             ->assertDontSee(route('start-logo'), false);
 
+        $this->get(route('login'))->assertOk()->assertDontSee(route('start-logo'), false);
         $this->get(route('start-logo'))->assertNotFound();
     }
 
@@ -74,6 +75,9 @@ class StartLogoTest extends TestCase
         auth()->logout();
 
         $this->get('/')->assertOk()->assertSee(route('start-logo'), false);
+        foreach ([route('login'), route('password.request'), route('password.reset', ['token' => 'abc'])] as $page) {
+            $this->get($page)->assertOk()->assertSee(route('start-logo'), false);
+        }
         $this->get(route('start-logo'))->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
     }
 

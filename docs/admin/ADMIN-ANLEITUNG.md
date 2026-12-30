@@ -71,7 +71,7 @@ Rufe die Adresse des Kassensystems mit `/login` auf (z. B. `https://kassa.exampl
 
 ![Anmeldeseite](screenshots/01-login.png)
 
-Die Startseite `/` bietet zwei Wege: **zum Administrationsbereich** (Anmeldung) und **zum Bonieren** (Kasse). Darüber steht das Logo des Vereins, wenn eines unter [Einstellungen → Logo](#97-logo) hochgeladen ist.
+Die Startseite `/` bietet zwei Wege: **zum Administrationsbereich** (Anmeldung) und **zum Bonieren** (Kasse). Darüber steht das Logo des Vereins, wenn eines unter [Einstellungen → Logo](#97-logo) hochgeladen ist; auf der Anmeldeseite erscheint es ebenso.
 
 **Passwort vergessen?** unter dem Anmelde-Knopf schickt einen Link per E-Mail:
 
@@ -1273,12 +1273,12 @@ Oben rechts steht **Eingerichtet** bzw. **Nicht eingerichtet**. Ist der Mailserv
 
 **Tab:** Allgemein
 
-Das Logo des Vereins erscheint auf der Startseite über den Buttons **zum Administrationsbereich** und **zum Bonieren**.
+Das Logo des Vereins erscheint auf der Startseite über den Buttons **zum Administrationsbereich** und **zum Bonieren** sowie auf der Anmeldeseite (auch bei **Passwort vergessen?** und beim Festlegen eines Passworts).
 
 1. Unter **Bilddatei** ein Bild auswählen – PNG, JPG oder WebP, höchstens 2 MB, am besten mit transparentem Hintergrund. Die Vorschau zeigt es sofort.
 2. **Logo hochladen** klicken. Das Logo gilt sofort, **Einstellungen speichern** ist dafür nicht nötig.
 
-Ein neues Logo ersetzt das alte. **Logo entfernen** zeigt wieder die Startseite ohne Logo. Hochladen und Entfernen stehen im [Protokoll](#87-protokoll).
+Ein neues Logo ersetzt das alte. **Logo entfernen** zeigt Startseite und Anmeldung wieder ohne Logo. Hochladen und Entfernen stehen im [Protokoll](#87-protokoll).
 
 > **Hinweis:** SVG-Dateien werden aus Sicherheitsgründen nicht angenommen. Ein Logo als SVG vorher als PNG exportieren.
 

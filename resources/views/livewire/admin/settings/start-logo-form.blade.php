@@ -4,7 +4,7 @@
         <h2 class="font-display text-lg font-semibold">Logo</h2>
         <p class="mt-1 text-sm text-dim">
             Logo des Vereins auf der Startseite, auf der zwischen
-            Administrationsbereich und Bonieren gewählt wird.
+            Administrationsbereich und Bonieren gewählt wird, und auf der Anmeldeseite.
             PNG, JPG oder WebP, höchstens 2 MB. Am besten mit transparentem Hintergrund.
         </p>
     </div>
