@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.10.7 (2026-12-30)
+
+Abschöpfen: Hinweis an Kellner ab einstellbarem Bargeldbetrag, Buchung im Kassensturz
+
+- Abschöpfen von Bargeld mit einstellbarem Hinweis für Kellner
+
 ## v2.10.6 (2026-12-29)
 
 Benutzer ohne Passwort anlegen: Die Person bekommt eine Einladung per E-Mail und vergibt ihr Passwort selbst. Links in E-Mails führen immer zur öffentlichen Adresse der Kasse.
