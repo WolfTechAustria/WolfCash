@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.10.10 (2026-12-30)
+
+Vereine umschalten und sauber trennen, Geräte löschen mit Löschsperre, Anleitung mit neuen Bildern
+
+- Vereine umschalten und trennen, Geräte löschen, Anleitung mit neuen Bildern
+
 ## v2.10.9 (2026-12-30)
 
 Ausloggen-Knopf im Admin, Verwaltung im Menü Einstellungen, Vereinslogo auf der Anmeldeseite
