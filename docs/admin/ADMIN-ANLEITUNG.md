@@ -83,7 +83,9 @@ Je Adresse sind drei Anfragen in 10 Minuten möglich. Gesendete Links und geänd
 
 > **Hinweis:** Das Zurücksetzen per E-Mail braucht einen eingerichteten Mailserver unter [Einstellungen → E-Mail](#96-e-mail). Ohne ihn vergibt ein Admin unter [Benutzer](#86-benutzer) ein neues Passwort.
 
-> **Hinweis:** Einen Abmelde-Button gibt es nicht. Die Sitzung läuft nach 120 Minuten ohne Aktivität automatisch ab.
+**Ausloggen:** Unten links in der Menüleiste auf **Ausloggen** klicken (auf dem Handy zuerst das Menü mit **☰** öffnen). Danach erscheint wieder die Anmeldeseite. Mach das immer, wenn auch andere das Gerät benutzen.
+
+> **Hinweis:** Ohne Aktivität läuft die Sitzung nach 120 Minuten automatisch ab. Freigegebene Geräte können nach dem Ausloggen weiter bonieren und kassieren.
 
 ### 2.2 Navigation
 
@@ -96,13 +98,13 @@ Die Menüleiste links ist in Bereiche gegliedert (Mitarbeiter sehen nur die Betr
 | **Betrieb** | Bestellungen, Stornos, Kassensturz, Helfer, Trainingsmodus, Nachrichten, Druckjobs |
 | **Auswertungen** | Tagesübersicht, Tagesabschlüsse, Kellner-Endauswertung, Veranstaltungen, Verkaufsstatistik, Buchhaltungs-Export |
 | **Ausstattung** | Tische, Geräte, Drucker, Arbeitsplätze, Kartenterminals |
-| **Verwaltung** | Vereine, RKSV, Benutzer, Protokoll, Datensicherung, Updates |
 | **Hilfe** | Anleitung (diese Seite) |
 | **Gefahrenzone** | System zurücksetzen (rot) |
+| **Einstellungen** *(unten)* | Allgemeine Einstellungen, **Verwaltung** (Vereine, RKSV, Benutzer, Protokoll, Datensicherung, Updates), Kasse öffnen |
 
 Das Menü zeigt nur eingeschaltete Funktionen: **Preisaktionen**, **Kassensturz**, **Helfer**, **Veranstaltungen**, **RKSV** und **Buchhaltungs-Export** schaltest du unter [Funktionen](#99-funktionen) ein und aus, **Kartenterminals** mit der [Kartenzahlung](#94-zahlungsarten). RKSV und Buchhaltungs-Export sind anfangs ausgeschaltet.
 
-Unten in der Leiste sitzen der Schalter **Nachtansicht / Tagansicht** und **Einstellungen**. Ohne eigene Wahl richtet sich die Ansicht nach der Hell/Dunkel-Einstellung des Geräts bzw. Browsers und wechselt mit, wenn das Gerät z. B. abends umschaltet. Ein Tipp auf den Schalter legt die Ansicht für dieses Gerät fest; schaltest du wieder auf die Ansicht des Geräts zurück, folgt sie wieder automatisch der Geräteeinstellung. Einstellungen öffnet ein kleines Menü mit **Allgemeine Einstellungen** (nur Admins) und **Kasse öffnen**.
+Unten in der Leiste sitzen der Schalter **Nachtansicht / Tagansicht**, **Einstellungen** und **Ausloggen**. Ohne eigene Wahl richtet sich die Ansicht nach der Hell/Dunkel-Einstellung des Geräts bzw. Browsers und wechselt mit, wenn das Gerät z. B. abends umschaltet. Ein Tipp auf den Schalter legt die Ansicht für dieses Gerät fest; schaltest du wieder auf die Ansicht des Geräts zurück, folgt sie wieder automatisch der Geräteeinstellung. **Einstellungen** öffnet ein Menü mit **Allgemeine Einstellungen** (nur Admins), den Seiten der **Verwaltung** (Vereine, RKSV, Benutzer, Protokoll, Datensicherung, Updates – je nach Rolle) und **Kasse öffnen**.
 
 ![Einstellungsmenü in der Seitenleiste](screenshots/22-menue-einstellungen.png)
 
@@ -167,7 +169,7 @@ Viele Einträge bauen aufeinander auf: Ein Produkt braucht eine Kategorie, eine 
 | # | Schritt | Menü |
 |---|---|---|
 | 0 | Benötigte Funktionen einschalten, nicht benötigte ausschalten | Einstellungen → [Funktionen](#99-funktionen) |
-| 1 | Weitere Benutzer anlegen (Admins, Mitarbeiter) | Verwaltung → Benutzer |
+| 1 | Weitere Benutzer anlegen (Admins, Mitarbeiter) | Einstellungen → Benutzer |
 | 2 | Drucker anlegen und **Testdruck** | Ausstattung → Drucker |
 | 3 | Arbeitsplätze anlegen (z. B. Schank, Küche, Grill) – ohne Arbeitsplatz wird **nichts gedruckt** | Ausstattung → Arbeitsplätze |
 | 4 | Produktgruppen anlegen (z. B. Getränke, Speisen) | Speisekarte → Produktgruppen |
@@ -179,7 +181,7 @@ Viele Einträge bauen aufeinander auf: Ein Produkt braucht eine Kategorie, eine 
 | 10 | QR-Tischkarten erzeugen und drucken (nur bei Self Ordering) | Ausstattung → Tische |
 | 11 | Kassengeräte und Küchenmonitore einrichten und **freigeben** | Ausstattung → Geräte |
 
-> **Hinweis:** Teilen sich mehrere Vereine das System, zuerst unter **Verwaltung → Vereine** die Vereine anlegen und je Verein einen Vereins-Admin unter **Benutzer**. Die Vereins-Admins legen dann ihre Speisekarte und ihre SumUp-Zugangsdaten selbst an; der Gesamt-Admin ordnet Geräte und ggf. Tische zu (siehe [Mehrere Vereine](#811-mehrere-vereine)).
+> **Hinweis:** Teilen sich mehrere Vereine das System, zuerst unter **Einstellungen → Vereine** die Vereine anlegen und je Verein einen Vereins-Admin unter **Benutzer**. Die Vereins-Admins legen dann ihre Speisekarte und ihre SumUp-Zugangsdaten selbst an; der Gesamt-Admin ordnet Geräte und ggf. Tische zu (siehe [Mehrere Vereine](#811-mehrere-vereine)).
 
 ---
 
@@ -1128,7 +1130,7 @@ Vereins-Admins (Admin mit Verein, siehe [Benutzer](#86-benutzer)) sehen hier nur
 
 *[Abbildung folgt: Seite RKSV mit einer Kasse in Betrieb, Daten für FinanzOnline und Belegliste]*
 
-Unter **Verwaltung → RKSV** schaltest du die Registrierkassensicherheit (RKSV) **je Verein** ein. Der Menüpunkt erscheint erst, wenn RKSV unter [Funktionen](#99-funktionen) eingeschaltet ist; sobald es eine Kasse gibt, bleibt er immer sichtbar. Jeder Verein mit eingeschalteter RKSV ist eine eigene Registrierkasse mit eigener Kassen-ID; alle Geräte (Kellner-Handys, Stationärkasse, Self Ordering) sind Eingabestationen dieser Kasse. Vereine ohne Kasse kassieren wie bisher ohne Signatur.
+Unter **Einstellungen → RKSV** schaltest du die Registrierkassensicherheit (RKSV) **je Verein** ein. Der Menüpunkt erscheint erst, wenn RKSV unter [Funktionen](#99-funktionen) eingeschaltet ist; sobald es eine Kasse gibt, bleibt er immer sichtbar. Jeder Verein mit eingeschalteter RKSV ist eine eigene Registrierkasse mit eigener Kassen-ID; alle Geräte (Kellner-Handys, Stationärkasse, Self Ordering) sind Eingabestationen dieser Kasse. Vereine ohne Kasse kassieren wie bisher ohne Signatur.
 
 Signiert wird über die Cloud-Signatureinheit von **A-Trust** (a.sign RK). Jeder Verein braucht dafür eigene Zugangsdaten von A-Trust, ausgestellt auf seine Steuernummer.
 
@@ -1423,7 +1425,7 @@ Diese Vorgänge laufen ohne Zutun:
 - **Tagesabschluss sperrt den aktuellen Tag** bis Mitternacht.
 - **Storno einer Kartenzahlung:** Der Betrag wird nicht automatisch an die Karte erstattet – bitte über SumUp zurückzahlen.
 - **Registrierkassen-Signatur (RKSV):** Signierte Belege gibt es nur für Vereine, die unter [RKSV](#812-rksv-registrierkasse) eine Kasse in Betrieb genommen haben. Die Registrierung bei FinanzOnline machst du selbst mit den angezeigten Daten. Der Tagesabschluss ist ein interner Bericht. Ob Helfer-Verpflegung, „Auf Haus“ und Zahlungen auf Rechnung einen RKSV-Beleg brauchen (WolfCash signiert sie mit), klärst du mit deinem Steuerberater.
-- **Anmeldung:** Kein Abmelde-Button, keine Zwei-Faktor-Anmeldung. **Passwort vergessen?** funktioniert nur mit eingerichtetem Mailserver.
+- **Anmeldung:** Keine Zwei-Faktor-Anmeldung. **Passwort vergessen?** funktioniert nur mit eingerichtetem Mailserver.
 - **Bestellübersicht:** Die Summen oben gelten nur für die aktuelle Seite.
 
 ---
@@ -1472,7 +1474,7 @@ Nach Änderungen an der `.env`: `php artisan config:cache`.
 | `php artisan wolfcash:kiosk-device` | Gerät für einen Kassenbildschirm anlegen und freigeben |
 | `php artisan print:process` | hängende Druckaufträge sofort anstoßen |
 
-**Ersten Admin anlegen** (weitere Benutzer dann unter *Verwaltung → Benutzer*):
+**Ersten Admin anlegen** (weitere Benutzer dann unter *Einstellungen → Benutzer*):
 
 ```bash
 php artisan tinker

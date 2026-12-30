@@ -48,6 +48,7 @@
      * Sidebar-Navigation für den Backoffice-Bereich, gruppiert
      * nach Themenblock. "Einstellungen" ist bewusst nicht Teil
      * dieser Liste — sie sitzt fix unten links im Sidebar-Fuß.
+     * Gruppen mit 'footer' stehen dort im Menü statt in der Leiste.
      */
     $navGroups = [
         [
@@ -99,6 +100,7 @@
         ],
         [
             'title' => 'Verwaltung',
+            'footer' => true,
             'items' => [
                 ['route' => 'admin.clubs', 'label' => 'Vereine', 'icon' => 'flag', 'clubAdmin' => true],
                 ['route' => 'admin.rksv', 'label' => 'RKSV', 'icon' => 'shield-check', 'clubAdmin' => true, 'feature' => 'rksv'],
@@ -144,8 +146,14 @@
             return $group;
         })
         ->filter(fn (array $group) => $group['items'] !== [])
-        ->values()
-        ->all();
+        ->values();
+
+    [$settingsGroups, $navGroups] = $navGroups->partition(fn (array $group) => $group['footer'] ?? false);
+
+    $settingsActive = request()->routeIs(
+        'admin.settings',
+        ...$settingsGroups->pluck('items')->flatten(1)->pluck('route'),
+    );
 @endphp
 
 @if($isFloor)
@@ -327,14 +335,14 @@
                 @endforeach
             </nav>
 
-            {{-- Fuß: Tag/Nacht und Einstellungen unten links --}}
+            {{-- Fuß: Tag/Nacht, Einstellungen und Ausloggen unten links --}}
             <div class="shrink-0 space-y-1 border-t border-line/70 p-3">
                 <x-theme-toggle variant="menu" />
                 <flux:dropdown position="top" align="start" class="w-full">
                     <button
                         type="button"
                         class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition
-                            {{ request()->routeIs('admin.settings') ? 'bg-accent text-accent-ink' : 'text-dim hover:bg-surface-2 hover:text-fg' }}"
+                            {{ $settingsActive ? 'bg-accent text-accent-ink' : 'text-dim hover:bg-surface-2 hover:text-fg' }}"
                     >
                         <flux:icon.cog-6-tooth class="size-4.5 shrink-0" />
                         Einstellungen
@@ -347,11 +355,32 @@
                             </flux:menu.item>
                             <flux:menu.separator />
                         @endif
+                        @foreach($settingsGroups as $group)
+                            <flux:menu.heading>{{ $group['title'] }}</flux:menu.heading>
+                            @foreach($group['items'] as $link)
+                                <flux:menu.item :href="route($link['route'])" :icon="$link['icon']">
+                                    {{ $link['label'] }}
+                                </flux:menu.item>
+                            @endforeach
+                            <flux:menu.separator />
+                        @endforeach
                         <flux:menu.item href="{{ route('pos.index') }}" icon="shopping-cart">
                             Kasse öffnen
                         </flux:menu.item>
                     </flux:menu>
                 </flux:dropdown>
+
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button
+                        type="submit"
+                        title="Angemeldet als {{ auth()->user()?->name }}"
+                        class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-dim transition hover:bg-surface-2 hover:text-fg"
+                    >
+                        <flux:icon.arrow-right-start-on-rectangle class="size-4.5 shrink-0" />
+                        Ausloggen
+                    </button>
+                </form>
             </div>
         </aside>
 

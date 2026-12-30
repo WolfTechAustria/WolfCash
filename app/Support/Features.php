@@ -59,7 +59,7 @@ final class Features
         ],
         self::RKSV => [
             'label' => 'RKSV (Registrierkasse)',
-            'description' => 'Signierte Belege über A-Trust, je Verein unter Verwaltung → RKSV einzurichten.',
+            'description' => 'Signierte Belege über A-Trust, je Verein unter Einstellungen → RKSV einzurichten.',
             'default' => false,
         ],
         self::ACCOUNTING => [

@@ -96,6 +96,7 @@ Route::get('/self-order/resume/{tableSession}',\App\Livewire\SelfOrder\Index::cl
 */
 
 Route::view('/login', 'auth.login')->name('login');
+Route::post('/logout', \App\Http\Controllers\LogoutController::class)->name('logout');
 
 // Passwort vergessen: Link per E-Mail (Mailserver aus Admin → Einstellungen)
 Route::view('/passwort-vergessen', 'auth.forgot-password')->name('password.request');
