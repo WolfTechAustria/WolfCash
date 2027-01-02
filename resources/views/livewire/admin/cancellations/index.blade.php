@@ -67,7 +67,7 @@
 
                     @foreach($products as $product)
                         <option value="{{ $product->id }}">
-                            {{ $product->name }}
+                            {{ $product->name }}@if($product->trashed()) (gelöscht)@endif
                         </option>
                     @endforeach
                 </select>

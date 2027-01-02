@@ -119,7 +119,7 @@
         [
             'title' => 'Gefahrenzone',
             'items' => [
-                ['route' => 'admin.system-reset', 'label' => 'System zurücksetzen', 'icon' => 'exclamation-triangle', 'danger' => true, 'admin' => true],
+                ['route' => 'admin.system-reset', 'label' => auth()->user()?->isClubAdmin() ? 'Vereinsdaten zurücksetzen' : 'System zurücksetzen', 'icon' => 'exclamation-triangle', 'danger' => true, 'clubAdmin' => true],
             ],
         ],
     ];

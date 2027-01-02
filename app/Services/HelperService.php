@@ -176,7 +176,7 @@ class HelperService
         $productIds = collect($items)->pluck('product_id')->filter()->unique();
 
         /** @var Collection<int, int> $groupOf */
-        $groupOf = Product::query()
+        $groupOf = Product::withTrashed()
             ->with('category')
             ->whereKey($productIds->all())
             ->get()

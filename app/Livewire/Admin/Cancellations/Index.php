@@ -207,7 +207,8 @@ class Index extends Component
                 ->orderBy('number')
                 ->get(),
 
-            'products' => Product::query()
+            // Auch gelöschte, solange es Verkäufe davon gibt
+            'products' => Product::withTrashed()
                 ->managedBy(auth()->user())
                 ->orderBy('name')
                 ->get(),

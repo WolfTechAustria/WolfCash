@@ -56,7 +56,7 @@ Nutzen mehrere Vereine das System (siehe [Mehrere Vereine](#811-mehrere-vereine)
 | Zuordnung | Darf |
 |---|---|
 | **Admin ohne Verein** (Gesamt-Admin) | alles wie oben, für alle Vereine |
-| **Admin mit Verein** (Vereins-Admin) | **Vereine**, **RKSV**, **Buchhaltungs-Export**, **Kartenterminals**, **Geräte** und die **Speisekarte** (Produktgruppen, Kategorien, Produkte, Preisaktionen) nur für den eigenen Verein; Bestellungen und Berichte nur für den eigenen Verein. Darf die Kasse auf den eigenen Verein [umschalten](#811-mehrere-vereine). Tische, Drucker, Benutzer, Einstellungen usw. bleiben beim Gesamt-Admin. |
+| **Admin mit Verein** (Vereins-Admin) | **Vereine**, **RKSV**, **Buchhaltungs-Export**, **Kartenterminals**, **Geräte**, **Vereinsdaten zurücksetzen** und die **Speisekarte** (Produktgruppen, Kategorien, Produkte, Preisaktionen) nur für den eigenen Verein; Bestellungen und Berichte nur für den eigenen Verein. Darf die Kasse auf den eigenen Verein [umschalten](#811-mehrere-vereine). Tische, Drucker, Benutzer, Einstellungen usw. bleiben beim Gesamt-Admin. |
 | **Mitarbeiter mit Verein** | den Betrieb wie ein Mitarbeiter, alle Listen und Auswertungen aber nur für den eigenen Verein |
 
 > **Hinweis:** Den **Tagesabschluss durchführen** können Benutzer mit Verein nur an Tagen, an denen allein ihr Verein Umsätze hatte. Waren mehrere Vereine beteiligt, macht das ein Benutzer ohne Verein, weil der Abschluss immer den ganzen Tag umfasst.
@@ -99,7 +99,7 @@ Die Menüleiste links ist in Bereiche gegliedert (Mitarbeiter sehen nur die Betr
 | **Auswertungen** | Tagesübersicht, Tagesabschlüsse, Kellner-Endauswertung, Veranstaltungen, Verkaufsstatistik, Buchhaltungs-Export |
 | **Ausstattung** | Tische, Geräte, Drucker, Arbeitsplätze, Kartenterminals |
 | **Hilfe** | Anleitung (diese Seite) |
-| **Gefahrenzone** | System zurücksetzen (rot) |
+| **Gefahrenzone** | System zurücksetzen (rot); bei Vereins-Admins **Vereinsdaten zurücksetzen** |
 | **Einstellungen** *(unten)* | Allgemeine Einstellungen, **Verwaltung** (Vereine, RKSV, Benutzer, Protokoll, Datensicherung, Updates), Kasse öffnen |
 
 Das Menü zeigt nur eingeschaltete Funktionen: **Preisaktionen**, **Kassensturz**, **Helfer**, **Veranstaltungen**, **RKSV** und **Buchhaltungs-Export** schaltest du unter [Funktionen](#99-funktionen) ein und aus, **Kartenterminals** mit der [Kartenzahlung](#94-zahlungsarten). RKSV und Buchhaltungs-Export sind anfangs ausgeschaltet.
@@ -287,7 +287,7 @@ Dann bucht die Kasse zu jedem Getränk automatisch eine Pfandzeile mit derselben
 
 > **Bestand und Reservierung:** Sobald ein Produkt in einem Warenkorb liegt (Kellner, Stationärkasse oder Gast), wird es reserviert. Abgebucht wird erst beim Bonieren bzw. nach erfolgreicher Online-Zahlung. Nicht abgeschlossene Reservierungen verfallen nach 15 Minuten, während einer Self-Order-Zahlung nach 60 Minuten.
 
-> ⚠️ **Produkte nicht löschen, sondern deaktivieren!** **Löschen** hat keine Sicherheitsabfrage und entfernt das Produkt **aus allen bisherigen Bestellungen**. Dadurch ändern sich Bestellhistorie und Statistiken rückwirkend. Setze Produkte, die nicht mehr verkauft werden, einfach auf **Inaktiv**.
+> **Hinweis:** **Löschen** hat keine Sicherheitsabfrage. Das Produkt verschwindet aus Speisekarte und Kasse, alte Bestellungen und Berichte zeigen es aber weiterhin. Verkaufst du ein Produkt nur vorübergehend nicht, setze es auf **Inaktiv** – ein gelöschtes lässt sich nicht zurückholen.
 
 ### 4.4 Preisaktionen
 
@@ -1369,12 +1369,20 @@ Neu eingerichtet sind alle Funktionen außer Self Ordering, RKSV und Buchhaltung
 
 Dieser Bereich ist für das Ende einer Veranstaltung gedacht oder wenn das System an einen anderen Verein weitergegeben wird.
 
+**Wessen Daten?** Ab zwei Vereinen wählt der Gesamt-Admin oben bei **Daten löschen von**:
+
+- **Alle Vereine** – die ausgewählten Bereiche des ganzen Systems.
+- **Nur** *Kurzname* – nur Daten dieses Vereins, siehe [Nur einen Verein zurücksetzen](#101-nur-einen-verein-zurucksetzen).
+
+**Vereins-Admins** finden die Seite unter **Vereinsdaten zurücksetzen** und können nur Daten ihres eigenen Vereins löschen. Mitarbeiter haben keinen Zugriff.
+
 > ⚠️ **Achtung: Gelöschte Daten sind endgültig weg.** Exportiere vorher die Daten und prüfe, ob Aufbewahrungspflichten bestehen (z. B. für Tagesabschlüsse).
 
 | Bereich | Was wird gelöscht |
 |---|---|
 | Umsätze & Bestellungen | Bestellungen, Positionen, Stornos, Zahlungen, Kartenzahlungen, Self-Order-Bestellungen, Druckaufträge, Nachrichten, Kassenstürze, Veranstaltungen, Abholnummern, **Tagesabschlüsse** und **alle QR-Codes** |
 | Tische | Alle Tische |
+| Nur Speisekarte (Produkte) | Alle Produkte und Preisaktionen, die danach für nichts mehr gelten. **Kategorien, Produktgruppen und Umsätze bleiben**; alte Bestellungen und Berichte zeigen die Produkte weiterhin. Geht auch mit einer RKSV-Kasse in Betrieb |
 | Produkte & Speisekarte | Produkte, Kategorien, Produktgruppen, Preisaktionen |
 | Drucker & Arbeitsplätze | Drucker und Arbeitsplätze, auch die Druckerauswahl in den Einstellungen |
 | Geräte | Alle registrierten Geräte außer jenen mit [Löschsperre](#84-gerate-und-wolfcash-app) – gelöschte müssen danach neu freigegeben werden |
@@ -1385,7 +1393,7 @@ Dieser Bereich ist für das Ende einer Veranstaltung gedacht oder wenn das Syste
 
 > **Hinweis:** **Vereine** (samt Aktiv/Pausiert), **Helfer**, Benutzer und die SumUp-Zugangsdaten der Vereine bleiben bei jedem Reset erhalten. Mit *Produkte & Speisekarte* entfallen bei Helfern die Stück-Kontingente der gelöschten Produktgruppen.
 
-Neben jedem Bereich steht, wie viele Einträge betroffen sind. Wählst du *Tische*, *Produkte* oder *Drucker*, wird *Umsätze & Bestellungen* automatisch mit einbezogen. **Nie gelöscht werden** Benutzerkonten, SumUp-Zugangsdaten und -Verbindung, gekoppelte Kartenterminals sowie die [Datensicherungen](#810-datensicherung). Die fortlaufenden Nummern beginnen wieder bei **#1**.
+Neben jedem Bereich steht, wie viele Einträge betroffen sind. Wählst du *Tische*, *Produkte & Speisekarte* oder *Drucker*, wird *Umsätze & Bestellungen* automatisch mit einbezogen. **Nie gelöscht werden** Benutzerkonten, SumUp-Zugangsdaten und -Verbindung, gekoppelte Kartenterminals sowie die [Datensicherungen](#810-datensicherung). Die fortlaufenden Nummern beginnen wieder bei **#1**.
 
 **Ablauf:**
 
@@ -1395,6 +1403,23 @@ Neben jedem Bereich steht, wie viele Einträge betroffen sind. Wählst du *Tisch
 4. **Ausgewählte Daten endgültig löschen** klicken und die Rückfrage bestätigen.
 
 > **Hinweis:** Beim Zurücksetzen von *Umsätze & Bestellungen* bleiben die QR-Codes der Tische gültig – gedruckte Tischkarten können weiter verwendet werden. Neue QR-Codes braucht es nur, wenn auch *Tische* gelöscht werden.
+
+### 10.1 Nur einen Verein zurücksetzen
+
+![Nur die Daten eines Vereins zurücksetzen](screenshots/35-verein-zuruecksetzen.png)
+
+Für einen einzelnen Verein gibt es vier Bereiche. Tische, Drucker, Arbeitsplätze, Einstellungen, Veranstaltungen und Protokoll gelten für alle und bleiben.
+
+| Bereich | Was wird gelöscht |
+|---|---|
+| Umsätze & Bestellungen | Bestellungen, Zahlungen, Kassenstürze und Tagesabschlüsse von Tagen, an denen **nur dieser Verein** Umsätze hatte |
+| Nur Speisekarte (Produkte) | Die Produkte des Vereins; Kategorien und Gruppen bleiben |
+| Produkte & Speisekarte | Produkte, Kategorien und eigene Produktgruppen des Vereins. Gemeinsame Gruppen bleiben, ebenso eigene, in denen ein anderer Verein Kategorien hat. Umsätze bleiben, in alten Auswertungen fehlen dann aber Kategorie und Gruppe |
+| Geräte | Die Geräte des Vereins ohne Löschsperre; wartende Geräte bleiben |
+
+**Gemeinsame Tage bleiben:** Haben an einem Tag mehrere Vereine verkauft oder kassiert, gehören Bestellungen, Tagesabschluss und Verrechnung zusammen. Solche Tage löscht nur der Gesamt-Admin mit **Alle Vereine**. Wie viele Bestellungen deshalb bleiben, steht bei **Bleiben (gemeinsame Tage)**.
+
+> **Hinweis:** Die RKSV-Sperre gilt hier je Verein: *Umsätze & Bestellungen* lassen sich nicht löschen, solange die RKSV-Kasse **dieses** Vereins in Betrieb ist.
 
 ---
 

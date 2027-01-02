@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Product;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +26,9 @@ class SystemResetService
     public const CATEGORY_SALES = 'sales';
 
     public const CATEGORY_TABLES = 'tables';
+
+    /** Nur die Produkte; Kategorien, Gruppen und Umsätze bleiben. */
+    public const CATEGORY_MENU = 'menu';
 
     public const CATEGORY_PRODUCTS = 'products';
 
@@ -69,6 +73,7 @@ class SystemResetService
             'pickup_tickets',
         ],
         self::CATEGORY_TABLES => ['tables'],
+        self::CATEGORY_MENU => ['products', 'product_reservations', 'price_promotions'],
         self::CATEGORY_PRODUCTS => [
             'products',
             'product_categories',
@@ -128,9 +133,15 @@ class SystemResetService
             ];
         }
 
+        if (in_array(self::CATEGORY_MENU, $categories, true)) {
+            $counts[self::CATEGORY_MENU] = [
+                'Produkte' => DB::table('products')->whereNull('deleted_at')->count(),
+            ];
+        }
+
         if (in_array(self::CATEGORY_PRODUCTS, $categories, true)) {
             $counts[self::CATEGORY_PRODUCTS] = [
-                'Produkte' => DB::table('products')->count(),
+                'Produkte' => DB::table('products')->whereNull('deleted_at')->count(),
                 'Kategorien' => DB::table('product_categories')->count(),
                 'Produktgruppen' => DB::table('product_groups')->count(),
                 'Preisaktionen' => DB::table('price_promotions')->count(),
@@ -201,7 +212,7 @@ class SystemResetService
             $data['tables'] = DB::table('tables')->get();
         }
 
-        if (in_array(self::CATEGORY_PRODUCTS, $categories, true)) {
+        if (array_intersect([self::CATEGORY_MENU, self::CATEGORY_PRODUCTS], $categories) !== []) {
             $data['products'] = DB::table('products')->get();
             $data['product_categories'] = DB::table('product_categories')->get();
             $data['product_groups'] = DB::table('product_groups')->get();
@@ -292,7 +303,12 @@ class SystemResetService
                 DB::table('products')->delete();
                 DB::table('product_categories')->delete();
                 DB::table('product_groups')->delete();
+            } elseif (in_array(self::CATEGORY_MENU, $categories, true)) {
+                app(ProductDeletion::class)->deleteMany(Product::query()->pluck('id'));
             }
+
+            // Gelöschte Produkte waren nur noch für Umsätze gespeichert
+            app(ProductDeletion::class)->prune();
 
             if (in_array(self::CATEGORY_TABLES, $categories, true)) {
                 DB::table('tables')->delete();
@@ -348,6 +364,11 @@ class SystemResetService
                 DB::table('activity_logs')->delete();
             }
         });
+
+        /*
+         * Preisaktionen können weggefallen sein.
+         */
+        app(PriceResolver::class)->flush();
 
         /*
          * Erst nach dem Commit: Sequence-Änderungen sind in PostgreSQL

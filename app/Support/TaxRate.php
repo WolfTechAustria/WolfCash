@@ -85,7 +85,7 @@ class TaxRate
 
     public static function forProductId(?int $productId): float
     {
-        return self::forProduct($productId ? Product::query()->find($productId) : null);
+        return self::forProduct($productId ? Product::withTrashed()->find($productId) : null);
     }
 
     /** Anzahl Kategorien ohne festgelegten Satz (Hinweis im Admin). */

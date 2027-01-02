@@ -318,6 +318,10 @@ Route::middleware('auth')->group(function () {
                 ->middleware('feature:price_promotions')
                 ->name('admin.price-promotions');
 
+            // Daten zurücksetzen (Vereins-Admins: nur die ihres Vereins)
+            Route::get('/system-reset', SystemResetIndex::class)
+                ->name('admin.system-reset');
+
             // Geräte (Vereins-Admins: nur eigene und wartende)
             Route::get('/devices', DevicesIndex::class)
                 ->name('admin.devices');
@@ -380,10 +384,6 @@ Route::middleware('auth')->group(function () {
                     'result' => $status['result'],
                 ])->header('Cache-Control', 'no-store');
             })->name('admin.updates.status');
-
-            // Datenbereinigung / System zurücksetzen
-            Route::get('/system-reset', SystemResetIndex::class)
-                ->name('admin.system-reset');
 
             // PDF QR Code ansicht
             Route::get('/tables/{table}/qr/pdf', [TableQrController::class, 'pdf'])

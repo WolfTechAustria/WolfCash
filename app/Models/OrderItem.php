@@ -72,7 +72,7 @@ class OrderItem extends Model
 
             // Pfand-Snapshot: spätere Änderungen am Artikel ändern die Historie nicht
             if (! array_key_exists('is_deposit', $item->getAttributes()) && $item->product_id) {
-                $item->is_deposit = (bool) Product::query()->whereKey($item->product_id)->value('is_deposit');
+                $item->is_deposit = (bool) Product::withTrashed()->whereKey($item->product_id)->value('is_deposit');
             }
 
             // Steuersatz-Snapshot (außer ausdrücklich übergeben, z. B. beim Abspalten)
@@ -84,7 +84,7 @@ class OrderItem extends Model
                 return;
             }
 
-            $categoryId = Product::query()->whereKey($item->product_id)->value('product_category_id');
+            $categoryId = Product::withTrashed()->whereKey($item->product_id)->value('product_category_id');
 
             $item->club_id = $categoryId
                 ? Club::normalizeId(ProductCategory::query()->whereKey($categoryId)->value('club_id'))
@@ -115,7 +115,8 @@ class OrderItem extends Model
 
     public function product()
     {
-        return $this->belongsTo(Product::class);
+        // Auch gelöschte: alte Bestellungen behalten den Namen
+        return $this->belongsTo(Product::class)->withTrashed();
     }
 
     public function order()

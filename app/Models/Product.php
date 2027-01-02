@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use App\Services\ProductDeletion;
 use App\Services\StockService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Product extends Model
 {
+    // Alte Bestellungen zeigen weiter den Namen, siehe ProductDeletion
+    use SoftDeletes;
+
     public const PRINT_GROUPED = 'grouped';
     public const PRINT_SPLIT = 'split';
     public const PRINT_NONE = 'no_print';
@@ -37,6 +42,8 @@ class Product extends Model
 
     protected static function booted(): void
     {
+        static::deleting(fn (Product $product) => app(ProductDeletion::class)->detach([$product->id]));
+
         /*
          * Jede Bestandsänderung (Admin, Abbuchung, Storno, Sperre
          * durch die Küche) live an die Kassen melden.
