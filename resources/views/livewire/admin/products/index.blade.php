@@ -1,5 +1,7 @@
 <div>
 
+    @include('livewire.admin.partials.menu-club')
+
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
             <h1 class="font-display text-2xl font-semibold tracking-tight">
@@ -17,7 +19,7 @@
                 <option value="">Alle Kategorien</option>
                 @foreach($categories as $category)
                     <option value="{{ $category->id }}">
-                        {{ $category->group?->name }} → {{ $category->name }}
+                        {{ $category->group?->name }} → {{ $category->name }}@if($this->showsAllMenus()) ({{ \App\Models\Club::resolve($category->club_id)->label() }})@endif
                     </option>
                 @endforeach
             </select>
@@ -48,7 +50,7 @@
                 <option value="">Kategorie wählen</option>
                 @foreach($categories as $category)
                     <option value="{{ $category->id }}">
-                        {{ $category->group?->name }} → {{ $category->name }}
+                        {{ $category->group?->name }} → {{ $category->name }}@if($this->showsAllMenus()) ({{ \App\Models\Club::resolve($category->club_id)->label() }})@endif
                     </option>
                 @endforeach
             </select>
@@ -167,6 +169,9 @@
                     </td>
                     <td class="px-4 py-3 font-medium">
                         {{ $product->name }}
+                        @if($this->showsAllMenus())
+                            <span class="ml-1 whitespace-nowrap rounded-full bg-surface-2 px-2 py-0.5 text-xs font-medium text-dim">{{ \App\Models\Club::resolve($product->category?->club_id)->label() }}</span>
+                        @endif
                         @if($product->is_deposit)
                             <span class="ml-1 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent">Pfandartikel</span>
                         @elseif($product->depositProduct)

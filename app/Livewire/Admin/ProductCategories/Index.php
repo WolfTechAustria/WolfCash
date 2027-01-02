@@ -3,7 +3,7 @@
 namespace App\Livewire\Admin\ProductCategories;
 
 use App\Livewire\Concerns\ClubAdminOnly;
-use App\Models\User;
+use App\Livewire\Concerns\PicksMenuClub;
 use Illuminate\Validation\Rule;
 use App\Models\Club;
 use App\Models\ProductCategory;
@@ -15,6 +15,7 @@ use App\Models\ProductionStation;
 class Index extends Component
 {
     use ClubAdminOnly;
+    use PicksMenuClub;
 
     public string $name = '';
 
@@ -39,7 +40,7 @@ class Index extends Component
 
             'product_group_id' => [
                 'required',
-                Rule::in(ProductGroup::query()->usableBy($this->user())->pluck('id')->all()),
+                Rule::in(ProductGroup::query()->usableInClub($this->menuClub())->pluck('id')->all()),
             ],
 
             'printer_id'
@@ -63,26 +64,27 @@ class Index extends Component
         ];
     }
 
-    private function user(): User
+    protected function resetAfterMenuClubChange(): void
     {
-        return auth()->user();
+        $this->resetForm();
+        $this->filterGroupId = null;
     }
 
     /**
-     * Kategorie, die dieser Benutzer bearbeiten darf (Vereins-Admins:
-     * nur eigene; fremde ergeben 404).
+     * Kategorie der angezeigten Speisekarte (Vereins-Admins: nur
+     * eigene; fremde ergeben 404).
      */
     private function managed(int $id): ProductCategory
     {
-        return ProductCategory::query()->managedBy($this->user())->findOrFail($id);
+        return ProductCategory::query()->ofClub($this->menuClub())->findOrFail($id);
     }
 
     public function save(): void
     {
         $this->validate();
 
-        // Vereins-Admins legen immer Kategorien ihres Vereins an.
-        $club = $this->user()->restrictedClub() ?? $this->club_id;
+        // Vereins-Admins und gewählte Speisekarte: immer dieser Verein.
+        $club = $this->menuClub() ?? $this->club_id;
 
         $data = [
             'name' => $this->name,
@@ -102,6 +104,11 @@ class Index extends Component
             ProductCategory::create($data);
         }
 
+        $this->resetForm();
+    }
+
+    private function resetForm(): void
+    {
         $this->reset([
             'name',
             'product_group_id',
@@ -131,7 +138,7 @@ class Index extends Component
      */
     public function reorder(array $orderedIds): void
     {
-        $allowed = ProductCategory::query()->managedBy($this->user())->whereKey($orderedIds)->pluck('id')->all();
+        $allowed = ProductCategory::query()->ofClub($this->menuClub())->whereKey($orderedIds)->pluck('id')->all();
 
         foreach ($orderedIds as $index => $id) {
             if (in_array((int) $id, $allowed, true)) {
@@ -158,7 +165,7 @@ class Index extends Component
             'livewire.admin.product-categories.index',
             [
                 'categories' => ProductCategory::with(['group', 'club'])
-                    ->managedBy($this->user())
+                    ->ofClub($this->menuClub())
                     ->when(
                         $this->filterGroupId,
                         fn ($query) => $query->where('product_group_id', $this->filterGroupId)
@@ -168,7 +175,7 @@ class Index extends Component
                     ->get(),
 
                 'groups' => ProductGroup::query()
-                    ->usableBy($this->user())
+                    ->usableInClub($this->menuClub())
                     ->orderBy('name')
                     ->get(),
 
@@ -178,9 +185,8 @@ class Index extends Component
                 'stations' => ProductionStation::orderBy('name')
                     ->get(),
 
-                // Vereins-Admins wählen keinen Verein (immer der eigene)
-                'clubs' => Club::isMulti() && $this->user()->isAdmin() ? Club::ordered() : collect(),
-                'showClub' => Club::isMulti(),
+                // Auswahl und Spalte nur, wenn alle Vereine gemischt sind
+                'clubs' => $this->showsAllMenus() ? Club::ordered() : collect(),
                 'taxRates' => \App\Support\TaxRate::options(),
             ]
         )->layout('components.layouts.app');

@@ -45,8 +45,14 @@ class ProductGroup extends Model
      */
     public function scopeUsableBy(Builder $query, ?User $user): Builder
     {
-        $club = $user?->restrictedClub();
+        return $query->usableInClub($user?->restrictedClub());
+    }
 
+    /**
+     * Gemeinsame Gruppen und die dieses Vereins (null = alle).
+     */
+    public function scopeUsableInClub(Builder $query, ?Club $club): Builder
+    {
         if (! $club) {
             return $query;
         }

@@ -62,9 +62,21 @@ class PricePromotion extends Model
          * Aktionen des Gesamt-Admins stehen beim Standardverein, können
          * aber nur fremde Artikel betreffen.
          */
-        return $club->constrain($query)->where(fn (Builder $q) => $q
-            ->whereHas('products', fn (Builder $products) => $products->managedBy($user))
-            ->orWhereHas('categories', fn (Builder $categories) => $categories->managedBy($user)));
+        return $club->constrain($query)->affecting($club);
+    }
+
+    /**
+     * Aktionen, die Artikel dieses Vereins betreffen (null = alle).
+     */
+    public function scopeAffecting(Builder $query, ?Club $club): Builder
+    {
+        if (! $club) {
+            return $query;
+        }
+
+        return $query->where(fn (Builder $q) => $q
+            ->whereHas('products', fn (Builder $products) => $products->ofClub($club))
+            ->orWhereHas('categories', fn (Builder $categories) => $categories->ofClub($club)));
     }
 
     public function club(): BelongsTo

@@ -3,7 +3,7 @@
 namespace App\Livewire\Admin\Products;
 
 use App\Livewire\Concerns\ClubAdminOnly;
-use App\Models\User;
+use App\Livewire\Concerns\PicksMenuClub;
 use Illuminate\Validation\Rule;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Component;
@@ -15,6 +15,7 @@ use App\Services\ActivityLogger;
 class Index extends Component
 {
     use ClubAdminOnly;
+    use PicksMenuClub;
 
     public string $name = '';
 
@@ -52,7 +53,7 @@ class Index extends Component
 
             'product_category_id' => [
                 'required',
-                Rule::in(ProductCategory::query()->managedBy($this->user())->pluck('id')->all()),
+                Rule::in(ProductCategory::query()->ofClub($this->menuClub())->pluck('id')->all()),
             ],
 
             'price' => 'required|numeric|min:0',
@@ -70,18 +71,19 @@ class Index extends Component
         ];
     }
 
-    private function user(): User
+    protected function resetAfterMenuClubChange(): void
     {
-        return auth()->user();
+        $this->resetForm();
+        $this->filterCategoryId = null;
     }
 
     /**
-     * Produkt, das dieser Benutzer bearbeiten darf (Vereins-Admins: nur
+     * Produkt der angezeigten Speisekarte (Vereins-Admins: immer nur
      * Produkte aus Kategorien des eigenen Vereins).
      */
     private function managed(int $id): Product
     {
-        return Product::query()->managedBy($this->user())->findOrFail($id);
+        return Product::query()->ofClub($this->menuClub())->findOrFail($id);
     }
 
     /**
@@ -95,8 +97,8 @@ class Index extends Component
         return Product::query()
             ->where('is_deposit', true)
             ->whereKeyNot($this->editingId ?? 0)
-            ->when($this->user()->restrictedClub(), fn ($query) => $query->where(
-                fn ($own) => $own->managedBy($this->user())->orWhere('id', $current)
+            ->when($this->menuClub(), fn ($query, $club) => $query->where(
+                fn ($own) => $own->ofClub($club)->orWhere('id', $current)
             ))
             ->orderBy('name')
             ->get();
@@ -147,6 +149,11 @@ class Index extends Component
             );
         }
 
+        $this->resetForm();
+    }
+
+    private function resetForm(): void
+    {
         $this->reset([
             'name',
             'product_category_id',
@@ -167,7 +174,7 @@ class Index extends Component
      */
     public function reorder(array $orderedIds): void
     {
-        $allowed = Product::query()->managedBy($this->user())->whereKey($orderedIds)->pluck('id')->all();
+        $allowed = Product::query()->ofClub($this->menuClub())->whereKey($orderedIds)->pluck('id')->all();
 
         foreach ($orderedIds as $index => $id) {
             if (in_array((int) $id, $allowed, true)) {
@@ -256,7 +263,7 @@ class Index extends Component
     {
         return view('livewire.admin.products.index', [
             'categories' => ProductCategory::with('group')
-                ->managedBy($this->user())
+                ->ofClub($this->menuClub())
                 ->orderBy('name')
                 ->get(),
 
@@ -264,7 +271,7 @@ class Index extends Component
 
             'depositProducts' => $this->depositProducts(),
 
-            'products' => Product::query()->managedBy($this->user())->with([
+            'products' => Product::query()->ofClub($this->menuClub())->with([
                 'depositProduct',
                 'category.group',
                 'category.printer',

@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\PricePromotions;
 
 use App\Livewire\Concerns\ClubAdminOnly;
+use App\Livewire\Concerns\PicksMenuClub;
 use App\Models\ActivityLog;
 use App\Models\Club;
 use App\Models\PricePromotion;
@@ -24,6 +25,7 @@ use Livewire\Component;
 class Index extends Component
 {
     use ClubAdminOnly;
+    use PicksMenuClub;
 
     public ?int $editingId = null;
 
@@ -57,6 +59,11 @@ class Index extends Component
         $this->resetForm();
     }
 
+    protected function resetAfterMenuClubChange(): void
+    {
+        $this->resetForm();
+    }
+
     private function user(): User
     {
         return auth()->user();
@@ -64,7 +71,7 @@ class Index extends Component
 
     private function managed(int $id): PricePromotion
     {
-        return PricePromotion::query()->visibleTo($this->user())->findOrFail($id);
+        return PricePromotion::query()->visibleTo($this->user())->affecting($this->menuClub())->findOrFail($id);
     }
 
     public function resetForm(): void
@@ -134,8 +141,6 @@ class Index extends Component
             return;
         }
 
-        $restricted = $this->user()->restrictedClub();
-
         $data = [
             'name' => trim($this->name),
             'is_active' => $this->isActive,
@@ -149,7 +154,7 @@ class Index extends Component
         ];
 
         if (! $this->editingId) {
-            $data['club_id'] = $restricted ? Club::normalizeId($restricted->id) : null;
+            $data['club_id'] = Club::normalizeId($this->menuClub());
         }
 
         $promotion = $this->editingId
@@ -157,8 +162,8 @@ class Index extends Component
             : PricePromotion::create($data);
 
         /*
-         * Vereins-Admins wählen nur eigene Produkte; fremde Zuordnungen
-         * (von einem Admin angelegt) bleiben beim Speichern erhalten.
+         * Zur Auswahl stehen nur Produkte der angezeigten Speisekarte;
+         * Zuordnungen anderer Vereine bleiben beim Speichern erhalten.
          */
         $keepProducts = $promotion->products()->pluck('products.id')->diff($this->products()->pluck('id'));
         $keepCategories = $promotion->categories()->pluck('product_categories.id')->diff($this->categories()->pluck('id'));
@@ -206,7 +211,7 @@ class Index extends Component
     private function products(): Collection
     {
         return Product::query()
-            ->managedBy($this->user())
+            ->ofClub($this->menuClub())
             ->where('is_deposit', false)
             ->with('category')
             ->orderBy('name')
@@ -219,7 +224,7 @@ class Index extends Component
     private function categories(): Collection
     {
         return ProductCategory::query()
-            ->managedBy($this->user())
+            ->ofClub($this->menuClub())
             ->with('group')
             ->orderBy('name')
             ->get();
@@ -241,6 +246,7 @@ class Index extends Component
 
         $promotions = PricePromotion::query()
             ->visibleTo($this->user())
+            ->affecting($this->menuClub())
             ->with([
                 'products' => fn ($query) => $query->managedBy($this->user()),
                 'categories' => fn ($query) => $query->managedBy($this->user()),

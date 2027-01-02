@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\ProductGroups;
 
 use App\Livewire\Concerns\ClubAdminOnly;
+use App\Livewire\Concerns\PicksMenuClub;
 use App\Models\Club;
 use App\Models\ProductGroup;
 use App\Models\User;
@@ -15,6 +16,7 @@ use Livewire\Component;
 class Index extends Component
 {
     use ClubAdminOnly;
+    use PicksMenuClub;
 
     public string $name = '';
 
@@ -36,9 +38,14 @@ class Index extends Component
         return auth()->user();
     }
 
+    protected function resetAfterMenuClubChange(): void
+    {
+        $this->reset(['name', 'clubId', 'editingId']);
+    }
+
     private function editable(int $id): ProductGroup
     {
-        $group = ProductGroup::query()->usableBy($this->user())->findOrFail($id);
+        $group = ProductGroup::query()->usableInClub($this->menuClub())->findOrFail($id);
 
         abort_unless($group->isEditableBy($this->user()), 403, 'Gemeinsame Gruppen verwaltet der Gesamt-Admin.');
 
@@ -46,14 +53,14 @@ class Index extends Component
     }
 
     /**
-     * Vereins-Admins legen immer Gruppen ihres Vereins an.
+     * Vereins-Admins und gewählte Speisekarte: neue Gruppen gehören
+     * diesem Verein, bestehende behalten ihren (gemeinsame bleiben
+     * gemeinsam).
      */
     private function targetClubId(): ?int
     {
-        $club = $this->user()->restrictedClub();
-
-        if ($club) {
-            return $club->id;
+        if ($club = $this->menuClub()) {
+            return $this->editingId ? $this->editable($this->editingId)->club_id : $club->id;
         }
 
         return $this->clubId !== '' ? (int) $this->clubId : null;
@@ -94,7 +101,7 @@ class Index extends Component
     public function reorder(array $orderedIds): void
     {
         $editable = ProductGroup::query()
-            ->usableBy($this->user())
+            ->usableInClub($this->menuClub())
             ->whereKey($orderedIds)
             ->get()
             ->filter(fn (ProductGroup $group) => $group->isEditableBy($this->user()))
@@ -126,12 +133,12 @@ class Index extends Component
         return view('livewire.admin.product-groups.index', [
             'groups' => ProductGroup::query()
                 ->with('club')
-                ->usableBy($user)
+                ->usableInClub($this->menuClub())
                 ->orderBy('sort_order')
                 ->orderBy('name')
                 ->get(),
             'user' => $user,
-            'clubs' => Club::isMulti() && $user->isAdmin() ? Club::ordered() : collect(),
+            'clubs' => $this->showsAllMenus() ? Club::ordered() : collect(),
             'showClub' => Club::isMulti(),
         ])->layout('components.layouts.app');
     }

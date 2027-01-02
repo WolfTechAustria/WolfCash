@@ -1,5 +1,7 @@
 <div>
 
+    @include('livewire.admin.partials.menu-club')
+
     <div class="mb-5">
         <h1 class="font-display text-2xl font-semibold tracking-tight">
             @if($editingId)

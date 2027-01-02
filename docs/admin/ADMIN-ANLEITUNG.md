@@ -199,6 +199,16 @@ Produktgruppe   (z. B. Getränke)
      └─ Produkt (z. B. Märzen 0,5l) → Preis, Druckmodus, Bestand
 ```
 
+**Speisekarte von – je Verein bearbeiten:** Ab zwei Vereinen sieht der Gesamt-Admin oben auf den Seiten **Produktgruppen**, **Kategorien**, **Produkte** und **Preisaktionen** den Umschalter **Speisekarte von** mit **Alle** und dem Kurznamen jedes Vereins.
+
+![Produkte mit dem Umschalter „Speisekarte von“](screenshots/34-speisekarte-von.png)
+
+- **Ein Verein gewählt:** Listen und Auswahlfelder zeigen nur diesen Verein, bei den Gruppen auch die gemeinsamen. Neue Gruppen, Kategorien und Preisaktionen gehören automatisch ihm, Produkte über ihre Kategorie.
+- **Alle:** Alle Speisekarten gemischt. Bei jedem Produkt und in der Kategorie-Auswahl steht der Verein dabei. Nur hier kannst du den Verein einer Gruppe oder Kategorie ändern oder gemeinsame Gruppen anlegen.
+- Die Wahl gilt auf allen vier Seiten, bis du sie änderst oder dich ausloggst. Beim Umschalten wird ein nicht gespeichertes Formular geleert.
+
+> **Hinweis:** Der Umschalter ändert nur deine Ansicht. Wer kassiert, bleibt gleich – das stellst du unter [Mehrere Vereine](#811-mehrere-vereine) um. So kannst du während eines Fests schon die Speisekarte eines pausierten Vereins vorbereiten.
+
 ### 4.1 Produktgruppen
 
 <!-- seite: admin.product-groups -->
@@ -214,7 +224,7 @@ Produktgruppen sind die oberste Ebene, meist „Getränke“ und „Speisen“. 
 - **Reihenfolge ändern:** Zeile am Griff **⠿** an die gewünschte Position ziehen – wird sofort gespeichert.
 - **Löschen** geht nur, wenn der Gruppe keine Kategorien mehr zugeordnet sind. Es erfolgt **keine Sicherheitsabfrage**.
 
-Bei mehreren Vereinen wählt der Gesamt-Admin zusätzlich den **Verein**: **Gemeinsam (alle Vereine)** – z. B. „Getränke“ und „Speisen“ für alle – oder ein bestimmter Verein. Vereins-Admins sehen gemeinsame Gruppen (Spalte **Verein**: „Gemeinsam“) und können darin eigene Kategorien anlegen; ändern können sie nur Gruppen ihres Vereins, neue Gruppen gehören automatisch ihrem Verein. An der Kasse erscheint eine Gruppe nur, wenn sie Kategorien eines aktiven Vereins enthält.
+Bei mehreren Vereinen wählt der Gesamt-Admin bei **Speisekarte von: Alle** zusätzlich den **Verein**: **Gemeinsam (alle Vereine)** – z. B. „Getränke“ und „Speisen“ für alle – oder ein bestimmter Verein. Vereins-Admins sehen gemeinsame Gruppen (Spalte **Verein**: „Gemeinsam“) und können darin eigene Kategorien anlegen; ändern können sie nur Gruppen ihres Vereins, neue Gruppen gehören automatisch ihrem Verein. An der Kasse erscheint eine Gruppe nur, wenn sie Kategorien eines aktiven Vereins enthält.
 
 ### 4.2 Kategorien
 
@@ -231,7 +241,7 @@ Die Kategorie (Seitentitel „Produktkategorien“) bestimmt, **wo** ein Produkt
 | Arbeitsplatz | nein* | Station in Küche/Schank (z. B. Grill) |
 | Name | ja | z. B. „Bier“, „Vom Grill“ |
 | Steuersatz | ja | Umsatzsteuersatz der Produkte dieser Kategorie (20, 13, 10 oder 0 %), siehe [Steuersätze](#45-steuersatze-und-umsatzsteuer). Die Spalte **Steuer** der Liste zeigt ihn; „fehlt (zählt 20 %)“ heißt, dass noch kein Satz gewählt wurde. |
-| Verein | nein | nur ab zwei Vereinen: wem der Umsatz der Produkte gehört (leer = Standardverein), siehe [Mehrere Vereine](#811-mehrere-vereine). Vereins-Admins sehen das Feld nicht – ihre Kategorien gehören immer ihrem Verein. |
+| Verein | nein | nur ab zwei Vereinen und bei **Speisekarte von: Alle**: wem der Umsatz der Produkte gehört (leer = Standardverein), siehe [Mehrere Vereine](#811-mehrere-vereine). Vereins-Admins sehen das Feld nicht – ihre Kategorien gehören immer ihrem Verein. |
 
 > **Wichtig – Arbeitsplatz nicht vergessen:** Bons werden **pro Arbeitsplatz** erstellt. Eine Kategorie **ohne Arbeitsplatz** erzeugt keinen Bon und erscheint nicht am Küchenmonitor – auch wenn ein Drucker ausgewählt ist. Hat sie einen Arbeitsplatz, aber keinen Drucker, wird die Bestellung nur am Küchenmonitor angezeigt.
 
@@ -305,6 +315,7 @@ Mit Preisaktionen gelten zu bestimmten Zeiten andere Preise, z. B. eine Happy Ho
 - Maßgeblich ist der Zeitpunkt des **Bonierens** bzw. bei Self Ordering der Bestellung. Liegt ein Artikel noch im Warenkorb, wenn die Aktion endet, wird er zum Normalpreis boniert.
 - Pfandartikel sind ausgenommen. Rabatte an der Kasse werden auf den Aktionspreis gerechnet.
 - Vereins-Admins sehen und bearbeiten nur Aktionen ihres Vereins und wählen nur dessen Produkte und Kategorien.
+- Hat der Gesamt-Admin bei **Speisekarte von** einen Verein gewählt, sieht er alle Aktionen, die Artikel dieses Vereins betreffen. Gilt eine davon auch für andere Vereine, bleiben deren Artikel beim Speichern erhalten; Ausschalten und Löschen wirken für alle.
 
 Tagesübersicht und Tagesabschluss zeigen je Aktion verkaufte Stück, Umsatz und den gewährten **Nachlass** (siehe [7.4](#74-tagesubersicht-und-tagesabschluss)).
 

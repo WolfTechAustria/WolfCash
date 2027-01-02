@@ -57,8 +57,14 @@ class ProductCategory extends Model
      */
     public function scopeManagedBy(Builder $query, ?User $user): Builder
     {
-        $club = $user?->restrictedClub();
+        return $query->ofClub($user?->restrictedClub());
+    }
 
+    /**
+     * Kategorien dieses Vereins (null = alle).
+     */
+    public function scopeOfClub(Builder $query, ?Club $club): Builder
+    {
         return $club ? $club->constrain($query, $query->qualifyColumn('club_id')) : $query;
     }
 }

@@ -1,5 +1,7 @@
 <div>
 
+    @include('livewire.admin.partials.menu-club')
+
     <div class="mb-5">
         <h1 class="font-display text-2xl font-semibold tracking-tight">
             @if($editingId)
@@ -18,7 +20,7 @@
             <select wire:model="product_group_id" class="w-44 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm focus:border-accent focus:outline-none">
                 <option value="">Gruppe wählen</option>
                 @foreach($groups as $group)
-                    <option value="{{ $group->id }}">{{ $group->name }}</option>
+                    <option value="{{ $group->id }}">{{ $group->name }}@if($clubs->isNotEmpty() && $group->club_id) ({{ \App\Models\Club::resolve($group->club_id)->label() }})@endif</option>
                 @endforeach
             </select>
         </div>
@@ -102,7 +104,7 @@
             <select wire:model.live="filterGroupId" class="rounded-lg border border-line bg-surface-2 px-3 py-1.5 text-sm focus:border-accent focus:outline-none">
                 <option value="">Alle Gruppen</option>
                 @foreach($groups as $group)
-                    <option value="{{ $group->id }}">{{ $group->name }}</option>
+                    <option value="{{ $group->id }}">{{ $group->name }}@if($clubs->isNotEmpty() && $group->club_id) ({{ \App\Models\Club::resolve($group->club_id)->label() }})@endif</option>
                 @endforeach
             </select>
         </div>

@@ -1,5 +1,7 @@
 <div>
 
+    @include('livewire.admin.partials.menu-club')
+
     <div class="mb-5">
         <h1 class="font-display text-2xl font-semibold tracking-tight">Preisaktionen</h1>
         <p class="mt-1 text-sm text-dim">
@@ -83,7 +85,7 @@
                 <label class="text-xs font-medium text-dim" for="promotion-categories">Ganze Kategorien</label>
                 <select id="promotion-categories" multiple size="6" wire:model="categoryIds" class="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm focus:border-accent focus:outline-none">
                     @foreach($categoryOptions as $category)
-                        <option value="{{ $category->id }}">{{ $category->group?->name ? $category->group->name.' → ' : '' }}{{ $category->name }}</option>
+                        <option value="{{ $category->id }}">{{ $category->group?->name ? $category->group->name.' → ' : '' }}{{ $category->name }}@if($this->showsAllMenus()) ({{ \App\Models\Club::resolve($category->club_id)->label() }})@endif</option>
                     @endforeach
                 </select>
             </div>
@@ -92,7 +94,7 @@
                 <label class="text-xs font-medium text-dim" for="promotion-products">Einzelne Produkte</label>
                 <select id="promotion-products" multiple size="6" wire:model="productIds" class="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm focus:border-accent focus:outline-none">
                     @foreach($productOptions as $product)
-                        <option value="{{ $product->id }}">{{ $product->name }} ({{ number_format((float) $product->price, 2, ',', '.') }} €)</option>
+                        <option value="{{ $product->id }}">{{ $product->name }} ({{ number_format((float) $product->price, 2, ',', '.') }} €)@if($this->showsAllMenus()) ({{ \App\Models\Club::resolve($product->category?->club_id)->label() }})@endif</option>
                     @endforeach
                 </select>
                 @error('productIds') <span class="text-xs text-occupied">{{ $message }}</span> @enderror
