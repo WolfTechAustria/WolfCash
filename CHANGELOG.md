@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.10.12 (2027-01-02)
+
+Speisekarte allein und Daten je Verein zurücksetzen; Verkäufe gelöschter Produkte bleiben erhalten
+
+- Zurücksetzen je Verein und nur Speisekarte, Verkäufe bleiben erhalten
+
 ## v2.10.11 (2027-01-02)
 
 Gesamt-Admins können die Speisekarte je Verein umschalten und bearbeiten
