@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.10.11 (2027-01-02)
+
+Gesamt-Admins können die Speisekarte je Verein umschalten und bearbeiten
+
+- Speisekarte je Verein umschalten für Gesamt-Admins
+
 ## v2.10.10 (2026-12-30)
 
 Vereine umschalten und sauber trennen, Geräte löschen mit Löschsperre, Anleitung mit neuen Bildern
