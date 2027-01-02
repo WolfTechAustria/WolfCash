@@ -3,6 +3,12 @@
 Wird von deploy/release.sh bei jeder neuen Version ergänzt (neueste oben).
 Erscheint im Admin unter Updates → Versionsverlauf.
 
+## v2.10.13 (2027-01-02)
+
+Einrichtungs-Assistent auf der Übersicht
+
+- Einrichtungs-Assistent auf der Übersicht
+
 ## v2.10.12 (2027-01-02)
 
 Speisekarte allein und Daten je Verein zurücksetzen; Verkäufe gelöschter Produkte bleiben erhalten
