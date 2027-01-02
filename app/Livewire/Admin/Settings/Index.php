@@ -4,13 +4,12 @@ namespace App\Livewire\Admin\Settings;
 
 use App\Livewire\Concerns\AdminOnly;
 use App\Enums\PrintTextSize;
-use App\Models\ActivityLog;
 use App\Models\Printer;
 use App\Models\Club;
 use App\Models\Setting;
 use App\Printing\PrintLine;
 use App\Printing\RenderedPrint;
-use App\Services\ActivityLogger;
+use App\Services\SettingsWriter;
 use App\Services\TableOrderSessionService;
 use App\Support\Features;
 use Illuminate\Validation\Rule;
@@ -249,8 +248,32 @@ class Index extends Component
             return;
         }
 
-        $before = Setting::query()->pluck('value', 'key');
+        app(SettingsWriter::class)->track(fn () => $this->store($tipRates));
 
+        /*
+         * Mit aktivierter Selbstbestellung braucht jeder Tisch einen
+         * QR-Code: fehlende werden erzeugt, bestehende bleiben gültig.
+         */
+        $createdQrCodes = $this->selfOrderingEnabled
+            ? app(TableOrderSessionService::class)->ensureForSelfOrderTables()
+            : 0;
+
+        session()->flash(
+            'settingsSaved',
+            'Die Einstellungen wurden gespeichert.'
+            .match (true) {
+                $createdQrCodes === 1 => ' Für 1 Tisch wurde ein QR-Code erzeugt.',
+                $createdQrCodes > 1 => " Für {$createdQrCodes} Tische wurden QR-Codes erzeugt.",
+                default => '',
+            }
+        );
+    }
+
+    /**
+     * @param  list<int>  $tipRates
+     */
+    private function store(array $tipRates): void
+    {
         Setting::putValue(
             Setting::RECEIPT_AUTOMATIC_PRINTING_ENABLED,
             $this->automaticReceiptPrintingEnabled
@@ -342,40 +365,6 @@ class Index extends Component
         Setting::putValue(
             Setting::SELF_ORDER_CLUB_ID,
             (string) (Club::normalizeId($this->selfOrderClubId) ?? '')
-        );
-
-        $changes = Setting::query()
-            ->pluck('value', 'key')
-            ->filter(fn (?string $value, string $key) => $before->get($key) !== $value)
-            ->map(fn (?string $value, string $key) => [
-                'old' => $before->get($key),
-                'new' => $value,
-            ]);
-
-        if ($changes->isNotEmpty()) {
-            app(ActivityLogger::class)->log(
-                ActivityLog::SETTINGS_UPDATED,
-                'Einstellungen geändert: '.$changes->keys()->implode(', '),
-                properties: ['changes' => $changes->all()],
-            );
-        }
-
-        /*
-         * Mit aktivierter Selbstbestellung braucht jeder Tisch einen
-         * QR-Code: fehlende werden erzeugt, bestehende bleiben gültig.
-         */
-        $createdQrCodes = $this->selfOrderingEnabled
-            ? app(TableOrderSessionService::class)->ensureForSelfOrderTables()
-            : 0;
-
-        session()->flash(
-            'settingsSaved',
-            'Die Einstellungen wurden gespeichert.'
-            .match (true) {
-                $createdQrCodes === 1 => ' Für 1 Tisch wurde ein QR-Code erzeugt.',
-                $createdQrCodes > 1 => " Für {$createdQrCodes} Tische wurden QR-Codes erzeugt.",
-                default => '',
-            }
         );
     }
 

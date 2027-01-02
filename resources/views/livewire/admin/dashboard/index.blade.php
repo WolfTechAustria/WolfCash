@@ -63,6 +63,11 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+            @if(auth()->user()?->isAnyAdmin())
+                <button type="button" wire:click="$dispatch('setup-open')" class="rounded-xl border border-line px-3 py-2 text-sm font-medium text-dim transition hover:border-accent hover:text-accent">
+                    Einrichtung
+                </button>
+            @endif
             <a href="{{ route('admin.daily-summary') }}" class="rounded-xl border border-line px-3 py-2 text-sm font-medium text-dim transition hover:border-accent hover:text-accent">
                 Tagesübersicht
             </a>
@@ -71,6 +76,10 @@
             </a>
         </div>
     </div>
+
+    @if(auth()->user()?->isAnyAdmin())
+        <livewire:admin.setup.wizard wire:key="setup-wizard" />
+    @endif
 
     {{-- Kennzahlen --}}
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">

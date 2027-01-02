@@ -8,6 +8,7 @@ use Illuminate\Validation\Rule;
 use App\Models\Club;
 use App\Models\ProductCategory;
 use App\Models\ProductGroup;
+use App\Services\MenuEntries;
 use Livewire\Component;
 use App\Models\Printer;
 use App\Models\ProductionStation;
@@ -98,10 +99,7 @@ class Index extends Component
         if ($this->editingId) {
             $this->managed($this->editingId)->update($data);
         } else {
-            $data['sort_order'] = (int) ProductCategory::where('product_group_id', $this->product_group_id)
-                ->max('sort_order') + 1;
-
-            ProductCategory::create($data);
+            app(MenuEntries::class)->createCategory($data);
         }
 
         $this->resetForm();

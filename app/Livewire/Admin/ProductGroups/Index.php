@@ -7,6 +7,7 @@ use App\Livewire\Concerns\PicksMenuClub;
 use App\Models\Club;
 use App\Models\ProductGroup;
 use App\Models\User;
+use App\Services\MenuEntries;
 use Livewire\Component;
 
 /**
@@ -78,9 +79,7 @@ class Index extends Component
         if ($this->editingId) {
             $this->editable($this->editingId)->update($data);
         } else {
-            ProductGroup::create($data + [
-                'sort_order' => (int) ProductGroup::max('sort_order') + 1,
-            ]);
+            app(MenuEntries::class)->createGroup($data['name'], $data['club_id']);
         }
 
         $this->reset(['name', 'clubId', 'editingId']);

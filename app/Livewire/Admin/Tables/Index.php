@@ -8,6 +8,7 @@ use App\Models\Club;
 use App\Models\Printer;
 use App\Models\Setting;
 use App\Models\Table;
+use App\Services\TableCreation;
 use App\Services\TableOrderSessionService;
 
 class Index extends Component
@@ -122,9 +123,7 @@ class Index extends Component
      */
     private function ensureQrCodes(): void
     {
-        if (Setting::selfOrderingEnabled()) {
-            app(TableOrderSessionService::class)->ensureForSelfOrderTables();
-        }
+        app(TableCreation::class)->ensureQrCodes();
     }
 
     public function toggleStationary(
@@ -179,15 +178,7 @@ class Index extends Component
     {
         $this->validate();
 
-        Table::create([
-            'number' => $this->number,
-            'name' => $this->name,
-            'status' => 'free',
-            'self_order_enabled' => true,
-            'is_stationary' => $this->isStationary,
-        ]);
-
-        $this->ensureQrCodes();
+        app(TableCreation::class)->create($this->number, $this->name, $this->isStationary);
 
         $this->reset([
             'number',

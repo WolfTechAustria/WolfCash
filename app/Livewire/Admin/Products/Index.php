@@ -11,6 +11,7 @@ use App\Models\ActivityLog;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Services\ActivityLogger;
+use App\Services\MenuEntries;
 
 class Index extends Component
 {
@@ -132,21 +133,7 @@ class Index extends Component
 
             $this->logChanges($product);
         } else {
-            $data['sort_order'] = (int) Product::where('product_category_id', $this->product_category_id)
-                ->max('sort_order') + 1;
-
-            $product = Product::create($data);
-
-            app(ActivityLogger::class)->log(
-                ActivityLog::PRODUCT_CREATED,
-                sprintf(
-                    'Produkt „%s“ angelegt (%s €)',
-                    $product->name,
-                    number_format((float) $product->price, 2, ',', '.')
-                ),
-                $product,
-                ['attributes' => $data],
-            );
+            app(MenuEntries::class)->createProduct($data);
         }
 
         $this->resetForm();

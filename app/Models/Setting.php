@@ -74,6 +74,10 @@ class Setting extends Model
     public const PRINT_PRODUCT_TEXT_SIZE =
         'print_product_text_size';
 
+    /** Fortschritt des Einrichtungs-Assistenten (JSON), siehe SetupProgress. */
+    public const SETUP_PROGRESS =
+        'setup_progress';
+
     /*
      * Software-Updates. Bewusst nicht in keys(): Ein System-Reset vor
      * einer neuen Veranstaltung soll die Update-Konfiguration behalten.
@@ -112,6 +116,7 @@ class Setting extends Model
             static::PRINT_TABLE_TEXT_SIZE,
             static::PRINT_PRODUCT_TEXT_SIZE,
             static::SELF_ORDER_CLUB_ID,
+            static::SETUP_PROGRESS,
         ];
     }
 

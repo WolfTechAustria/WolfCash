@@ -8,11 +8,11 @@ use App\Models\ActivityLog;
 use App\Models\Club;
 use App\Models\Device;
 use App\Services\ActivityLogger;
+use App\Services\DeviceApproval;
 use App\Services\DeviceDeletion;
 use App\Services\MobileSetupLink;
 use F9WebLtd\QrCode\Facades\QrCode;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Str;
 use Livewire\Component;
 use RuntimeException;
 
@@ -33,23 +33,7 @@ class Index extends Component
      */
     private function devices(): Builder
     {
-        $user = auth()->user();
-        $club = $user->restrictedClub();
-
-        if (! $club) {
-            return Device::query();
-        }
-
-        return Device::query()->where(function (Builder $query) use ($user, $club): void {
-            $query->where(fn (Builder $own) => $club->constrain($own)->where('status', '!=', DeviceStatus::Pending));
-
-            // Neue Geräte gehören noch niemandem
-            if (! $user->isClubPaused()) {
-                $query->orWhere(fn (Builder $new) => $new
-                    ->where('status', DeviceStatus::Pending)
-                    ->where(fn (Builder $free) => $free->whereNull('club_id')->orWhere('club_id', $club->id)));
-            }
-        });
+        return app(DeviceApproval::class)->visibleTo(auth()->user());
     }
 
     public function startEditing(int $id): void
@@ -97,34 +81,13 @@ class Index extends Component
 
     public function approve(int $id): void
     {
-        $user = auth()->user();
         $device = $this->devices()->findOrFail($id);
 
-        // Freigegebene Geräte kassieren ohne Anmeldung: nicht beim Fest eines anderen Vereins
-        if ($user->isClubPaused()) {
-            $this->addError('device', 'Dein Verein ist gerade pausiert. Freigeben geht wieder, sobald er kassiert.');
-
-            return;
+        try {
+            app(DeviceApproval::class)->approve($device, auth()->user());
+        } catch (RuntimeException $exception) {
+            $this->addError('device', $exception->getMessage());
         }
-
-        $device->update([
-            ...($user->isClubAdmin() ? ['club_id' => Club::normalizeId($user->club_id)] : []),
-            'status' => DeviceStatus::Approved,
-            'approved_at' => now(),
-            'approved_by' => auth()->id(),
-
-            /*
-             * Token nur erzeugen, wenn noch keiner vorhanden ist.
-             */
-            'api_token' => $device->api_token
-                ?: Str::random(80),
-        ]);
-
-        app(ActivityLogger::class)->log(
-            ActivityLog::DEVICE_APPROVED,
-            "Gerät „{$device->name}“ freigegeben",
-            $device,
-        );
     }
 
     public function block(int $id): void

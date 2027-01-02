@@ -120,9 +120,13 @@ Auf Smartphone und Tablet ist das Menü eingeklappt. Du öffnest es über das **
 
 <!-- seite: admin.dashboard -->
 
-Nach der Anmeldung landest du auf der **Übersicht**. Sie aktualisiert sich alle 30 Sekunden von selbst. Oben führen **Tagesübersicht** und **Kasse öffnen** direkt weiter.
+Nach der Anmeldung landest du auf der **Übersicht**. Sie aktualisiert sich alle 30 Sekunden von selbst. Oben führen **Tagesübersicht** und **Kasse öffnen** direkt weiter, für Admins öffnet **Einrichtung** den [Einrichtungs-Assistenten](#31-einrichtungs-assistent).
 
 ![Übersicht](screenshots/02-uebersicht.png)
+
+**Einrichtung:** Solange etwas Wichtiges fehlt, zeigt Admins und Vereins-Admins eine Karte den Stand, z. B. **Einrichtung: 4 von 8 erledigt**. **Fortsetzen** öffnet den Assistenten beim ersten offenen Schritt, **Ausblenden** blendet die Karte für alle Admins aus (bei Vereins-Admins: für die des eigenen Vereins). Auf Kassen, mit denen schon vor Version 2.10.13 kassiert wurde, ist sie von Anfang an ausgeblendet. Der Button **Einrichtung** bleibt immer.
+
+![Karte „Einrichtung“ auf der Übersicht](screenshots/36-einrichtung-karte.png)
 
 **Kennzahlen des Tages:**
 
@@ -167,6 +171,40 @@ Benutzer mit Verein sehen hier nur die Zahlen ihres Vereins.
 ---
 
 ## 3. Ersteinrichtung – empfohlene Reihenfolge
+
+Am einfachsten geht es mit dem Einrichtungs-Assistenten. Wer lieber auf den einzelnen Seiten arbeitet, findet die Reihenfolge in [3.2](#32-einrichtung-von-hand).
+
+### 3.1 Einrichtungs-Assistent
+
+Der Button **Einrichtung** auf der **Übersicht** öffnet ein Fenster, das Schritt für Schritt durch alles führt, was für den Betrieb nötig ist.
+
+![Einrichtungs-Assistent, Schritt Speisekarte](screenshots/37-einrichtung-assistent.png)
+
+| Schritt | Was du hier machst |
+|---|---|
+| **Belegkopf & Logo** | Überschrift und Vortext der Zahlungsbelege mit Vorschau, Logo für Startseite und Anmeldung |
+| **Funktionen & Zahlung** | Zahlungsarten, Rabatte, Trinkgeld, Self Ordering und weitere Funktionen ein- oder ausschalten |
+| **Drucker** | Drucker im Netzwerk suchen oder von Hand anlegen und mit **Testdruck** prüfen |
+| **Druck** | Drucker für Zahlungsbelege und stationäre Kassen, automatischer Belegdruck, Schriftgrößen |
+| **Arbeitsplätze** | Vorschläge wie Schank oder Küche antippen oder eigene Namen anlegen |
+| **Speisekarte** | Kategorien mit Steuersatz, Arbeitsplatz und Drucker anlegen, dazu mehrere Produkte auf einmal |
+| **Tische & Kassen** | Tische von–bis auf einmal anlegen, stationäre Kassen hinzufügen |
+| **Geräte** | App mit dem QR-Code verbinden und wartende Geräte freigeben |
+| **Fertig** | zeigt, was noch offen ist, und verlinkt weitere sinnvolle Schritte |
+
+- **Weiter** speichert die Eingaben des Schritts sofort. Du kannst das Fenster jederzeit mit **Schließen** verlassen und später weitermachen.
+- Mit **Nicht benötigt** zählt ein Schritt als erledigt, z. B. **Drucker**, wenn nur Küchenmonitore verwendet werden.
+- Jeder Schritt lässt sich links in der Liste (am Handy oben) direkt antippen. Ein ✓ bedeutet erledigt, ein – nicht benötigt.
+- Fehlt bei einer bestehenden Kategorie der Steuersatz oder der Arbeitsplatz, zeigt der Schritt **Speisekarte** sie unter **Hier fehlt noch etwas** zum Nachtragen.
+- Der Assistent löscht nichts. Ändern und löschen kannst du auf den jeweiligen Seiten.
+
+**Vereins-Admins** sehen nur **Belegkopf**, **Speisekarte** und **Geräte** und richten damit ausschließlich ihren eigenen Verein ein.
+
+> ⚠️ **Achtung:** Wer in der Liste zu einem anderen Schritt springt, **Zurück** drückt oder das Fenster schließt, verwirft nicht gespeicherte Eingaben des offenen Schritts. Zum Speichern immer **Weiter** oder den Button zum Anlegen verwenden.
+
+> **Hinweis:** Nach einem **Testdruck** fragt der Assistent, ob der Bon herauskam. Bei **Nein** zeigt er, was du am Drucker prüfen kannst.
+
+### 3.2 Einrichtung von Hand
 
 Viele Einträge bauen aufeinander auf: Ein Produkt braucht eine Kategorie, eine Kategorie braucht eine Gruppe und legt fest, auf welchem Drucker und an welchem Arbeitsplatz gedruckt wird. Richte das System daher in dieser Reihenfolge ein:
 
